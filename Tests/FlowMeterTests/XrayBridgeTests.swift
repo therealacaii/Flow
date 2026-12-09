@@ -26,6 +26,23 @@ struct XrayBridgeTests {
         }
     }
 
+    @Test(arguments: [
+        ("mode=packet-up", true),
+        ("mode=auto", true),
+        ("mode=packet-up&security=tls&alpn=http%2F1.1", true),
+        ("mode=packet-up&security=tls&alpn=h2", false),
+        ("mode=stream-up", false)
+    ])
+    func isolatesHTTP1PacketUploadPoolsBySession(options: String, isolated: Bool) throws {
+        let node = try VPNOutboundParser.parse("vless://\(user)@proxy.example:443?type=xhttp&\(options)")
+        let bridge = try XrayBridge(node: node, excluding: [])
+        let config = try #require(JSONSerialization.jsonObject(with: bridge.configuration) as? Object)
+        let outbound = try #require((config["outbounds"] as? [Object])?.first)
+        let stream = try #require(outbound["streamSettings"] as? Object)
+        let transport = try #require(stream["xhttpSettings"] as? Object)
+        #expect((transport["xmux"] as? [String: Int]) == (isolated ? ["cMaxReuseTimes": 1] : nil))
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_HELPERS"] != nil))
     func acceptsXrayAndSingBoxConfigurations() throws {
         let helpers = try helpersURL()

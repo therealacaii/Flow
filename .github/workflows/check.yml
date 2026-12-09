@@ -16,6 +16,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Check published user guide
+        run: |
+          test -f 'Docs/Руководство Flow.md' && test ! -L 'Docs/Руководство Flow.md'
+          cmp Sources/FlowMeter/ru.lproj/FlowHelp.md 'Docs/Руководство Flow.md'
       - name: Determine release version
         id: version
         env:
