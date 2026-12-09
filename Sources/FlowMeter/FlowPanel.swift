@@ -4,6 +4,7 @@ import SwiftUI
 enum FlowPanelStatus: Equatable {
     case starting
     case live
+    case paused
     case unavailable(String)
 }
 
@@ -27,26 +28,78 @@ final class FlowPanelModel: ObservableObject {
     @Published var snapshot = FlowPanelSnapshot()
     @Published var showsApplications = true
     @Published var showsVPN = false
-    private var collapsedHeights: [Bool: CGFloat] = [:]
+    private var compactHeights: [CompactPanelLayout: CGFloat] = [:]
 
-    func preferredHeight(hasServerList: Bool) -> CGFloat {
-        if !showsApplications, let measured = collapsedHeights[showsVPN] { return measured }
-        let trafficHeight: CGFloat = showsApplications ? 560 : 350
-        return trafficHeight + (showsVPN ? (hasServerList ? 175 : 50) : 0)
+    private var hasExpandedApplicationList: Bool {
+        showsApplications && !(snapshot.status == .paused && snapshot.rows.isEmpty)
     }
 
-    func updateCollapsedHeight(_ height: CGFloat) -> Bool {
-        guard !showsApplications, height.isFinite, height > 0 else { return false }
-        let height = ceil(height)
-        guard collapsedHeights[showsVPN] != height else { return false }
-        collapsedHeights[showsVPN] = height
+    func preferredHeight(sections: [FlowPanelSection], hasServerList: Bool) -> CGFloat {
+        if let layout = compactLayout(sections: sections, hasServerList: hasServerList),
+           let height = compactHeights[layout] {
+            return height
+        }
+        return sections.reduce(60) { height, section in
+            height + estimatedHeight(for: section, hasServerList: hasServerList)
+        }
+    }
+
+    private func estimatedHeight(for section: FlowPanelSection, hasServerList: Bool) -> CGFloat {
+        switch section {
+        case .overview: snapshot.status == .paused && snapshot.history.isEmpty ? 76 : 135
+        case .applications: hasExpandedApplicationList ? 247 : 38
+        case .vpn: 35 + (showsVPN ? (hasServerList ? 175 : 50) : 0)
+        case .session: 33
+        case .shortcuts: 50
+        }
+    }
+
+    func compactLayout(sections: [FlowPanelSection], hasServerList: Bool) -> CompactPanelLayout? {
+        guard !hasExpandedApplicationList || !sections.contains(.applications) else { return nil }
+        let expandsVPN = showsVPN && sections.contains(.vpn)
+        let showsPausedTraffic = snapshot.status == .paused &&
+            sections.contains { $0 == .overview || $0 == .applications }
+        return CompactPanelLayout(sections: sections, expandsVPN: expandsVPN,
+                                  hasServerList: expandsVPN && hasServerList,
+                                  showsPausedTraffic: showsPausedTraffic)
+    }
+
+    func updateCompactHeight(_ measurement: CompactPanelHeight) -> Bool {
+        guard let height = measurement.height, compactHeights[measurement.layout] != height else { return false }
+        compactHeights[measurement.layout] = height
         return true
     }
 }
 
-private struct CollapsedPanelHeight: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
+struct CompactPanelLayout: Hashable {
+    let sections: [FlowPanelSection]
+    let expandsVPN: Bool
+    let hasServerList: Bool
+    let showsPausedTraffic: Bool
+}
+
+struct CompactPanelHeight: Equatable, PreferenceKey {
+    let layout: CompactPanelLayout
+    var header: CGFloat?
+    var content: CGFloat?
+
+    var height: CGFloat? {
+        guard let header, header > 0, let content, (header + content).isFinite,
+              layout.sections.isEmpty ? content == 0 : content > 0 else { return nil }
+        return ceil(header + content)
+    }
+
+    static var defaultValue: Self? { nil }
+
+    static func reduce(value: inout Self?, nextValue: () -> Self?) {
+        guard let next = nextValue() else { return }
+        if value?.layout == next.layout {
+            if let header = next.header { value?.header = header }
+            if let content = next.content { value?.content = content }
+        } else {
+            value = next
+        }
+    }
 }
 
 private enum DisplayMode: String, CaseIterable {
@@ -111,6 +164,7 @@ struct FlowPanel: View {
     let onResize: () -> Void
     @State private var mode: DisplayMode = .volume
     @State private var applicationListWidth: CGFloat?
+    @State private var vpnServerSearch = ""
 
     init(model: FlowPanelModel, vpn: VPNModel, appearance: AppearanceSettings,
          onSettings: @escaping () -> Void, onQuit: @escaping () -> Void, onRoutes: @escaping () -> Void,
@@ -132,8 +186,10 @@ struct FlowPanel: View {
     }
 
     private var data: FlowPanelSnapshot { model.snapshot }
-    private var isLive: Bool { data.status == .live }
+    private var isPaused: Bool { !appearance.monitorsApplicationTraffic || data.status == .paused }
+    private var isLive: Bool { !isPaused && data.status == .live }
     private var ratesKnown: Bool { isLive && data.ratesKnown }
+    private var visibleSections: [FlowPanelSection] { appearance.panelLayout.visibleSections }
     private var effectiveTransparency: PanelTransparency {
         reduceTransparency ? .opaque : appearance.transparency
     }
@@ -149,106 +205,102 @@ struct FlowPanel: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            panelContents(height: geometry.size.height)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .background { panelBackground.accessibilityHidden(true).allowsHitTesting(false) }
-        .overlay {
-            RoundedRectangle(cornerRadius: PanelBackdrop.radius, style: .circular)
-                .strokeBorder(.primary.opacity(0.17), lineWidth: 0.7)
-                .accessibilityHidden(true).allowsHitTesting(false)
-        }
-        .environment(\.locale, appearance.language.locale)
-        .onChange(of: vpn.selectedProfile != nil) { onResize() }
+        panelContents
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background { panelBackground.accessibilityHidden(true).allowsHitTesting(false) }
+            .overlay {
+                RoundedRectangle(cornerRadius: PanelBackdrop.radius, style: .circular)
+                    .strokeBorder(.primary.opacity(0.17), lineWidth: 0.7)
+                    .accessibilityHidden(true).allowsHitTesting(false)
+            }
+            .environment(\.locale, appearance.language.locale)
+            .onChange(of: vpn.selectedProfile != nil) { onResize() }
+            .onChange(of: vpn.selectedProfile?.id) { vpnServerSearch = "" }
+            .onChange(of: model.showsVPN) { _, isExpanded in
+                if !isExpanded { vpnServerSearch = "" }
+            }
+            .onChange(of: visibleSections) { onResize() }
+            .onChange(of: data.status == .paused) { onResize() }
     }
 
-    private func panelContents(height: CGFloat) -> some View {
-        let preferred = model.preferredHeight(hasServerList: vpn.selectedProfile != nil)
+    private var panelContents: some View {
+        let sections = visibleSections
+        let layout = model.compactLayout(sections: sections, hasServerList: vpn.selectedProfile != nil)
         return VStack(spacing: 0) {
             header
                 .fixedSize(horizontal: false, vertical: true)
-                .background { collapsedHeightMeasurement }
-            if !model.showsApplications {
-                ScrollView {
-                    collapsedSections
-                        .background { collapsedHeightMeasurement }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .flowScrollGutter(existingInset: 21)
-            } else if height < preferred - 2 {
-                compactSections
-            } else {
-                ViewThatFits(in: .vertical) {
-                    expandedApplicationSections
-                    compactSections
-                }
-            }
-            VStack(spacing: 0) {
-                Divider()
-                footer
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .layoutPriority(1)
-            .background { collapsedHeightMeasurement }
-        }
-        .onPreferenceChange(CollapsedPanelHeight.self) { measured in
-            if model.updateCollapsedHeight(measured) { onResize() }
-        }
-    }
-
-    private var expandedApplicationSections: some View {
-        VStack(spacing: 0) {
-            overview
-            applicationsSection(scrolls: true)
-            Spacer(minLength: 0)
-            Divider()
-            vpnSection(scrolls: true)
-        }
-    }
-
-    private var compactSections: some View {
-        let minimumTrafficHeight = 2 * TrafficListRow.height
-        return ViewThatFits(in: .vertical) {
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        overview
-                        applicationsSection(scrolls: false)
+                .layoutPriority(1)
+                .background {
+                    if let layout {
+                        GeometryReader { geometry in
+                            Color.clear.preference(key: CompactPanelHeight.self, value:
+                                CompactPanelHeight(layout: layout, header: geometry.size.height,
+                                                   content: sections.isEmpty ? 0 : nil))
+                        }
                     }
                 }
-                .flowScrollGutter(existingInset: 21)
-                .frame(minHeight: minimumTrafficHeight, idealHeight: minimumTrafficHeight, maxHeight: .infinity)
-                Divider()
-                vpnSection(scrolls: true)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ScrollView {
-                VStack(spacing: 0) {
-                    overview
-                    applicationsSection(scrolls: false)
-                    Divider()
-                    vpnSection(scrolls: false)
+            if !sections.isEmpty {
+                if let layout {
+                    scrollingSections(sections, measuring: layout)
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        panelSections(sections, scrollsLists: true)
+                        scrollingSections(sections, measuring: nil)
+                    }
                 }
             }
-            .flowScrollGutter(existingInset: 21)
+        }
+        .onPreferenceChange(CompactPanelHeight.self) { measurement in
+            guard let measurement, measurement.layout == layout else { return }
+            if model.updateCompactHeight(measurement) { onResize() }
         }
     }
 
-    @ViewBuilder private var collapsedHeightMeasurement: some View {
-        if !model.showsApplications {
-            GeometryReader { geometry in
-                Color.clear.preference(key: CollapsedPanelHeight.self, value: geometry.size.height)
+    private func scrollingSections(_ sections: [FlowPanelSection], measuring layout: CompactPanelLayout?) -> some View {
+        ScrollView {
+            panelSections(sections, scrollsLists: false)
+                .background {
+                    // Measure the content, independent of the height available on this display.
+                    if let layout {
+                        GeometryReader { geometry in
+                            Color.clear.preference(key: CompactPanelHeight.self, value:
+                                CompactPanelHeight(layout: layout, content: geometry.size.height))
+                        }
+                    }
+                }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .flowScrollGutter(existingInset: 21)
+    }
+
+    private func panelSections(_ sections: [FlowPanelSection], scrollsLists: Bool) -> some View {
+        let pauseNoticeSection = isPaused ? sections.first { $0 == .overview || $0 == .applications } : nil
+        return VStack(spacing: 0) {
+            ForEach(sections, id: \.self) { section in
+                let index = sections.firstIndex(of: section) ?? sections.startIndex
+                let previous = index > sections.startIndex ? sections[index - 1] : nil
+                let next = index + 1 < sections.endIndex ? sections[index + 1] : nil
+                let isFooterSection = section == .session || section == .shortcuts
+                let followsFooterSection = previous == .session || previous == .shortcuts
+                VStack(spacing: 0) {
+                    if previous != nil && !(isFooterSection && followsFooterSection) { Divider() }
+                    switch section {
+                    case .overview:
+                        overview(showsPauseNotice: pauseNoticeSection == section)
+                    case .applications:
+                        applicationsSection(scrolls: scrollsLists, showsPauseNotice: pauseNoticeSection == section)
+                    case .vpn:
+                        vpnSection(scrolls: scrollsLists)
+                            .fixedSize(horizontal: false, vertical: true)
+                    case .session, .shortcuts:
+                        Group {
+                            if section == .session { sessionSection } else { shortcutsSection }
+                        }
+                        .padding(.top, 8)
+                        .padding(.bottom, next == .session || next == .shortcuts ? 0 : 8)
+                    }
+                }
             }
-        }
-    }
-
-    private var collapsedSections: some View {
-        VStack(spacing: 0) {
-            overview
-            listHeading
-            Divider()
-            vpnSection(scrolls: true)
         }
     }
 
@@ -265,21 +317,35 @@ struct FlowPanel: View {
         }
     }
 
-    @ViewBuilder private var overview: some View {
+    @ViewBuilder private func overview(showsPauseNotice: Bool) -> some View {
         HStack(spacing: 16) {
             speed(.receive, value: data.rows.reduce(0) { $0 + $1.receiveRate })
             speed(.send, value: data.rows.reduce(0) { $0 + $1.sendRate })
         }
         .padding(.horizontal, 22)
-        TrafficPlot(points: data.history, isLive: isLive) { onHistory(.time($0)) }
+        if showsPauseNotice {
+            pauseNotice.padding(.top, 8)
+                .padding(.bottom, data.history.isEmpty ? 8 : 0)
+        }
+        if !isPaused || !data.history.isEmpty {
+            TrafficPlot(points: data.history, isLive: isLive) { onHistory(.time($0)) }
+                .padding(.horizontal, 22)
+                .padding(.top, 13)
+                .padding(.bottom, 6)
+        }
+    }
+
+    private var pauseNotice: some View {
+        Label(tr("Мониторинг приложений выключен"), systemImage: "pause.circle")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 22)
-            .padding(.top, 13)
-            .padding(.bottom, 6)
-        Divider()
     }
 
     @ViewBuilder private func tableHeader(width: CGFloat?) -> some View {
-        if case let .unavailable(message) = data.status {
+        if !isPaused, case let .unavailable(message) = data.status {
             Label(tr(verbatim: message), systemImage: "exclamationmark.triangle")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -293,18 +359,23 @@ struct FlowPanel: View {
         }
     }
 
-    @ViewBuilder private func applicationsSection(scrolls: Bool) -> some View {
+    @ViewBuilder private func applicationsSection(scrolls: Bool, showsPauseNotice: Bool) -> some View {
         listHeading
-        tableHeader(width: scrolls ? applicationListWidth : nil)
-        if scrolls && !data.rows.isEmpty {
-            ScrollView {
+        if showsPauseNotice {
+            pauseNotice.padding(.bottom, 8)
+        }
+        if model.showsApplications {
+            tableHeader(width: scrolls ? applicationListWidth : nil)
+            if scrolls && !data.rows.isEmpty {
+                ScrollView {
+                    listContent
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { applicationListWidth = $0 }
+                }
+                .flowScrollGutter(existingInset: 22)
+                .frame(minHeight: 2 * TrafficListRow.height, idealHeight: 2 * TrafficListRow.height, maxHeight: .infinity)
+            } else if !isPaused || !data.rows.isEmpty {
                 listContent
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { applicationListWidth = $0 }
             }
-            .flowScrollGutter(existingInset: 22)
-            .frame(minHeight: TrafficListRow.height, maxHeight: .infinity)
-        } else {
-            listContent
         }
     }
 
@@ -315,7 +386,7 @@ struct FlowPanel: View {
             LazyVStack(spacing: 0) {
                 ForEach(orderedRows) { row in
                     Button { onHistory(.app(HistoryOwner(row))) } label: {
-                        TrafficListRow(row: row, mode: mode, ratesKnown: ratesKnown)
+                        TrafficListRow(row: row, mode: mode, ratesKnown: ratesKnown, isPaused: isPaused)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -335,6 +406,15 @@ struct FlowPanel: View {
                 .font(.system(size: 19, weight: .semibold, design: .rounded))
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            if !visibleSections.contains(.shortcuts) {
+                Button { onHistory(.overview) } label: {
+                    Image(systemName: "macwindow").frame(width: 20, height: 22)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(tr("Открыть главное окно"))
+                .flowHoverHelp(tr("Открыть главное окно"))
+            }
             Button(action: onSettings) {
                 Image(systemName: "gearshape").frame(width: 20, height: 22)
             }
@@ -395,8 +475,13 @@ struct FlowPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(direction.title)
-        .accessibilityValue(ratesKnown ? display.text : (data.status == .starting ? tr("Ожидание данных") : tr("Данные недоступны")))
+        .accessibilityValue(ratesKnown ? display.text : unknownRateDescription)
         .flowHoverHelp(tr("Суммарная скорость приложений в последнем замере."))
+    }
+
+    private var unknownRateDescription: String {
+        if isPaused { return tr("Мониторинг приложений выключен") }
+        return data.status == .starting ? tr("Ожидание данных") : tr("Данные недоступны")
     }
 
     private var listHeading: some View {
@@ -530,7 +615,7 @@ struct FlowPanel: View {
                     .flowHoverHelp(status)
             }
             if model.showsVPN {
-                FlowPanelVPN(model: vpn, scrolls: scrolls, onVPN: onVPN)
+                FlowPanelVPN(model: vpn, scrolls: scrolls, search: $vpnServerSearch, onVPN: onVPN)
             }
         }
         .controlSize(.small)
@@ -586,51 +671,52 @@ struct FlowPanel: View {
         .accessibilityValue([status, state].compactMap { $0 }.joined(separator: ", "))
     }
 
-    private var footer: some View {
+    private var sessionSection: some View {
         let bytes = data.rows.reduce(0.0) { $0 + Double($1.received) + Double($1.sent) }
         let today = Calendar.current.isDateInToday(data.sessionStart)
         let style = Date.FormatStyle(date: today ? .omitted : .numeric, time: .shortened)
             .locale(appearance.language.locale)
         let start = data.sessionStart.formatted(style)
-        return VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Text(tr("За сеанс · \(ByteDisplay(bytes).text)"))
-                    .font(.callout.weight(.medium)).monospacedDigit()
-                Spacer(minLength: 0)
-                Text(tr("С \(start)")).font(.caption).foregroundStyle(.secondary)
-                    .accessibilityLabel(tr("Начало сеанса в \(start)"))
-            }
-            HStack(spacing: 0) {
-                ForEach(WorkspacePage.allCases, id: \.self) { page in
-                    Button {
-                        switch page {
-                        case .history: onHistory(.overview)
-                        case .routes: onRoutes()
-                        case .rules: onRules()
-                        case .vpn: onVPN()
-                        }
-                    } label: {
-                        VStack(spacing: 3) {
-                            Image(systemName: page.symbol)
-                                .font(.system(size: 17, weight: .medium))
-                            Text(page.title)
-                                .font(.caption2.weight(.medium))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.9)
-                        }
-                        .padding(.horizontal, 2)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .contentShape(.rect)
-                    }
-                    .accessibilityLabel(tr("Открыть раздел \(page.title)"))
-                    .flowHoverHelp(page.panelHelp)
-                }
-            }
-            .buttonStyle(.borderless)
+        return HStack(spacing: 8) {
+            Text(tr("За сеанс · \(ByteDisplay(bytes).text)"))
+                .font(.callout.weight(.medium)).monospacedDigit()
+            Spacer(minLength: 0)
+            Text(tr("С \(start)")).font(.caption).foregroundStyle(.secondary)
+                .accessibilityLabel(tr("Начало сеанса в \(start)"))
         }
+        .padding(.horizontal, 22)
+    }
+
+    private var shortcutsSection: some View {
+        HStack(spacing: 0) {
+            ForEach(WorkspacePage.allCases, id: \.self) { page in
+                Button {
+                    switch page {
+                    case .history: onHistory(.overview)
+                    case .routes: onRoutes()
+                    case .rules: onRules()
+                    case .vpn: onVPN()
+                    }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: page.symbol)
+                            .font(.system(size: 17, weight: .medium))
+                        Text(page.title)
+                            .font(.caption2.weight(.medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.9)
+                    }
+                    .padding(.horizontal, 2)
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .contentShape(.rect)
+                }
+                .accessibilityLabel(tr("Открыть раздел \(page.title)"))
+                .flowHoverHelp(page.panelHelp)
+            }
+        }
+        .buttonStyle(.borderless)
         .controlSize(.small)
         .padding(.horizontal, 22)
-        .padding(.vertical, 8)
     }
 
     private var proxyStatusTitle: String? {
@@ -741,6 +827,7 @@ private struct TrafficListRow: View {
     let row: TrafficEntry
     let mode: DisplayMode
     let ratesKnown: Bool
+    let isPaused: Bool
     @State private var hovering = false
 
     private static let icons: NSCache<NSURL, NSImage> = {
@@ -763,6 +850,14 @@ private struct TrafficListRow: View {
             ByteDisplay(Double(direction == .receive ? row.received : row.sent)).text
         case .speed:
             ratesKnown ? ByteDisplay(direction == .receive ? row.receiveRate : row.sendRate, perSecond: true).text : "—"
+        }
+    }
+
+    private func accessibilityValue(received: String, sent: String) -> String {
+        switch mode {
+        case .volume: tr("Получено \(received), отправлено \(sent)")
+        case .speed where isPaused: tr("Мониторинг приложений выключен")
+        case .speed: tr("Приём \(received), отдача \(sent)")
         }
     }
 
@@ -790,9 +885,7 @@ private struct TrafficListRow: View {
         .onHover { hovering = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.name)
-        .accessibilityValue(mode == .volume
-            ? tr("Получено \(received), отправлено \(sent)")
-            : tr("Приём \(received), отдача \(sent)"))
+        .accessibilityValue(accessibilityValue(received: received, sent: sent))
     }
 }
 

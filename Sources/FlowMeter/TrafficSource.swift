@@ -19,13 +19,16 @@ enum TrafficSourceEvent: Sendable {
     case unavailable(String)
 }
 
-enum TrafficSource {
-    static func events() -> AsyncStream<TrafficSourceEvent> {
-        AsyncStream { continuation in
-            let session = NetTopSession(continuation: continuation)
-            continuation.onTermination = { _ in session.stop() }
-            session.start()
-        }
+struct TrafficSource: Sendable {
+    let events: AsyncStream<TrafficSourceEvent>
+    let stop: @Sendable () -> Void
+
+    static func netTop() -> TrafficSource {
+        let (events, continuation) = AsyncStream<TrafficSourceEvent>.makeStream()
+        let session = NetTopSession(continuation: continuation)
+        continuation.onTermination = { _ in session.stop() }
+        session.start()
+        return TrafficSource(events: events, stop: { continuation.finish() })
     }
 }
 
@@ -151,7 +154,8 @@ struct NetTopDecoder {
 // All mutable state belongs to this serial queue. The dispatch sources keep
 // the collector idle between samples and let cancellation close the pipe.
 private final class NetTopSession: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "FlowMeter.nettop", qos: .utility)
+    // Order teardown of the old session before launch of its replacement.
+    private static let queue = DispatchQueue(label: "FlowMeter.nettop", qos: .utility)
     private let continuation: AsyncStream<TrafficSourceEvent>.Continuation
     private var process: Process?
     private var reader: DispatchSourceRead?
@@ -167,10 +171,10 @@ private final class NetTopSession: @unchecked Sendable {
     }
 
     func start() {
-        queue.async { [self] in
+        Self.queue.async { [self] in
             guard !self.stopped else { return }
             self.launch()
-            let timer = DispatchSource.makeTimerSource(queue: self.queue)
+            let timer = DispatchSource.makeTimerSource(queue: Self.queue)
             timer.schedule(deadline: .now() + 8, repeating: 4, leeway: .seconds(1))
             timer.setEventHandler { [weak self] in
                 guard let self, process != nil,
@@ -183,7 +187,8 @@ private final class NetTopSession: @unchecked Sendable {
     }
 
     func stop() {
-        queue.async {
+        Self.queue.async {
+            guard !self.stopped else { return }
             self.stopped = true
             self.watchdog?.cancel()
             self.watchdog = nil
@@ -218,7 +223,7 @@ private final class NetTopSession: @unchecked Sendable {
         launchedAt = lastFrame
         let handle = output.fileHandleForReading
         let fd = handle.fileDescriptor
-        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: Self.queue)
         source.setEventHandler { [weak self] in
             guard let self, process === child else { return }
             readAvailable(from: fd)
@@ -257,6 +262,6 @@ private final class NetTopSession: @unchecked Sendable {
         continuation.yield(.unavailable(message))
         let delay = restartDelay
         restartDelay = min(delay * 2, 60)
-        queue.asyncAfter(deadline: .now() + .seconds(delay)) { [weak self] in self?.launch() }
+        Self.queue.asyncAfter(deadline: .now() + .seconds(delay)) { [weak self] in self?.launch() }
     }
 }

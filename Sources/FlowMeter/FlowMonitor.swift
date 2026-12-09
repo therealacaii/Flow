@@ -4,46 +4,93 @@ import Foundation
 final class FlowMonitor {
     private let model: FlowPanelModel
     private let archive: HistoryModel
+    private let applicationTrafficSource: @MainActor () -> TrafficSource
+    private let sampleAdapters: @Sendable (inout HistoryAdapterCounter) -> HistoryFrame?
     private let startedAt = Date()
     private var ledger = TrafficLedger()
     private var history: [FlowPanelPoint] = []
-    private var status: FlowPanelStatus = .starting
+    private var status: FlowPanelStatus
     private var ratesKnown = false
     private var panelIsVisible = false
+    private var monitorsApplicationTraffic: Bool
     private var reader: Task<Void, Never>?
     private var adapterReader: Task<Void, Never>?
 
-    init(model: FlowPanelModel, archive: HistoryModel) {
+    init(model: FlowPanelModel, archive: HistoryModel, monitorsApplicationTraffic: Bool = true,
+         applicationTrafficSource: @escaping @MainActor () -> TrafficSource = TrafficSource.netTop,
+         sampleAdapters: @escaping @Sendable (inout HistoryAdapterCounter) -> HistoryFrame? = { $0.sample() }) {
         self.model = model
         self.archive = archive
+        self.monitorsApplicationTraffic = monitorsApplicationTraffic
+        self.applicationTrafficSource = applicationTrafficSource
+        self.sampleAdapters = sampleAdapters
+        status = monitorsApplicationTraffic ? .starting : .paused
+        archive.setApplicationSamplingEnabled(monitorsApplicationTraffic)
+        archive.setApplicationSourceAvailable(false)
+    }
+
+    deinit {
+        reader?.cancel()
+        adapterReader?.cancel()
     }
 
     func start() {
-        guard reader == nil else { return }
+        guard adapterReader == nil else { return }
         archive.setAdapterSampling(true)
-        adapterReader = Task.detached(priority: .utility) { [weak archive] in
+        adapterReader = Task.detached(priority: .utility) { [weak archive, sampleAdapters] in
             var counter = HistoryAdapterCounter()
             while !Task.isCancelled {
-                if let sample = counter.sample() { await archive?.recordAdapters(sample) }
+                if let sample = sampleAdapters(&counter) { await archive?.recordAdapters(sample) }
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
             }
         }
-        reader = Task { [weak self] in
-            for await event in TrafficSource.events() {
-                guard !Task.isCancelled, let self else { return }
-                receive(event)
+        if monitorsApplicationTraffic { startApplicationReader() }
+    }
+
+    func suspend() {
+        stopApplicationReader()
+        adapterReader?.cancel()
+        adapterReader = nil
+        archive.setAdapterSampling(false)
+        archive.setApplicationSourceAvailable(false)
+        archive.gap()
+        clearRates(status: monitorsApplicationTraffic ? .starting : .paused)
+        publishIfVisible()
+    }
+
+    func setApplicationTrafficMonitoring(_ enabled: Bool) {
+        guard enabled != monitorsApplicationTraffic else { return }
+        monitorsApplicationTraffic = enabled
+        archive.setApplicationSamplingEnabled(enabled)
+        if enabled {
+            clearRates(status: .starting)
+            if adapterReader != nil { startApplicationReader() }
+        } else {
+            stopApplicationReader()
+            clearRates(status: .paused)
+        }
+        publishIfVisible()
+    }
+
+    private func startApplicationReader() {
+        archive.setApplicationSourceAvailable(true)
+        reader = Task { [weak self, applicationTrafficSource] in
+            guard !Task.isCancelled else { return }
+            let source = applicationTrafficSource()
+            await withTaskCancellationHandler {
+                for await event in source.events {
+                    guard !Task.isCancelled, let self else { return }
+                    self.receive(event)
+                }
+            } onCancel: {
+                source.stop()
             }
         }
     }
 
-    func suspend() {
+    private func stopApplicationReader() {
         reader?.cancel()
         reader = nil
-        adapterReader?.cancel()
-        adapterReader = nil
-        archive.setAdapterSampling(false)
-        clearRates(status: .starting)
-        publishIfVisible()
     }
 
     func setPanelVisible(_ visible: Bool) {
@@ -53,6 +100,7 @@ final class FlowMonitor {
     }
 
     func receive(_ event: TrafficSourceEvent) {
+        guard monitorsApplicationTraffic else { return }
         switch event {
         case .sample(let sample):
             let deltas = ledger.ingest(sample)
@@ -67,13 +115,13 @@ final class FlowMonitor {
             }
             status = .live
         case .unavailable(let reason):
+            archive.setApplicationSourceAvailable(false)
             clearRates(status: .unavailable(reason))
         }
         publishIfVisible()
     }
 
     private func clearRates(status: FlowPanelStatus) {
-        archive.gap()
         ledger.clearRates()
         history.removeAll()
         ratesKnown = false

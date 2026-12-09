@@ -3,6 +3,7 @@ import SwiftUI
 struct FlowPanelVPN: View {
     @ObservedObject var model: VPNModel
     let scrolls: Bool
+    @Binding var search: String
     let onVPN: () -> Void
 
     var body: some View {
@@ -37,7 +38,8 @@ struct FlowPanelVPN: View {
                     importButton
                 } else {
                     VPNServerRows(model: model, profile: profile,
-                                  maxListHeight: scrolls || profile.nodes.count > 6 ? 134 : nil) { choice in
+                                  maxListHeight: scrolls || profile.nodes.count > 6 ? 134 : nil,
+                                  search: $search) { choice in
                         Task { await model.chooseServer(choice) }
                     }
                 }

@@ -244,8 +244,10 @@ struct HistoryView: View {
                         configuringMeasurement = true
                     }
                     .buttonStyle(.bordered)
+                    .disabled(!model.monitorsApplicationTraffic)
                     .popover(isPresented: $configuringMeasurement) { measurementSetup }
                 }
+                if !model.monitorsApplicationTraffic { applicationMonitoringNote }
                 if let focusedApp { appHeader(focusedApp) }
                 chartControls
                 if let chart {
@@ -617,7 +619,9 @@ struct HistoryView: View {
                     configuringMeasurement = false
                     measurementSearch = ""
                     showingMeasurement = true
-                }.keyboardShortcut(.defaultAction)
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!model.monitorsApplicationTraffic)
             }
         }
         .padding(16)
@@ -647,6 +651,7 @@ struct HistoryView: View {
                     Button(tr("К истории"), systemImage: "chevron.backward") { showingMeasurement = false }
                 }
             }
+            if !model.monitorsApplicationTraffic { applicationMonitoringNote }
             Label {
                 Text(owner?.name ?? tr("Все приложения"))
             } icon: {
@@ -663,7 +668,7 @@ struct HistoryView: View {
                 } else {
                     measurementTime(from: start, to: model.measurementEnding ?? .now)
                 }
-                if model.measurementEnding == nil {
+                if model.measurementEnding == nil && model.monitorsApplicationTraffic {
                     Text(owner.map { tr("Переключитесь в «\($0.name)» и выполните нужное действие. Затем вернитесь и завершите замер.") }
                          ?? tr("Выполните нужное действие и вернитесь в Flow, чтобы завершить замер."))
                     .font(.callout)
@@ -687,13 +692,21 @@ struct HistoryView: View {
                                     onApp: nil, onRule: editRule)
                 } else {
                     ContentUnavailableView(tr("Нет полных отсчётов"), systemImage: "waveform.path.ecg",
-                        description: Text(tr("Чтобы измерить короткое действие, начните замер заранее и завершите его через пару секунд после действия.")))
+                        description: Text(model.monitorsApplicationTraffic
+                            ? tr("Чтобы измерить короткое действие, начните замер заранее и завершите его через пару секунд после действия.")
+                            : tr("Включите мониторинг приложений в настройках Flow, чтобы собрать новые данные.")))
                         .frame(maxWidth: .infinity)
                 }
                 if owner == nil { network(result.rows.filter { $0.owner.isAdapter }) }
             }
         }
         .padding(22)
+    }
+
+    private var applicationMonitoringNote: some View {
+        Label(tr("Мониторинг приложений выключен"), systemImage: "pause.circle")
+            .font(.callout)
+            .foregroundStyle(.secondary)
     }
 
     private func measurementTime(from start: Date, to end: Date) -> some View {

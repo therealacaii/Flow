@@ -5,17 +5,49 @@ import Testing
 struct PanelPlacementTests {
     let standard = CGSize(width: 416, height: 550)
 
-    @MainActor @Test func collapsedPanelUsesTheMeasuredContentForEachVPNState() {
+    @MainActor @Test func collapsedPanelUsesTheMeasuredContentForEachVPNState() throws {
         let model = FlowPanelModel()
         model.showsApplications = false
-        #expect(model.updateCollapsedHeight(324.4))
-        #expect(model.preferredHeight(hasServerList: false) == 325)
-        #expect(!model.updateCollapsedHeight(324.9))
+        let sections = FlowPanelSection.allCases
+        let collapsedVPN = try #require(model.compactLayout(sections: sections, hasServerList: false))
+        #expect(model.updateCompactHeight(.init(layout: collapsedVPN, header: 60, content: 264.4)))
+        #expect(model.preferredHeight(sections: sections, hasServerList: false) == 325)
+        #expect(!model.updateCompactHeight(.init(layout: collapsedVPN, header: 60, content: 264.9)))
+
         model.showsVPN = true
-        #expect(model.updateCollapsedHeight(515.5))
-        #expect(model.preferredHeight(hasServerList: true) == 516)
+        let expandedVPN = try #require(model.compactLayout(sections: sections, hasServerList: true))
+        #expect(model.updateCompactHeight(.init(layout: expandedVPN, header: 60, content: 455.5)))
+        #expect(model.preferredHeight(sections: sections, hasServerList: true) == 516)
+        #expect(model.preferredHeight(sections: sections, hasServerList: false) != 516)
+
         model.showsVPN = false
-        #expect(model.preferredHeight(hasServerList: true) == 325)
+        #expect(model.preferredHeight(sections: sections, hasServerList: true) == 325)
+    }
+
+    @MainActor @Test func changingVisibleSectionsUsesOnlyMatchingCompleteMeasurements() throws {
+        let model = FlowPanelModel()
+        model.showsApplications = false
+        let sections = FlowPanelSection.allCases
+        let fullLayout = try #require(model.compactLayout(sections: sections, hasServerList: false))
+        #expect(model.updateCompactHeight(.init(layout: fullLayout, header: 60, content: 260)))
+
+        model.showsApplications = true
+        let visible: [FlowPanelSection] = [.overview, .session]
+        let reducedLayout = try #require(model.compactLayout(sections: visible, hasServerList: false))
+        let estimate = model.preferredHeight(sections: visible, hasServerList: false)
+        #expect(estimate < 320)
+        #expect(!model.updateCompactHeight(.init(layout: reducedLayout, header: 60)))
+        #expect(!model.updateCompactHeight(.init(layout: reducedLayout, header: 60, content: 0)))
+        #expect(model.preferredHeight(sections: visible, hasServerList: false) == estimate)
+        #expect(model.updateCompactHeight(.init(layout: reducedLayout, header: 61, content: 160)))
+        #expect(model.preferredHeight(sections: visible, hasServerList: false) == 221)
+        #expect(model.preferredHeight(sections: [.session, .overview], hasServerList: false) == estimate)
+
+        let emptyLayout = try #require(model.compactLayout(sections: [], hasServerList: false))
+        let headerEstimate = model.preferredHeight(sections: [], hasServerList: false)
+        #expect(headerEstimate > 0 && headerEstimate < estimate)
+        #expect(model.updateCompactHeight(.init(layout: emptyLayout, header: 63.5, content: 0)))
+        #expect(model.preferredHeight(sections: [], hasServerList: false) == 64)
     }
 
     @Test func restoredWorkspaceFitsTheCurrentDisplay() {
