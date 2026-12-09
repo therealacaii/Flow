@@ -430,20 +430,35 @@ struct XrayBridgeTests {
         let http = try VPNOutboundParser.parse("http://127.0.0.1:\(httpPort)")
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let client = directory.appendingPathComponent("Client")
+        let source = """
+        #include <curl/curl.h>
+        #include <stdlib.h>
+
+        int main(int argc, char **argv) {
+            if (argc != 3) return 1;
+            CURL *curl = curl_easy_init();
+            if (!curl) return 1;
+            curl_easy_setopt(curl, CURLOPT_PROXY, argv[1]);
+            curl_easy_setopt(curl, CURLOPT_NOPROXY, "");
+            curl_easy_setopt(curl, CURLOPT_URL, argv[2]);
+            curl_easy_setopt(curl, CURLOPT_TIMEOUT, 4L);
+            curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+            if (getenv("FLOWMETER_TEST_XRAY_DIAGNOSTICS"))
+                curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);
+            CURLcode result = curl_easy_perform(curl);
+            curl_easy_cleanup(curl);
+            return (int)result;
+        }
+        """
+        try check(URL(filePath: "/usr/bin/xcrun"), ["--sdk", "macosx", "clang", "-x", "c", "-", "-lcurl", "-o", client.path],
+                  Data(source.utf8))
         func testApp(_ name: String) throws -> (URL, URL) {
             let bundle = directory.appendingPathComponent(name + ".app")
             let executable = bundle.appendingPathComponent("Contents/MacOS/Client")
             try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: URL(filePath: "/usr/bin/curl"), to: executable)
-            // macOS rejects a copied platform binary carrying Apple-only entitlements.
-            // Ad-hoc signing gives each disposable test app an ordinary client identity.
-            let signer = Process()
-            signer.executableURL = URL(filePath: "/usr/bin/codesign")
-            signer.arguments = ["--force", "--sign", "-", executable.path]
-            signer.standardError = FileHandle.nullDevice
-            try signer.run()
-            signer.waitUntilExit()
-            try #require(signer.terminationStatus == 0)
+            try FileManager.default.copyItem(at: client, to: executable)
             return (bundle, executable)
         }
         let (browser, firstClient) = try testApp("Fixture A")
@@ -568,10 +583,9 @@ struct XrayBridgeTests {
     }
 
     @MainActor private func request(proxy: UInt16, destination: UInt16, host: String = "127.0.0.1",
-                                    httpHost: String? = nil, https: (certificate: URL, name: String)? = nil,
-                                    executable: URL = URL(filePath: "/usr/bin/curl")) async throws -> String? {
-        let curl = Process(), output = Pipe()
-        curl.executableURL = executable
+                                    httpHost: String? = nil, https: (certificate: URL, name: String)? = nil) async throws -> String? {
+        let curl = Process()
+        curl.executableURL = URL(filePath: "/usr/bin/curl")
         curl.arguments = ["-q", "--silent", "--fail", "--noproxy", "", "--max-time", "4",
                           "--proxy", "socks5h://127.0.0.1:\(proxy)"]
         if let https {
@@ -582,10 +596,23 @@ struct XrayBridgeTests {
             curl.arguments?.append("http://\(host):\(destination)/")
         }
         if let httpHost { curl.arguments?.append(contentsOf: ["--header", "Host: \(httpHost)"]) }
-        curl.standardOutput = output
         if ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_DIAGNOSTICS"] != nil {
             curl.arguments?.append("--verbose")
-        } else {
+        }
+        return try await response(from: curl)
+    }
+
+    @MainActor private func request(proxy: UInt16, destination: UInt16, host: String, executable: URL) async throws -> String? {
+        let client = Process()
+        client.executableURL = executable
+        client.arguments = ["socks5h://127.0.0.1:\(proxy)", "http://\(host):\(destination)/"]
+        return try await response(from: client)
+    }
+
+    @MainActor private func response(from curl: Process) async throws -> String? {
+        let output = Pipe()
+        curl.standardOutput = output
+        if ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_DIAGNOSTICS"] == nil {
             curl.standardError = FileHandle.nullDevice
         }
         try curl.run()
