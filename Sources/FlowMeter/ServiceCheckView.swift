@@ -73,6 +73,7 @@ struct ServiceCheckView: View {
             HStack {
                 Button(tr("Закрыть")) { check.close(); dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
+                if check.savingEdit { ProgressView().controlSize(.small) }
                 switch check.phase {
                 case .setup:
                     Button(tr("Начать запись")) { check.begin() }
@@ -84,7 +85,7 @@ struct ServiceCheckView: View {
                 case .result:
                     if check.preview != nil {
                         Button(tr("Назад")) { check.discardPreview() }
-                        Button(tunnel.protectionActive ? tr("Сохранить") : tr("Применить")) { check.apply() }
+                        Button(tunnel.protectionActive ? tr("Сохранить") : tr("Применить")) { Task { await check.apply() } }
                             .keyboardShortcut(.defaultAction).disabled(changingConnection)
                     } else {
                         Button(tr("Записать ещё раз")) { check.begin() }
@@ -97,6 +98,8 @@ struct ServiceCheckView: View {
                 }
             }
         }
+        .disabled(check.savingEdit)
+        .interactiveDismissDisabled(check.savingEdit)
         .padding(22)
         .frame(minWidth: 480, idealWidth: 560, maxWidth: 640)
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle]) { result in
@@ -115,7 +118,7 @@ struct ServiceCheckView: View {
     }
 
     private var changingConnection: Bool {
-        model.busy || model.applyingTunnelConfiguration || model.switchingTunnelServer || model.selectingTunnelServer ||
+        model.busy || model.savingVault || model.applyingTunnelConfiguration || model.switchingTunnelServer || model.selectingTunnelServer ||
         tunnel.state == .preparing || tunnel.state == .authorizing || tunnel.state == .stopping ||
         tunnel.routerUnavailable || proxy.state == .starting
     }
@@ -128,11 +131,13 @@ struct ServiceCheckView: View {
             Label(tr("Правила сохранены. Ждём подтверждения от VPN или прокси."), systemImage: "clock")
         case .unconfirmed:
             Label(tr("Правила сохранены. Подключение ещё не подтвердило их применение."), systemImage: "exclamationmark.triangle")
+        case .connectionChanged:
+            Label(tr("Правила сохранены. Подключение изменилось."), systemImage: "info.circle")
         case .replaced:
             Label(tr("Сохранённые правила изменились после исправления."), systemImage: "info.circle")
         }
-        if check.editStatus != .replaced {
-            Button(tr("Отменить исправление")) { check.undo() }.disabled(changingConnection)
+        if check.canUndo {
+            Button(tr("Отменить исправление")) { Task { await check.undo() } }.disabled(changingConnection)
         }
     }
 

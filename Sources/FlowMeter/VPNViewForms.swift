@@ -29,7 +29,7 @@ struct VPNImportForm: View {
     @State private var localError: String?
     private let maxBytes = VPNImport.maxBytes
 
-    private var waiting: Bool { model.busy || readingFile || importing }
+    private var waiting: Bool { model.busy || model.savingVault || readingFile || importing }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -120,12 +120,13 @@ struct VPNImportForm: View {
                 Spacer()
                 Button(tr("Отмена")) { closed = true; model.discardPreview(); dismiss() }
                     .keyboardShortcut(.cancelAction)
+                    .disabled(model.savingVault)
                 if let preview = model.pending {
                     Button(tr("Сохранить список")) {
-                        if model.commitPreview() { dismiss() }
+                        Task { if await model.commitPreview() { dismiss() } }
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(preview.result.nodes.isEmpty || unverifiedCertificates == nil)
+                    .disabled(waiting || preview.result.nodes.isEmpty || unverifiedCertificates == nil)
                 } else {
                     Button(mode == .subscription ? tr("Проверить подписку") : tr("Проверить ссылку")) { preview(secret) }
                         .keyboardShortcut(.defaultAction)
@@ -409,11 +410,14 @@ struct VPNSettingsForm: View {
             HStack {
                 Button(tr("Проверить правило")) { previewing = true }
                 Spacer()
+                if model.savingVault { ProgressView().controlSize(.small) }
                 Button(tr("Отмена")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(tr("Сохранить")) { save() }.keyboardShortcut(.defaultAction)
                     .disabled(websiteDiscovery.isBusy)
             }
         }
+        .disabled(model.savingVault)
+        .interactiveDismissDisabled(model.savingVault)
         .padding(22)
         .frame(width: 540, height: 450)
         .sheet(isPresented: $previewing) { RoutingRulesPreviewForm(model: model, draft: rules) }
@@ -472,7 +476,7 @@ struct VPNSettingsForm: View {
     }
 
     private func save() {
-        guard !websiteDiscovery.isBusy else { return }
+        guard !model.savingVault, !websiteDiscovery.isBusy else { return }
         guard original == model.routes else {
             localError = tr("Сохранённые правила изменились. Отмените черновик и внесите правки заново.")
             return
@@ -500,7 +504,14 @@ struct VPNSettingsForm: View {
             return
         }
         model.problem = nil
-        if model.updateSettings(port: number, routes: rules) { onApply(); dismiss() }
+        let preparedRules = rules
+        Task {
+            guard !model.savingVault, original == model.routes else { return }
+            if await model.updateSettings(port: number, routes: preparedRules) {
+                onApply()
+                dismiss()
+            }
+        }
     }
 
     private func shouldCheckWebsite(_ rule: VPNRouteRule) -> Bool {
@@ -680,11 +691,14 @@ struct VPNProfileForm: View {
             Divider()
             HStack {
                 Spacer()
+                if model.savingVault { ProgressView().controlSize(.small) }
                 Button(tr("Отмена")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(tr("Сохранить"), action: save).keyboardShortcut(.defaultAction)
                     .disabled(model.busy || model.pending != nil)
             }
         }
+        .disabled(model.savingVault)
+        .interactiveDismissDisabled(model.savingVault)
         .textFieldStyle(.roundedBorder)
         .padding(22)
         .frame(width: 480)
@@ -736,6 +750,7 @@ struct VPNProfileForm: View {
     }
 
     private func save() {
+        guard !model.savingVault else { return }
         let apply = hasTunnelServers && applySharedSettings
         if settings.tunEnabled && apply {
             guard let value = Int(mtu.trimmingCharacters(in: .whitespacesAndNewlines)),
@@ -746,8 +761,12 @@ struct VPNProfileForm: View {
             settings.mtu = value
         }
         issue = nil
-        if model.updateProfile(name: name, connectionSettings: apply ? settings : nil, profileID: profile.id) {
-            dismiss()
+        let submittedName = name
+        let submittedSettings = apply ? settings : nil
+        Task {
+            if await model.updateProfile(name: submittedName, connectionSettings: submittedSettings, profileID: profile.id) {
+                dismiss()
+            }
         }
     }
 }

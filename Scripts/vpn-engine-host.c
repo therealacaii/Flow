@@ -82,18 +82,31 @@ static struct sockaddr_in local_address(uint16_t port) {
 // This must be the child's own IPv4 loopback listening socket. A successful
 // connect alone could be a different service already listening on this port.
 static bool owns_listener(pid_t pid, uint16_t port) {
-    struct proc_fdinfo fds[256];
-    int bytes = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, fds, sizeof(fds));
-    for (int i = 0; i < bytes / (int)sizeof(fds[0]); ++i) {
-        if (fds[i].proc_fdtype != PROX_FDTYPE_SOCKET) continue;
-        struct socket_fdinfo info;
-        if (proc_pidfdinfo(pid, fds[i].proc_fd, PROC_PIDFDSOCKETINFO, &info, sizeof(info)) != sizeof(info)) continue;
-        if (info.psi.soi_family != AF_INET || info.psi.soi_kind != SOCKINFO_TCP) continue;
-        const struct tcp_sockinfo *tcp = &info.psi.soi_proto.pri_tcp;
-        if (tcp->tcpsi_state == TSI_S_LISTEN && tcp->tcpsi_ini.insi_lport == htons(port) &&
-            tcp->tcpsi_ini.insi_laddr.ina_46.i46a_addr4.s_addr == htonl(INADDR_LOOPBACK)) return true;
+    struct proc_fdinfo initial[256], *fds = initial;
+    int capacity = (int)sizeof(initial);
+    bool found = false;
+    for (;;) {
+        int bytes = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, fds, capacity);
+        for (int i = 0; i < bytes / (int)sizeof(fds[0]); ++i) {
+            if (fds[i].proc_fdtype != PROX_FDTYPE_SOCKET) continue;
+            struct socket_fdinfo info;
+            if (proc_pidfdinfo(pid, fds[i].proc_fd, PROC_PIDFDSOCKETINFO, &info, sizeof(info)) != sizeof(info)) continue;
+            if (info.psi.soi_family != AF_INET || info.psi.soi_kind != SOCKINFO_TCP) continue;
+            const struct tcp_sockinfo *tcp = &info.psi.soi_proto.pri_tcp;
+            if (tcp->tcpsi_state == TSI_S_LISTEN && tcp->tcpsi_ini.insi_lport == htons(port) &&
+                tcp->tcpsi_ini.insi_laddr.ina_46.i46a_addr4.s_addr == htonl(INADDR_LOOPBACK)) {
+                found = true;
+                break;
+            }
+        }
+        if (found || bytes < capacity || capacity >= (int)(65536 * sizeof(*fds))) break;
+        capacity *= 2;
+        if (fds != initial) free(fds);
+        fds = malloc((size_t)capacity);
+        if (!fds) break;
     }
-    return false;
+    if (fds != initial) free(fds);
+    return found;
 }
 
 static bool socks_ready(uint16_t port) {
@@ -731,7 +744,14 @@ static int supervisor_backup(char **argv) {
         // Keep TUN and DNS while the independent root reapers finish the old
         // host's cores. A replacement must never share their packet readers.
         struct pollfd old_workers = {presence, POLLIN, 0};
-        while (poll(&old_workers, 1, 1000) <= 0) {}
+        for (;;) {
+            int event = poll(&old_workers, 1, -1);
+            if (event > 0 && (old_workers.revents & POLLHUP)) break;
+            if (event < 0 && errno == EINTR) continue;
+            // An unrecognized event cannot prove that the old readers have
+            // exited. Keep protection and avoid spinning on a broken pipe.
+            sleep(1);
+        }
         close(presence);
         result = supervise_guarded(argv, lock, &active, user, &tun, &staging, &listener, &release_client);
     }

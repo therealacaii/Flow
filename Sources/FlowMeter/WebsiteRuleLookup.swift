@@ -86,8 +86,11 @@ final class WebsiteRuleLookup: ObservableObject {
         if current?.matches(job) == true && task?.isCancelled == false || queue.contains(where: { $0.matches(job) }) { return }
         queue.removeAll { $0.rule.id == rule.id }
         if current?.rule.id == rule.id {
-            // Only interrupt this site's old lookup. The next job waits for its cleanup.
+            // Retire this job before cancelling it. Group lookup or a scanner
+            // may be slow to honour cancellation, so it cannot own the queue.
+            current = nil
             task?.cancel()
+            task = nil
         }
         queue.append(job)
         startNext(model: model)

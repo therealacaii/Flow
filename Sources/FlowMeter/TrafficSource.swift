@@ -159,6 +159,8 @@ private final class NetTopSession: @unchecked Sendable {
     private var lastFrame = 0.0
     private var decoder = NetTopDecoder()
     private var stopped = false
+    private var restartDelay = 3
+    private var launchedAt = 0.0
 
     init(continuation: AsyncStream<TrafficSourceEvent>.Continuation) {
         self.continuation = continuation
@@ -213,6 +215,7 @@ private final class NetTopSession: @unchecked Sendable {
         process = child
         decoder = NetTopDecoder()
         lastFrame = ProcessInfo.processInfo.systemUptime
+        launchedAt = lastFrame
         let handle = output.fileHandleForReading
         let fd = handle.fileDescriptor
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
@@ -237,6 +240,7 @@ private final class NetTopSession: @unchecked Sendable {
         let samples = decoder.append(Data(buffer.prefix(count)), date: Date(), uptime: uptime)
         for sample in samples {
             lastFrame = uptime
+            if uptime - launchedAt >= 15 { restartDelay = 3 }
             continuation.yield(.sample(sample))
         }
     }
@@ -251,6 +255,8 @@ private final class NetTopSession: @unchecked Sendable {
     private func fail(_ message: String) {
         closeProcess()
         continuation.yield(.unavailable(message))
-        queue.asyncAfter(deadline: .now() + 3) { [weak self] in self?.launch() }
+        let delay = restartDelay
+        restartDelay = min(delay * 2, 60)
+        queue.asyncAfter(deadline: .now() + .seconds(delay)) { [weak self] in self?.launch() }
     }
 }

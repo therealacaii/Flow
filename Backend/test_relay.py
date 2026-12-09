@@ -2,17 +2,19 @@
 import asyncio
 import datetime as dt
 import ipaddress
+import os
 import json
 from pathlib import Path
 import socket
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
 from unittest.mock import Mock, patch
 
-from relay import Policy, period_bounds, relay
+from relay import Blocked, Policy, period_bounds, relay
 from service import Control, QUOTA_READ_ERROR
 
 
@@ -214,6 +216,21 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         self.policy.set_rules([dict(self.rule, block=True, expiresAt=time.time()-1)])
         self.assertEqual(await self.roundtrip(6), b"aaaaaa")
 
+    async def test_upload_and_download_share_the_remaining_quota(self):
+        rule, = self.policy.set_rules([dict(self.rule, quotaBytes=1_000, downBps=100_000, upBps=100_000)])
+        self.policy.budget.charge(rule, 900)
+
+        async def admit(direction):
+            try:
+                return await self.policy.admit(rule.path + "/Contents/MacOS/Probe", True, direction, 80, False)
+            except Blocked:
+                return 0
+
+        directions = ("up", "down") * 16
+        admitted = await asyncio.gather(*(admit(direction) for direction in directions))
+        self.assertEqual(sum(admitted), 100)
+        self.assertEqual(self.policy.budget.current(rule).used, 1_000)
+
     async def test_persistent_quota_and_after_quota_speed(self):
         self.policy.set_rules([dict(self.rule, quotaBytes=2_000, quotaPeriod="month", afterQuotaBps=1_000)])
         start = time.monotonic()
@@ -259,6 +276,38 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         t = dt.datetime(2024,2,29,23,59).timestamp()
         self.assertEqual(period_bounds("day",t)[1], dt.datetime(2024,3,1).timestamp())
         self.assertEqual(period_bounds("month",t)[1], dt.datetime(2024,3,1).timestamp())
+
+
+class CalendarQuotaTests(unittest.TestCase):
+    def test_midnight_gap_and_fold_reset_at_the_first_instant_of_the_new_day(self):
+        # Isolate TZ from concurrent relay tests and other users of local time.
+        for date, expected_utc in [
+            ("2024-03-10", "2024-03-10T05:00:00+00:00"),
+            ("2024-11-03", "2024-11-03T04:00:00+00:00"),
+        ]:
+            with self.subTest(date=date):
+                reset = dt.datetime.fromisoformat(expected_utc).timestamp()
+                subprocess.run([
+                    sys.executable, "-B", "-c",
+                    """import sys, tempfile
+from pathlib import Path
+from unittest.mock import patch
+from relay import Budget, Rule
+label, reset = sys.argv[1], float(sys.argv[2])
+rule = Rule('fixture', '/tmp/Fixture.app', None, None, 1000, 'day', None, False, None)
+with tempfile.TemporaryDirectory() as folder:
+    budget = Budget(Path(folder) / 'usage.db')
+    try:
+        with patch('relay.time.time', return_value=reset - 1):
+            budget.charge(rule, 900)
+            assert budget.current(rule).resets == reset
+        with patch('relay.time.time', return_value=reset):
+            assert budget.current(rule).label == label
+            assert budget.current(rule).used == 0
+    finally:
+        budget.db.close()
+""", date, str(reset),
+                ], cwd=Path(__file__).parent, env=dict(os.environ, TZ="America/Havana"), check=True)
 
 
 if __name__ == "__main__":

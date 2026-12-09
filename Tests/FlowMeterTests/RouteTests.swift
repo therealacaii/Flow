@@ -20,6 +20,16 @@ struct RouteTests {
         }
     }
 
+    @Test func httpsProbeWaitsForMetricsAfterTheResponse() async throws {
+        let metrics = RouteProbe.WebMetrics()
+        async let pending = metrics.observation()
+        try await Task.sleep(for: .milliseconds(10))
+        metrics.record((true, "192.0.2.1"))
+        let observation = await pending
+        #expect(observation?.isProxy == true)
+        #expect(observation?.localAddress == "192.0.2.1")
+    }
+
     @Test func absentFamilyAndUnreachableFamilyGiveDifferentVerdicts() {
         var report = RouteReport(date: .now, ipv4: Self.answered, ipv6: Self.absent)
         #expect(report.verdict(for: .tunnel) == "Маршрут совпадает")

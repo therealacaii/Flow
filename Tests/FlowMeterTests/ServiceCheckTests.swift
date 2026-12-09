@@ -17,6 +17,65 @@ struct ServiceCheckTests {
         }
     }
 
+    @Test @MainActor func savedEditDistinguishesCoreRestartFromReplacementProxy() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let host = folder.appending(path: "FlowVPNHost")
+        let pause = folder.appending(path: "pause")
+        let fixture = #"""
+        #!/bin/sh
+        while [ -e "$(dirname "$0")/pause" ]; do sleep 0.02; done
+        printf 'READY\n'
+        exec /bin/cat >/dev/null
+        """# + "\n"
+        try Data(fixture.utf8).write(to: host)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: host.path)
+        let key = SymmetricKey(size: .bits256)
+        let store = VPNStore(directory: folder, key: { _ in key })
+        let engine = VPNEngine(executable: host)
+        let model = VPNModel(store: store, engine: engine)
+        defer { model.disconnect() }
+
+        func waitForProxy() async throws {
+            let deadline = ContinuousClock.now + .seconds(3)
+            while engine.state == .starting && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            try #require(engine.state == .connected)
+        }
+
+        model.load()
+        await model.preview("socks5://192.0.2.7:1080#Proxy", name: "", subscription: false)
+        try #require(await model.commitPreview())
+        let node = try #require(model.selectedNode)
+        model.startProxy(node)
+        try await waitForProxy()
+        let endpoint = try #require(model.observationEndpoint)
+        let session = try #require(model.observedRoutingSession)
+        let rule = VPNRouteRule(field: .domainSuffix, value: "site.test", action: .server, serverID: node.id)
+        let edit = try ServiceCheckEdit(before: [], hosts: ["assets.site.test"], app: nil, destination: rule)
+        let check = ServiceCheckModel(model: model, rule: nil, site: "site.test", applicationPath: nil)
+
+        try Data().write(to: pause)
+        try #require(await model.applyObservedRoutingEdit(edit, at: endpoint, in: session))
+        #expect(model.observedRoutingSession == nil)
+        #expect(check.editStatus(for: edit, in: session, recordedAt: endpoint) == .waiting)
+        #expect(model.observedSessionStillOwnsRouting(session))
+        try FileManager.default.removeItem(at: pause)
+        try await waitForProxy()
+        #expect(check.editStatus(for: edit, in: session, recordedAt: endpoint) == .confirmed)
+
+        model.disconnect()
+        #expect(model.observedRoutingSession == nil)
+        #expect(check.editStatus(for: edit, in: session, recordedAt: endpoint) == .connectionChanged)
+        model.startProxy(node)
+        try await waitForProxy()
+        #expect(check.editStatus(for: edit, in: session, recordedAt: endpoint) == .connectionChanged)
+        #expect(await !model.undoObservedRoutingEdit(edit, in: session))
+        #expect(model.routes == edit.after)
+    }
+
     @Test func evidenceKeepsUnknownsAndOtherTabsSeparate() {
         let data = [event("main.flow.test", "A", app: safari), event("img.shared.test", "B", app: safari),
                     event("other.test", "B", app: chrome), event("unknown.test", nil), event(nil, nil, app: safari)]
@@ -163,28 +222,28 @@ struct ServiceCheckTests {
         #expect(shadowed.additions.count == 1)
     }
 
-    @MainActor @Test func undoRestoresTheRecordedRulesOnceAndProtectsLaterEdits() throws {
+    @MainActor @Test func undoRestoresTheRecordedRulesOnceAndProtectsLaterEdits() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let key = SymmetricKey(size: .bits256)
         let model = VPNModel(store: VPNStore(directory: directory, key: { _ in key }))
         model.load()
         let main = VPNRouteRule(field: .domainSuffix, value: "main.flow.test", action: .server)
-        #expect(model.updateSettings(port: model.port, routes: [main]))
+        #expect(await model.updateSettings(port: model.port, routes: [main]))
         let edit = try ServiceCheckEdit(before: model.routes, hosts: ["img.flow.test"], app: safari,
                                         destination: main, serviceDomain: "main.flow.test")
-        #expect(model.updateSettings(port: model.port, routes: edit.after))
+        #expect(await model.updateSettings(port: model.port, routes: edit.after))
         let reopened = VPNModel(store: VPNStore(directory: directory, key: { _ in key }))
         reopened.load()
         #expect(reopened.routes.first?.serviceDomain == "main.flow.test")
-        #expect(model.restoreRoutingRules(edit.before, replacing: edit.after))
+        #expect(await model.restoreRoutingRules(edit.before, replacing: edit.after))
         #expect(model.routes == [main])
         #expect(model.previousRoutingRules == nil)
-        #expect(!model.undoLastRoutingChange())
+        #expect(await !model.undoLastRoutingChange())
         let unrelated = VPNRouteRule(field: .domainSuffix, value: "outside.flow.test", action: .direct)
         let later = edit.after + [unrelated]
-        #expect(model.updateSettings(port: model.port, routes: later))
-        #expect(!model.restoreRoutingRules(edit.before, replacing: edit.after))
+        #expect(await model.updateSettings(port: model.port, routes: later))
+        #expect(await !model.restoreRoutingRules(edit.before, replacing: edit.after))
         #expect(model.routes == later)
     }
 

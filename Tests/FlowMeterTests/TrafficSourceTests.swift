@@ -139,9 +139,11 @@ struct TrafficSourceTests {
         let interval = DateInterval(start: base, duration: 60)
         let detail = try await history.report(interval, appID: id)
         #expect(detail.resolution == 1 && detail.covered == 2)
-        #expect(detail.points.map(\.covered) == [1, 0, 1])
-        #expect(detail.points.map(\.amount.received) == [50, 120, 30])
-        #expect(detail.points.map(\.measuredAmount.received) == [50, 0, 30])
+        // The untimed bytes and the next completed interval share a slot.
+        // Only the measured bytes from that slot can contribute to its rate.
+        #expect(detail.points.map(\.covered) == [1, 1])
+        #expect(detail.points.map(\.amount.received) == [50, 150])
+        #expect(detail.points.map(\.measuredAmount.received) == [50, 30])
         #expect(detail.apps.first?.amount.received == 200 && detail.apps.first?.measuredAmount.received == 80)
 
         let reopened = try HistoryStore(url: file)

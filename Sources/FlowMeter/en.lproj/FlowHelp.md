@@ -26,7 +26,7 @@ Expand the VPN row to see the server list. The power button beside the status st
 
 Expand VPN and use Server list to switch between lists if you have more than one. Click Check latency to see response times. Cancel check stops the test. The circular arrow beside the status refreshes the selected subscription.
 
-**Escape** or a click outside hides the panel. **Quit** closes Flow, stops monitoring and disconnects its VPN.
+**Escape** or a click outside hides the panel. Choose **Quit** or press **⌘Q** to disconnect Flow’s VPN and local proxy, stop the limits module and close the app. If shutdown needs your attention, Flow stays open and displays a message.
 
 ## History
 

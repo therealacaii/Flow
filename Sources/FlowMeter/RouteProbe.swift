@@ -388,14 +388,36 @@ enum RouteProbe {
         return "Системный прокси"
     }
 
-    private final class WebMetrics: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-        private let storage = NSLock()
-        private var value: (Bool, String?)?
-        var measured: (Bool, String?)? { storage.withLock { value } }
-        func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
-            guard let last = metrics.transactionMetrics.last else { return }
-            storage.withLock { value = (last.isProxyConnection, last.localAddress) }
+    final class WebMetrics: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+        typealias Observation = (isProxy: Bool, localAddress: String?)
+        private let metrics = AsyncStream<Observation>.makeStream(bufferingPolicy: .bufferingNewest(1))
+
+        func observation() async -> Observation? {
+            // URLSession can deliver metrics separately from resuming data(for:).
+            await withTaskGroup(of: Observation?.self) { group in
+                group.addTask { [metrics] in
+                    var observations = metrics.stream.makeAsyncIterator()
+                    return await observations.next()
+                }
+                group.addTask {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    return nil
+                }
+                let observation = await group.next() ?? nil
+                group.cancelAll()
+                return observation
+            }
         }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+            record(metrics.transactionMetrics.last.map { ($0.isProxyConnection, $0.localAddress) })
+        }
+
+        func record(_ observation: Observation?) {
+            if let observation { metrics.continuation.yield(observation) }
+            metrics.continuation.finish()
+        }
+
         func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
                         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
             let trust = challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust
@@ -425,7 +447,7 @@ enum RouteProbe {
             let status = (response as? HTTPURLResponse)?.statusCode
             result.statusCode = status
             result.https = status == 407 ? .failed("прокси требует входа") : .ok
-            if let (used, address) = metrics.measured {
+            if let (used, address) = await metrics.observation() {
                 result.proxyUsed = used
                 let route = interface(forLocal: address)
                 result.path = used ? RouteObservation(kind: .proxy, interface: route?.interface) : route

@@ -63,6 +63,65 @@ struct RulesTests {
         #expect(try Data(contentsOf: other.appendingPathComponent("rules.json")) == broken)
     }
 
+    @Test func quitWaitsForRedirectorAcknowledgementAndBackendExit() async throws {
+        let root = try folder()
+        let state = root.appendingPathComponent("budget.sqlite3")
+        let gate = URL(fileURLWithPath: state.path + "-exit")
+        defer { try? Data().write(to: gate) }
+        let fake = try backend(at: root, script: #"""
+        printf '%s\n' '{"event":"status","state":"ready"}'
+        IFS= read -r rules
+        IFS= read -r start
+        printf '%s\n' '{"event":"status","state":"active"}'
+        IFS= read -r stop
+        printf '%s\n' '{"event":"status","state":"stopped"}'
+        touch "$5-acknowledged"
+        until [ -e "$5-exit" ]; do sleep 0.02; done
+        """#)
+        let model = RulesModel(directory: root, backend: fake)
+        model.start()
+        try await wait { model.state == .active }
+        model.prepareToQuit()
+        model.prepareToQuit()
+        try await wait { FileManager.default.fileExists(atPath: state.path + "-acknowledged") }
+        #expect(model.state == .stopping && model.quitStopStatus == .stopping)
+        try Data().write(to: gate)
+        try await wait { model.state == .off }
+        #expect(model.quitStopStatus == .stopped && !model.canStart)
+        try FileManager.default.removeItem(at: root)
+    }
+
+    @Test func quitRefusesUnacknowledgedStopAndCanBeRetriedAfterRestart() async throws {
+        let root = try folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fake = try backend(at: root, script: #"""
+        printf '%s\n' '{"event":"status","state":"ready"}'
+        IFS= read -r rules
+        IFS= read -r start
+        printf '%s\n' '{"event":"status","state":"active"}'
+        IFS= read -r stop
+        if [ -e "$5-retry" ]; then
+            printf '%s\n' '{"event":"status","state":"stopped"}'
+        else
+            touch "$5-retry"
+        fi
+        """#)
+        let model = RulesModel(directory: root, backend: fake)
+        model.start()
+        try await wait { model.state == .active }
+        model.prepareToQuit()
+        try await wait { model.quitStopStatus == .unconfirmed }
+        #expect(model.state == .failed)
+        model.quitWasCancelled()
+        #expect(model.canStart)
+
+        model.start()
+        try await wait { model.state == .active }
+        model.prepareToQuit()
+        try await wait { model.quitStopStatus == .stopped }
+        #expect(model.state == .off)
+    }
+
     @Test(arguments: [false, true])
     func partiallyInvalidRulesAreVisibleButCannotBeAppliedOrSaved(invalidFirst: Bool) throws {
         let root = try folder()

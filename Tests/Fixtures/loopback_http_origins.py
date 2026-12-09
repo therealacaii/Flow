@@ -11,16 +11,17 @@ from pathlib import Path
 
 
 class FixtureServer(ThreadingHTTPServer):
-    def get_request(self):
-        connection, address = super().get_request()
+    def process_request_thread(self, connection, address):
+        # A newly accepted peer can delay its first byte or TLS handshake.
+        # Let the accept thread keep admitting other fixture connections.
         connection.settimeout(4)
         try:
             if connection.recv(1, socket.MSG_PEEK) == b"\x16":
                 connection = self.context.wrap_socket(connection, server_side=True)
-            return connection, address
         except OSError:
-            connection.close()
-            raise
+            self.shutdown_request(connection)
+            return
+        super().process_request_thread(connection, address)
 
 
 class Handler(BaseHTTPRequestHandler):

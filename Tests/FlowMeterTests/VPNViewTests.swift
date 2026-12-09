@@ -115,7 +115,7 @@ struct VPNViewTests {
         model.load()
         let servers = (1...20).map { "socks5://example.invalid:\(1400 + $0)#Fixture-\($0)" }
         await model.preview(servers.joined(separator: "\n"), name: "QA", subscription: false)
-        try #require(model.commitPreview())
+        try #require(await model.commitPreview())
         let navigation = WorkspaceNavigation()
         navigation.page = .vpn
         let workspace = FlowWorkspace(navigation: navigation,

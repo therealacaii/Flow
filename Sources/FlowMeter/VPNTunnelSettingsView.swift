@@ -63,14 +63,17 @@ struct VPNTunnelSettingsView: View {
             Divider()
             HStack {
                 Spacer()
+                if model.savingVault { ProgressView().controlSize(.small) }
                 Button(tr("Отмена")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(tr("Сохранить")) {
                     let settings = VPNTunnelSettings(mode: mode, includedCIDRs: entries(included),
                                                      excludedCIDRs: entries(excluded), defaultDirect: defaultDirect)
-                    if model.updateTunnelSettings(settings) { dismiss() }
+                    Task { if await model.updateTunnelSettings(settings) { dismiss() } }
                 }.keyboardShortcut(.defaultAction)
             }
         }
+        .disabled(model.savingVault)
+        .interactiveDismissDisabled(model.savingVault)
         .padding(22)
         .frame(width: 490, height: 515)
     }

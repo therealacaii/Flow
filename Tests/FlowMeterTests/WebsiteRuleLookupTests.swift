@@ -5,6 +5,45 @@ import Testing
 
 @MainActor
 struct WebsiteRuleLookupTests {
+    @Test func replacementDoesNotWaitForAnUnresponsiveCancelledScan() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let key = SymmetricKey(size: .bits256)
+        let store = VPNStore(directory: folder, key: { _ in key })
+        let node = try #require(try VPNImport.parse("socks5://fixture.test:1080").nodes.first)
+        var config = try store.read()
+        config.profiles = [.init(id: "test", name: "Fixture", nodes: [node], sourceURL: nil)]
+        config.selectedProfileID = "test"
+        config.selectedNodeID = node.id
+        try store.write(config)
+        let model = VPNModel(store: store, engine: VPNEngine(executable: nil))
+        model.load()
+        var stalled: CheckedContinuation<[String], Never>?
+        defer { stalled?.resume(returning: ["stale.test"]) }
+        let lookup = WebsiteRuleLookup { page, _, _ in
+            if page.path == "/old" {
+                return await withCheckedContinuation { stalled = $0 }
+            }
+            return ["new.test"]
+        }
+        let rule = VPNRouteRule(field: .domainSuffix, value: "site.test", action: .server)
+        lookup.enqueue(rule, page: URL(string: "https://site.test/old"), model: model) { _, _ in
+            Issue.record("A cancelled lookup published a stale result.")
+        }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while stalled == nil && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(stalled != nil)
+        var found: [String]?
+        lookup.enqueue(rule, page: URL(string: "https://site.test/new"), model: model) { _, names in found = names }
+        let replacementDeadline = ContinuousClock.now + .seconds(2)
+        while lookup.isBusy && ContinuousClock.now < replacementDeadline { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(found == ["new.test"])
+        #expect(!lookup.isBusy)
+        stalled?.resume(returning: ["stale.test"])
+        stalled = nil
+        await Task.yield()
+    }
+
     @Test func refreshKeepsKnownAddressesWhenAScriptIsUnavailable() throws {
         let parent = VPNRouteRule(field: .domainSuffix, value: "site.example", action: .server,
                                   additionalHosts: ["manual.test"], discoveredHosts: ["api.old.test"])

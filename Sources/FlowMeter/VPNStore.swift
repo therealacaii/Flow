@@ -2,6 +2,7 @@ import CryptoKit
 import Darwin
 import Foundation
 import Security
+import Synchronization
 
 struct VPNIssue: LocalizedError {
     let message: String
@@ -17,7 +18,7 @@ enum VPNRouteAction: String, Codable, CaseIterable {
     case server, direct, block
 }
 
-struct VPNRouteRule: Identifiable, Codable, Hashable {
+struct VPNRouteRule: Identifiable, Codable, Hashable, Sendable {
     static let limit = 256
     static let additionalHostLimit = 32
 
@@ -205,7 +206,7 @@ struct VPNRouteRule: Identifiable, Codable, Hashable {
     }
 }
 
-struct VPNProfile: Identifiable, Codable, Equatable {
+struct VPNProfile: Identifiable, Codable, Equatable, Sendable {
     let id: String
     var name: String
     var hasCustomName: Bool?
@@ -231,7 +232,7 @@ struct VPNProfile: Identifiable, Codable, Equatable {
     var localizedDefaultName: String { tr(verbatim: defaultName) }
 }
 
-struct VPNConfiguration: Codable, Equatable {
+struct VPNConfiguration: Codable, Equatable, Sendable {
     var version = 1
     var profiles: [VPNProfile] = []
     var selectedProfileID: String?
@@ -244,7 +245,7 @@ struct VPNConfiguration: Codable, Equatable {
     var clientIDsByOrigin: [String: UUID]?
 }
 
-enum VPNVaultSnapshot {
+enum VPNVaultSnapshot: Sendable {
     case editable(VPNConfiguration)
     case readOnly(profileNames: [String])
 }
@@ -258,13 +259,16 @@ private struct VPNVaultRecovery: Decodable {
 
 // The potentially large subscription is encrypted as a whole. Only its 256-bit
 // encryption key is stored in the user's login keychain.
-final class VPNStore {
+final class VPNStore: Sendable {
     let file: URL
-    private let getKey: (Bool) throws -> SymmetricKey
-    private var original: Data?
-    private var readyToWrite = false
+    private let getKey: @Sendable (Bool) throws -> SymmetricKey
+    private struct WriterState {
+        var original: Data?
+        var readyToWrite = false
+    }
+    private let writer = Mutex(WriterState())
 
-    init(directory: URL? = nil, key: ((Bool) throws -> SymmetricKey)? = nil) {
+    init(directory: URL? = nil, key: (@Sendable (Bool) throws -> SymmetricKey)? = nil) {
         let folder = directory ?? URL.applicationSupportDirectory.appending(path: "local.potok.FlowMeter/VPN")
         file = folder.appending(path: "profiles.sealed")
         getKey = key ?? Self.keychainKey
@@ -288,11 +292,15 @@ final class VPNStore {
     }
 
     func readSnapshot() throws -> VPNVaultSnapshot {
-        readyToWrite = false
+        try writer.withLock { try readSnapshot(state: &$0) }
+    }
+
+    private func readSnapshot(state: inout WriterState) throws -> VPNVaultSnapshot {
+        state.readyToWrite = false
         let current = try ciphertext()
         guard let current else {
-            original = nil
-            readyToWrite = true
+            state.original = nil
+            state.readyToWrite = true
             return .editable(VPNConfiguration())
         }
         let key = try getKey(false)
@@ -305,8 +313,8 @@ final class VPNStore {
         let decoder = JSONDecoder()
         if let configuration = try? decoder.decode(VPNConfiguration.self, from: data) {
             guard configuration.version == 1 else { throw VPNIssue("Для этого формата профилей нужна более новая версия Flow.") }
-            original = current
-            readyToWrite = true
+            state.original = current
+            state.readyToWrite = true
             return .editable(configuration)
         }
         guard let recovery = try? decoder.decode(VPNVaultRecovery.self, from: data) else {
@@ -316,22 +324,43 @@ final class VPNStore {
         return .readOnly(profileNames: recovery.profiles.values.map(\.displayName))
     }
 
-    func write(_ config: VPNConfiguration) throws {
-        guard readyToWrite else { throw VPNIssue("Откройте сохранённые профили перед записью. Исходный файл сохранён.") }
+    @discardableResult
+    func write(_ config: VPNConfiguration) throws -> Bool {
+        try writer.withLock { try write(config, state: &$0) }
+    }
+
+    private func write(_ config: VPNConfiguration, state: inout WriterState) throws -> Bool {
+        guard state.readyToWrite else { throw VPNIssue("Откройте сохранённые профили перед записью. Исходный файл сохранён.") }
         let folder = file.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
+        let directoryFD = open(folder.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard directoryFD >= 0 else { throw POSIXError(.EIO) }
+        defer { close(directoryFD) }
         let fd = open(folder.appending(path: "writer.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw VPNIssue("Не удалось открыть хранилище VPN для записи.") }
         defer { close(fd) }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw VPNIssue("Хранилище занято. Повторите сохранение.") }
-        guard try ciphertext() == original else { throw VPNIssue("Профили были изменены другой копией Flow. Откройте приложение заново.") }
-        let key = try getKey(original == nil)
+        guard try ciphertext() == state.original else { throw VPNIssue("Профили были изменены другой копией Flow. Откройте приложение заново.") }
+        let key = try getKey(state.original == nil)
         let bytes = try JSONEncoder().encode(config)
         guard bytes.count < 32 * 1024 * 1024 - 64 else { throw VPNIssue("Для хранения профилей отведено 32 МБ.") }
         guard let sealed = try AES.GCM.seal(bytes, using: key).combined else { throw VPNIssue("Не удалось зашифровать профили.") }
-        try sealed.write(to: file, options: .atomic)
-        original = sealed
+        let temporary = folder.appending(path: ".profiles-" + UUID().uuidString)
+        let outputFD = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard outputFD >= 0 else { throw POSIXError(.EIO) }
+        defer { unlink(temporary.path) }
+        let output = FileHandle(fileDescriptor: outputFD, closeOnDealloc: true)
+        try output.write(contentsOf: sealed)
+        try output.synchronize()
+        try output.close()
+        guard rename(temporary.path, file.path) == 0 else { throw POSIXError(.EIO) }
+        state.original = sealed
+        // Rename has published the new file. A subsequent directory sync
+        // failure affects durability, but cannot undo the published update.
+        var result: Int32
+        repeat { result = fsync(directoryFD) } while result == -1 && errno == EINTR
+        return result == 0
     }
 
     private var probeCache: URL { file.deletingLastPathComponent().appending(path: "latency.sealed") }

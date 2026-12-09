@@ -30,7 +30,7 @@ struct FlowMonitorTests {
         #expect(model.snapshot.rows.first?.received == 60)
         #expect(model.snapshot.history.map(\.receiveRate) == [10, 20, 30])
 
-        let report = try await archive.report(DateInterval(start: start.addingTimeInterval(1), duration: 3))
+        let report = try await archive.report(DateInterval(start: start, duration: 3))
         #expect(report.covered == 3)
         #expect(report.apps.first?.amount.received == 60)
     }

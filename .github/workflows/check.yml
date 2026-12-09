@@ -1,0 +1,23 @@
+name: Flow checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: command -v uv || brew install uv
+      - run: Scripts/build-app.sh
+      - name: Swift tests with bundled VPN engines
+        run: |
+          helpers="$PWD/build/Flow.app/Contents/Helpers"
+          FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helpers" \
+          POTOK_TUNNEL_QA_CORE="$helpers/sing-box" POTOK_HAPP_SYNTHETIC_CORE="$helpers/sing-box" swift test --no-parallel
+      - run: build/Flow.app/Contents/Resources/Backend/runtime/bin/python3 -B -m unittest discover -s Backend

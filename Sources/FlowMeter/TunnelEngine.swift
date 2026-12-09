@@ -102,6 +102,7 @@ class TunnelEngine: ObservableObject {
     @Published private(set) var message = "Системный VPN выключен."
     @Published private(set) var protectionActive = false
     @Published private(set) var relayUnavailable = false
+    @Published private(set) var xrayFailureMessage: String?
     @Published private(set) var routerUnavailable = false
     @Published private(set) var upstreamHealth: TunnelUpstreamHealth = .unknown
     @Published private(set) var upstreamCheckedAt: Date?
@@ -112,6 +113,7 @@ class TunnelEngine: ObservableObject {
     @Published private(set) var strictGuardBackupLost = false
     @Published private(set) var primaryRevision: UInt64 = 0
     private var policy: RunningTunnelPolicy?
+    private var drainingPolicies: [RunningTunnelPolicy] = []
     private var primarySession: ProtectedPrimarySession? { policy?.primary }
     private var activeConfiguration: TunnelConfiguration?
     private var activeNode: VPNNode?
@@ -120,6 +122,8 @@ class TunnelEngine: ObservableObject {
     private var generation = UUID()
     private var work: Task<Void, Never>?
     private var retainedGuardDiscovery: Task<Void, Never>?
+    private var stopAfterRetainedGuardDiscovery = false
+    private var stopUnconfirmed = false
     private var peer: TunnelPeer?
     private var invocation: TunnelInvocation?
     private var protectedPayloadSent = false
@@ -143,8 +147,13 @@ class TunnelEngine: ObservableObject {
         guard Bundle.main.bundleIdentifier == FlowVPNIPC.appID, canDiscoverRetainedGuard,
               retainedGuardDiscovery == nil else { return }
         retainedGuardDiscovery = Task { [weak self] in
-            await self?.discoverRetainedGuard(waitingForHandoff: waitingForHandoff)
-            self?.retainedGuardDiscovery = nil
+            guard let self else { return }
+            await discoverRetainedGuard(waitingForHandoff: waitingForHandoff)
+            retainedGuardDiscovery = nil
+            if stopAfterRetainedGuardDiscovery {
+                stopAfterRetainedGuardDiscovery = false
+                stopForQuit()
+            }
         }
     }
 
@@ -273,13 +282,13 @@ class TunnelEngine: ObservableObject {
         let reserved = previous.prepared.reservedPorts.union(previous.primary?.committed.ports ?? [])
         let prepared = try PreparedTunnel(node: node, configuration: configuration, addresses: addresses, excluding: reserved,
                                           preserveSiteAddresses: previous.prepared.retainsSiteAddresses)
-        let next = try RunningTunnelPolicy(prepared, protected: true)
+        let next = try RunningTunnelPolicy(prepared, mayRetryXray: false)
         do {
             try await TunnelPolicyUpdate.apply(next, session: controlPath, owner: peer, checkExit: node != activeNode,
                                                launchTunnel: launchTunnel(controlPath:config:), checkSession: checkSession)
             guard policy === previous, self.peer === peer, state == .connected else { throw CancellationError() }
             policy = next
-            previous.stop()
+            retirePolicy(previous)
             self.activeNode = node
             self.activeConfiguration = configuration
             observationEndpoint = prepared.observationEndpoint
@@ -287,8 +296,9 @@ class TunnelEngine: ObservableObject {
             resetUpstreamCheck()
             routerUnavailable = false
             relayUnavailable = false
+            xrayFailureMessage = nil
         } catch {
-            next.stop()
+            retirePolicy(next)
             throw error
         }
     }
@@ -379,6 +389,7 @@ class TunnelEngine: ObservableObject {
                         holdRetainedGuard(confirmed: retained)
                         if !retained { refreshRetainedGuard(waitingForHandoff: true) }
                     } else if unconfirmedStop != nil {
+                        stopUnconfirmed = true
                         fail(Self.stopUnconfirmedIssue.localizedDescription)
                     } else if error is SiteCacheTransferFailed {
                         fail(Self.siteCacheIssue.localizedDescription)
@@ -407,7 +418,8 @@ class TunnelEngine: ObservableObject {
             generation = UUID()
             work?.cancel()
             work = nil
-            off()
+            if stopUnconfirmed { fail(Self.stopUnconfirmedIssue.localizedDescription) }
+            else { off() }
         case .authorizing, .preparing, .connected:
             let authorizing = state == .authorizing
             beginStopping(message: authorizing ? "Закройте системный запрос прав, чтобы отменить подключение." : message)
@@ -419,6 +431,35 @@ class TunnelEngine: ObservableObject {
             if peer == nil, invocation?.promptsForPassword == false { invocation?.close() }
         case .off, .stopping, .failed: break
         }
+    }
+
+    var quitStopStatus: FlowQuitStatus {
+        if stopAfterRetainedGuardDiscovery || updatingPolicy || drainingPolicies.contains(where: { !$0.stoppedForQuit }) {
+            return .stopping
+        }
+        switch state {
+        case .preparing, .authorizing, .stopping: return .stopping
+        case .connected: return .unconfirmed
+        case .off, .failed: return stopUnconfirmed ? .unconfirmed : .stopped
+        }
+    }
+
+    func stopForQuit() {
+        if (state == .off || state == .failed) && retainedGuardDiscovery != nil {
+            stopAfterRetainedGuardDiscovery = true
+        } else if state == .failed && stopUnconfirmed {
+            releaseRetainedGuard(recheckingStop: true)
+        } else {
+            stop(message: "Отключаем VPN перед выходом из Flow…")
+        }
+    }
+
+    func cancelQuitStop() { stopAfterRetainedGuardDiscovery = false }
+
+    private func retirePolicy(_ retired: RunningTunnelPolicy) {
+        drainingPolicies.removeAll { $0.stoppedForQuit }
+        retired.stop()
+        if !retired.stoppedForQuit { drainingPolicies.append(retired) }
     }
 
     func launchTunnel(controlPath: String, config: Data) throws -> TunnelInvocation {
@@ -439,7 +480,7 @@ class TunnelEngine: ObservableObject {
         state = .connected
     }
 
-    private func releaseRetainedGuard() {
+    private func releaseRetainedGuard(recheckingStop: Bool = false) {
         beginStopping(message: "Снимаем защиту Kill switch…")
         work = Task { [weak self] in
             guard let self else { return }
@@ -448,7 +489,8 @@ class TunnelEngine: ObservableObject {
                 try await authorizeRetainedGuardRelease()
                 off()
             } catch {
-                holdRetainedGuard(confirmed: await TunnelControl.strictGuardPresent())
+                if recheckingStop { fail(Self.stopUnconfirmedIssue.localizedDescription) }
+                else { holdRetainedGuard(confirmed: await TunnelControl.strictGuardPresent()) }
                 message = (error as? VPNIssue)?.errorDescription ?? tr("Не удалось снять защиту Kill switch.")
             }
         }
@@ -577,11 +619,12 @@ class TunnelEngine: ObservableObject {
     }
 
     private func observe(_ launch: TunnelInvocation, peer: TunnelPeer, prepared: PreparedTunnel, protected: Bool) async throws {
-        policy = try RunningTunnelPolicy(prepared, protected: protected)
+        policy = try RunningTunnelPolicy(prepared, mayRetryXray: protected)
         defer {
             strictGuardRetryInFlight = false
-            policy?.stop()
+            if let policy { retirePolicy(policy) }
             policy = nil
+            xrayFailureMessage = nil
             primaryRevision &+= 1
         }
         while let current = policy, launch.isRunning, peer.exitStatus() == nil, state != .stopping {
@@ -675,10 +718,13 @@ class TunnelEngine: ObservableObject {
                 guard protected else { throw XrayProcess.exited }
                 if ContinuousClock.now >= nextXrayRetry {
                     nextXrayRetry = .now + .seconds(2)
-                    current.xray = try? XrayProcess(bridge, helpers: XrayProcess.bundledHelpers)
+                    current.retryXray(bridge)
                 }
             }
             let xrayReady = bridge == nil || current.xray?.isReady == true
+            let xrayFailure = bridge != nil && current.xray?.isRunning != true
+                ? (current.xrayIssue ?? XrayProcess.exited).message : nil
+            if xrayFailureMessage != xrayFailure { xrayFailureMessage = xrayFailure }
             if ready && (!protected || retained) {
                 misses = 0
                 if routerUnavailable { routerUnavailable = false }
@@ -782,6 +828,7 @@ class TunnelEngine: ObservableObject {
     }
 
     func off() {
+        stopUnconfirmed = false
         observationEndpoint = nil
         bootstrapAddresses = []
         activeNode = nil

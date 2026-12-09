@@ -1,9 +1,11 @@
 package route
 
 import (
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -15,6 +17,22 @@ import (
 	"github.com/sagernet/sing-box/option"
 	M "github.com/sagernet/sing/common/metadata"
 )
+
+func TestFlowObservationPortCollisionKeepsRouterAvailable(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	o := &flowObserver{options: &option.FlowObservationOptions{
+		Port: uint16(listener.Addr().(*net.TCPAddr).Port),
+		Key:  base64.StdEncoding.EncodeToString(make([]byte, 32)),
+	}}
+	router := Router{observation: o}
+	if err := router.startFlowObserver(); err != nil || o.server != nil {
+		t.Fatalf("occupied diagnostics port affected routing initialization: %v", err)
+	}
+}
 
 func TestFlowObservationPrivacyAndClose(t *testing.T) {
 	o := &flowObserver{options: &option.FlowObservationOptions{}, nonces: map[string]int64{}}
@@ -88,6 +106,20 @@ func TestFlowObservationRequestsAreSignedAndCannotBeReplayed(t *testing.T) {
 	}
 	stamp = strconv.FormatInt(time.Now().Unix(), 10)
 	req.Header.Set("X-Flow-Time", stamp)
+	for _, field := range []string{"X-Flow-Nonce", "X-Flow-Session"} {
+		bad := strings.Repeat("Z", 32)
+		req.Header.Set(field, bad)
+		req.Header.Set("X-Flow-Mac", hex.EncodeToString(flowMac(o.secret, strings.Join([]string{
+			"GET", "/flow/groups", stamp, req.Header.Get("X-Flow-Nonce"), req.Header.Get("X-Flow-Session"),
+		}, "\n"))))
+		w = httptest.NewRecorder()
+		o.ServeHTTP(w, req)
+		if w.Code != 401 {
+			t.Fatalf("noncanonical %s accepted", field)
+		}
+		req.Header.Del(field)
+		req.Header.Set("X-Flow-Nonce", nonce)
+	}
 	req.Header.Set("X-Flow-Mac", hex.EncodeToString(flowMac(o.secret, strings.Join([]string{"GET", "/flow/groups", stamp, nonce, ""}, "\n"))))
 	w = httptest.NewRecorder()
 	o.ServeHTTP(w, req)

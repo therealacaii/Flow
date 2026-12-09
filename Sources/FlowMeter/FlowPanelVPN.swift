@@ -20,7 +20,7 @@ struct FlowPanelVPN: View {
                 }
                 if model.profiles.count > 1 {
                     Picker(tr("Список серверов"), selection: Binding(get: { model.selectedProfileID }, set: {
-                        if let id = $0 { model.selectProfile(id) }
+                        if let id = $0 { Task { await model.selectProfile(id) } }
                     })) {
                         ForEach(model.profiles) { item in
                             Text(item.displayName).tag(Optional(item.id))
@@ -38,7 +38,7 @@ struct FlowPanelVPN: View {
                 } else {
                     VPNServerRows(model: model, profile: profile,
                                   maxListHeight: scrolls || profile.nodes.count > 6 ? 134 : nil) { choice in
-                        model.chooseServer(choice)
+                        Task { await model.chooseServer(choice) }
                     }
                 }
                 if let summary = model.testSummary {
@@ -50,7 +50,8 @@ struct FlowPanelVPN: View {
             } else if model.loaded {
                 importButton
             } else {
-                Button(tr("Повторить загрузку")) { model.load() }
+                Button(tr("Повторить загрузку")) { model.loadInBackground() }
+                    .disabled(model.loadingVault)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
