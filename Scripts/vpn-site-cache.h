@@ -1,6 +1,6 @@
 // A pending ordinary TUN handoff, accessed only under the system tunnel lock.
 // Store a single UUID and its FakeIP database per user in a root-only directory.
-static const char site_cache_directory[] = "/private/var/run/local.potok.FlowMeter.site-cache";
+static const char site_cache_directory[] = "/private/var/run/io.github.therealacaii.Flow.site-cache";
 static const char site_database[] = "flow-fakeip.db";
 static const off_t site_database_limit = 256 * 1024 * 1024;
 

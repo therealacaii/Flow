@@ -158,7 +158,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     private func offerWelcome() {
         let key = "welcome.shown"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
-        let folder = URL.applicationSupportDirectory.appending(path: "local.potok.FlowMeter")
+        let folder = URL.applicationSupportDirectory.appending(path: "io.github.therealacaii.Flow")
         let hadHistory = FileManager.default.fileExists(atPath: folder.appending(path: "History.sqlite").path)
         let hadProfiles = FileManager.default.fileExists(atPath: folder.appending(path: "VPN/profiles.sealed").path)
         UserDefaults.standard.set(true, forKey: key)

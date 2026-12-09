@@ -30,10 +30,10 @@ VM = "flow-killswitch-qa"
 HOST_NETWORK = ipaddress.ip_network("192.168.128.0/24")
 HOST_V6 = ipaddress.ip_network("fc00::/7")
 FIXTURE = re.compile(r"/private/tmp/flow-killswitch-qa\.[A-Za-z0-9]{8}")
-ROOT_STAGE = re.compile(r"/private/tmp/potok-vpn-root\.[A-Za-z0-9]{8}")
+ROOT_STAGE = re.compile(r"/private/tmp/flow-vpn-root\.[A-Za-z0-9]{8}")
 DOMAIN = "guarded.flow-qa.invalid"
 REPLACEMENT_DOMAIN = "updated.flow-qa.invalid"
-GUARD_SOCKET = Path("/private/var/run/local.potok.FlowMeter.guard")
+GUARD_SOCKET = Path("/private/var/run/io.github.therealacaii.Flow.guard")
 ROUTER_FAILURES = ("crash", "restart")
 HOST_FAILURES = ("host-kill", "host-term")
 CLIENT_FAILURES = ("client-eof", "main-eof")
@@ -1375,7 +1375,7 @@ def fixture_ports():
 @asynccontextmanager
 async def helper_connection(host, core, data, stage_script=None, apple_authorized=False):
     loop = asyncio.get_running_loop()
-    path = Path("/private/tmp/potok-vpn-" + str(uuid.uuid4()).upper())
+    path = Path("/private/tmp/flow-vpn-" + str(uuid.uuid4()).upper())
     path.mkdir(mode=0o700)
     control = path / "control"
     argv = (str(host), str(core), "tunnel", str(control), str(os.getuid()), hashlib.sha256(data).hexdigest())

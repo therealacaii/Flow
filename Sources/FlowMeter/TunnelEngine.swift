@@ -132,7 +132,7 @@ class TunnelEngine: ObservableObject {
     private(set) var observationEndpoint: VPNObservationEndpoint?
     private var bootstrapAddresses: [String] = []
     private var observationWindow = TunnelObservationWindow()
-    private let powerLog = Logger(subsystem: "local.potok.FlowMeter", category: "VPNPower")
+    private let powerLog = Logger(subsystem: "io.github.therealacaii.Flow", category: "VPNPower")
 
     init() {
         refreshRetainedGuard(waitingForHandoff: true)

@@ -277,7 +277,7 @@ Change the language of Help, adjust the panel and find out what Flow keeps on yo
 2. Choose Language. The interface and built-in Help switch together. Click Open Help in the Help section. With a Flow window active, you can also choose Help → Flow User Guide from the menu bar.
 3. Choose a theme under Appearance. The menu bar panel settings control transparency and animation. Flow respects the macOS Reduce Transparency and Reduce Motion settings. About shows the app version.
 
-History stores times, amounts and app names. Diagnostics keeps the domains you add and their test results. Flow stores subscription links, server settings and VPN rules in an encrypted file on your Mac. macOS Keychain holds the key to open it.
+History stores times, amounts and app names. Diagnostics keeps the domains you add and their test results. Flow encrypts subscription links, server settings and VPN rules and saves them in `~/Library/Application Support/io.github.therealacaii.Flow/VPN/profiles.sealed`. macOS Keychain holds the key to open it.
 
 ## macOS permissions
 

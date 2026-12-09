@@ -6,7 +6,7 @@ extension VPNNode {
 }
 
 enum HappRelay {
-    static let nodeID = "local.potok.happ-relay"
+    static let nodeID = "io.github.therealacaii.Flow.happ-relay"
     private static let requirement = #"anchor apple generic and (identifier "su.ffg.happ.tunnel" or identifier "su.ffg.happ")"#
 
     static func ports() async throws -> [Int] {

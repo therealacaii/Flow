@@ -14,7 +14,7 @@ struct RulesTests {
         let app = root.appendingPathComponent("Fixture.app")
         let inside = app.appendingPathComponent("Contents")
         try FileManager.default.createDirectory(at: inside.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
-        let info = ["CFBundleIdentifier": "local.potok.test-fixture", "CFBundleExecutable": "Fixture", "CFBundlePackageType": "APPL"]
+        let info = ["CFBundleIdentifier": "io.github.therealacaii.Flow.test-fixture", "CFBundleExecutable": "Fixture", "CFBundlePackageType": "APPL"]
         try PropertyListEncoder().encode(info).write(to: inside.appendingPathComponent("Info.plist"))
         try Data().write(to: inside.appendingPathComponent("MacOS/Fixture"))
         return AppRule(id: "fixture-rule", appPath: app.path, name: "Fixture", downBps: 1_000, quotaBytes: 2_000)

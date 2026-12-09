@@ -62,7 +62,7 @@ static bool root_peer(int fd) {
 
 static bool policy_address(const char *control, struct sockaddr_un *address) {
     // Bind permission to one specific, never-reused authorized session.
-    const char prefix[] = "/private/tmp/potok-vpn-";
+    const char prefix[] = "/private/tmp/flow-vpn-";
     const char suffix[] = "/control";
     size_t off = sizeof(prefix)-1;
     if (strlen(control) != off + 36 + sizeof(suffix)-1 || strncmp(control, prefix, off) != 0 ||
@@ -71,9 +71,12 @@ static bool policy_address(const char *control, struct sockaddr_un *address) {
     uuid_t parsed;
     memcpy(uuid, control+off, 36);
     if (uuid_parse(uuid, parsed) != 0) return false;
+    uuid_string_t canonical;
+    uuid_unparse_upper(parsed, canonical);
+    if (strcmp(uuid, canonical) != 0) return false;
     address->sun_family = AF_UNIX;
     address->sun_len = sizeof(*address);
-    snprintf(address->sun_path, sizeof(address->sun_path), "/private/var/run/local.potok.FlowMeter.%s", uuid);
+    snprintf(address->sun_path, sizeof(address->sun_path), "/private/var/run/io.github.therealacaii.Flow.%s", uuid);
     return true;
 }
 

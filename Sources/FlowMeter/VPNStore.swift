@@ -2,7 +2,7 @@ import CryptoKit
 import Darwin
 import Foundation
 import Security
-import Synchronization
+import os
 
 struct VPNIssue: LocalizedError {
     let message: String
@@ -266,10 +266,10 @@ final class VPNStore: Sendable {
         var original: Data?
         var readyToWrite = false
     }
-    private let writer = Mutex(WriterState())
+    private let writer = OSAllocatedUnfairLock(initialState: WriterState())
 
     init(directory: URL? = nil, key: (@Sendable (Bool) throws -> SymmetricKey)? = nil) {
-        let folder = directory ?? URL.applicationSupportDirectory.appending(path: "local.potok.FlowMeter/VPN")
+        let folder = directory ?? URL.applicationSupportDirectory.appending(path: "io.github.therealacaii.Flow/VPN")
         file = folder.appending(path: "profiles.sealed")
         getKey = key ?? Self.keychainKey
     }
@@ -403,7 +403,7 @@ final class VPNStore: Sendable {
     }
 
     private static func keychainKey(create: Bool) throws -> SymmetricKey {
-        let service = (Bundle.main.bundleIdentifier ?? "local.potok.FlowMeter") + ".vpn-vault"
+        let service = (Bundle.main.bundleIdentifier ?? "io.github.therealacaii.Flow") + ".vpn-vault"
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                    kSecAttrService as String: service, kSecAttrAccount as String: "profiles-v1"]
         var lookup = base

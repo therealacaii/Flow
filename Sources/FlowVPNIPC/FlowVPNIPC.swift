@@ -8,12 +8,12 @@ public protocol FlowVPNServiceProtocol {
 }
 
 public enum FlowVPNIPC {
-    public static let appID = "local.potok.FlowMeter"
-    public static let serviceID = "local.potok.FlowMeter.VPNService"
+    public static let appID = "io.github.therealacaii.Flow"
+    public static let serviceID = "io.github.therealacaii.Flow.VPNService"
     public static let plistName = serviceID + ".plist"
-    public static let socketPrefix = "/private/tmp/potok-vpn-"
+    public static let socketPrefix = "/private/tmp/flow-vpn-"
     public static let socketSuffix = "/control"
-    public static let strictGuardSocket = "/private/var/run/local.potok.FlowMeter.guard"
+    public static let strictGuardSocket = "/private/var/run/io.github.therealacaii.Flow.guard"
     public static let strictGuardRelease = "releaseGuard"
 
     public static func validControlPath(_ path: String) -> Bool {
@@ -57,7 +57,7 @@ public enum FlowVPNIPC {
     public static let stageAndRun = #"""
     set -eu
     umask 077
-    dir=$(/usr/bin/mktemp -d /private/tmp/potok-vpn-root.XXXXXXXX)
+    dir=$(/usr/bin/mktemp -d /private/tmp/flow-vpn-root.XXXXXXXX)
     clean_stage() {
         # A strict session's independent guard reuses the staged core after a
         # host crash and removes it when the session is explicitly released.
@@ -75,8 +75,8 @@ public enum FlowVPNIPC {
     [ "${host_hash%% *}" = "$3" ] && [ "${core_hash%% *}" = "$4" ] || exit 25
     if [ "$#" -eq 8 ]; then
         signing="anchor apple generic and certificate leaf[subject.OU] = \"$8\" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
-        /usr/bin/codesign --verify --strict -R="identifier \"local.potok.FlowMeter.VPNHost\" and $signing" "$dir/host" || exit 25
-        /usr/bin/codesign --verify --strict -R="identifier \"local.potok.FlowMeter.VPNCore\" and $signing" "$dir/core" || exit 25
+        /usr/bin/codesign --verify --strict -R="identifier \"io.github.therealacaii.Flow.VPNHost\" and $signing" "$dir/host" || exit 25
+        /usr/bin/codesign --verify --strict -R="identifier \"io.github.therealacaii.Flow.VPNCore\" and $signing" "$dir/core" || exit 25
     fi
     cd "$dir"
     run_host() {

@@ -84,7 +84,7 @@ final class RouteModel: ObservableObject {
         await RouteProbe.run($0, service: $1)
     }) {
         self.probe = probe
-        let url = file ?? URL.applicationSupportDirectory.appending(path: "local.potok.FlowMeter/routes.json")
+        let url = file ?? URL.applicationSupportDirectory.appending(path: "io.github.therealacaii.Flow/routes.json")
         self.file = RulesJSONFile(url)
         do {
             guard let config = try self.file.read(RouteConfiguration.self) else { return }

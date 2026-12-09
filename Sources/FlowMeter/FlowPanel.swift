@@ -343,7 +343,7 @@ struct FlowPanel: View {
             .accessibilityLabel(tr("Настройки"))
             .flowHoverHelp(tr("Язык, оформление панели и справка Flow."))
             Group {
-                if effectiveTransparency == .system {
+                if #available(macOS 26.0, *), effectiveTransparency == .system {
                     quitButton.buttonStyle(.glass)
                 } else {
                     quitButton.buttonStyle(.bordered)
@@ -681,7 +681,7 @@ private struct GlassModePicker: View {
 
     var body: some View {
         Group {
-            if usesGlass {
+            if #available(macOS 26.0, *), usesGlass {
                 segments.glassEffect(.regular, in: .capsule)
             } else {
                 segments.background(.primary.opacity(0.07), in: .capsule)

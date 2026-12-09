@@ -57,7 +57,7 @@ struct AppRule: Codable, Identifiable, Equatable {
             return tr("Сетевой модуль не поддерживает запятую в пути приложения.")
         }
         if ["happ.app", "happ proxy utility.app", "поток.app", "mitmproxy redirector.app"].contains(target.lastPathComponent.lowercased()) ||
-            bundle?.bundleIdentifier.map({ ["su.ffg.happ", "org.mitmproxy.macos-redirector", "local.potok.FlowMeter"].contains($0) || $0 == Bundle.main.bundleIdentifier }) == true {
+            bundle?.bundleIdentifier.map({ ["su.ffg.happ", "org.mitmproxy.macos-redirector", "io.github.therealacaii.Flow"].contains($0) || $0 == Bundle.main.bundleIdentifier }) == true {
             return tr("Этот процесс обслуживает монитор или общий сетевой туннель. Выберите приложение, которое создаёт трафик.")
         }
         return nil
@@ -92,7 +92,7 @@ final class RulesModel: ObservableObject {
     private var handshakeTimeout: Task<Void, Never>?
     private var extensionTimeout: Task<Void, Never>?
     private let extensionStartupDeadline: Duration
-    private let sendQueue = DispatchQueue(label: "local.potok.rules.commands", qos: .userInitiated)
+    private let sendQueue = DispatchQueue(label: "io.github.therealacaii.Flow.rules.commands", qos: .userInitiated)
     var canStart: Bool { child == nil && !file.unreadable && !preparingToQuit }
 
     var quitStopStatus: FlowQuitStatus {
