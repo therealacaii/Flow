@@ -1,0 +1,16 @@
+# Сборка Flow из исходников
+
+Сборка проверена на Apple Silicon с macOS 27.2.1. Целевая версия приложения — macOS 26 и новее. Нужны инструменты Xcode со Swift 6.2 или новее, uv и Go. При первой сборке uv получает среду Python 3.12 и пакеты с закреплёнными хешами. Скрипт сверяет SHA-256 исходников sing-box 1.14.4 и собирает ядро для текущего Mac. В сборку входят поправки для определения владельца соединения и выбора сетевого интерфейса при переходе между Ethernet и Wi-Fi. Для Xray 26.11.9 скрипт сверяет SHA-256 архива релиза. Лицензии, патчи и ссылки на исходники входят в приложение.
+
+```sh
+swift test
+./Scripts/build-app.sh
+"build/Flow.app/Contents/Resources/Backend/runtime/bin/python3" -B -m unittest discover -s Backend
+open "build/Flow.app"
+```
+
+Скрипт собирает пакет для архитектуры текущего Mac и подписывает его локально. Чтобы собрать Flow с поддержкой однократного разрешения системного VPN, укажите установленный в Связке ключей сертификат Developer ID Application в переменной `FLOW_SIGNING_IDENTITY`. Не меняйте Bundle ID при обновлении, чтобы сохранить доступ к существующему ключу VPN-профилей.
+
+Для публичной сборки скрипт также подписывает вложенный интерпретатор Python и его загружаемые библиотеки. После упаковки отправьте образ на нотариализацию со своей учётной записью разработчика и приложите полученный билет. Перед публикацией проверьте установку на чистом Mac с обычной политикой Gatekeeper и регистрацию постоянного помощника.
+
+Для интерфейса используются SwiftUI и AppKit. [Материалы Apple](https://developer.apple.com/design/human-interface-guidelines/materials) · [NWPathMonitor](https://developer.apple.com/documentation/network/nwpathmonitor) · [Local Capture в mitmproxy](https://docs.mitmproxy.org/stable/concepts/modes/#local-capture)
