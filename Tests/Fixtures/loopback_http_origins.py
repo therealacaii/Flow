@@ -1,13 +1,20 @@
 """Serve distinct HTTP and HTTPS bodies on two loopback-only gateways for XrayBridgeTests."""
 
 import json
+import os
 import socket
 import ssl
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+
+def trace(server, event):
+    if os.getenv("FLOWMETER_TEST_XRAY_DIAGNOSTICS"):
+        print(f"{time.time():.3f} fixture {server.body.decode('ascii')}: {event}", file=sys.stderr, flush=True)
 
 
 class FixtureServer(ThreadingHTTPServer):
@@ -15,10 +22,17 @@ class FixtureServer(ThreadingHTTPServer):
         # A newly accepted peer can delay its first byte or TLS handshake.
         # Let the accept thread keep admitting other fixture connections.
         connection.settimeout(4)
+        trace(self, "accepted connection")
         try:
-            if connection.recv(1, socket.MSG_PEEK) == b"\x16":
+            first = connection.recv(1, socket.MSG_PEEK)
+            if first == b"\x16":
+                trace(self, "received TLS ClientHello")
                 connection = self.context.wrap_socket(connection, server_side=True)
-        except OSError:
+                trace(self, "TLS handshake complete")
+            elif first:
+                trace(self, "received cleartext request")
+        except OSError as error:
+            trace(self, f"closing failed HTTP/TLS connection ({type(error).__name__})")
             self.shutdown_request(connection)
             return
         super().process_request_thread(connection, address)
@@ -26,6 +40,7 @@ class FixtureServer(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        trace(self.server, "sending HTTP response")
         self.send_response(200)
         self.send_header("Content-Length", str(len(self.server.body)))
         self.end_headers()

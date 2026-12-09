@@ -162,6 +162,7 @@ struct XrayBridgeTests {
           arguments: [false, true])
     @MainActor func pinnedSiteUsesItsOwnGatewayThroughTheProtectedTunnelRelay(pinnedXHTTP: Bool) async throws {
         let helpers = try helpersURL()
+        let diagnostics = ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_DIAGNOSTICS"] != nil
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
                                                attributes: [.posixPermissions: 0o700])
@@ -204,12 +205,13 @@ struct XrayBridgeTests {
                 inbound["streamSettings"] = ["network": "xhttp", "xhttpSettings": ["path": "/test", "mode": "packet-up"]] as Object
             }
             let config: Object = [
-                "log": ["loglevel": "none"],
+                "log": ["loglevel": diagnostics ? "debug" : "none"],
                 "inbounds": [inbound],
                 "outbounds": [["protocol": "freedom", "settings": ["redirect": "127.0.0.1:\(originPort)",
                              "finalRules": [["action": "allow", "network": "tcp", "ip": ["127.0.0.1/32"], "port": Int(originPort)] as Object]] as Object]]
             ]
-            return try run(xray, ["run", "-c", "stdin:"], JSONSerialization.data(withJSONObject: config))
+            return try run(xray, ["run", "-c", "stdin:"], JSONSerialization.data(withJSONObject: config),
+                           diagnostics: diagnostics)
         }
         func waitForGateway(_ gateway: Process, port: UInt16,
                             sourceLocation: SourceLocation = #_sourceLocation) async throws {
@@ -275,9 +277,9 @@ struct XrayBridgeTests {
                 dns["servers"] = servers
                 object["dns"] = dns
             }
+            if diagnostics { object["log"] = ["level": "debug", "timestamp": true] }
             return try JSONSerialization.data(withJSONObject: object)
         }
-        let diagnostics = ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_DIAGNOSTICS"] != nil
         let relay = try run(core, ["run", "-c", "stdin"], localConfiguration(rawRelay), diagnostics: diagnostics)
         defer { if relay.isRunning { relay.terminate() }; relay.waitUntilExit() }
         let routerData = try localConfiguration(rawRouter)
