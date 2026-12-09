@@ -7,20 +7,32 @@ final class RunningTunnelPolicy {
     let prepared: PreparedTunnel
     let primary: ProtectedPrimarySession?
     var xray: XrayProcess?
+    private(set) var xrayIssue: VPNIssue?
 
-    init(_ prepared: PreparedTunnel, protected: Bool) throws {
+    init(_ prepared: PreparedTunnel, mayRetryXray: Bool) throws {
         self.prepared = prepared
         if let bridge = prepared.xray {
-            if protected { xray = try? XrayProcess(bridge, helpers: XrayProcess.bundledHelpers) }
-            else { xray = try XrayProcess(bridge, helpers: XrayProcess.bundledHelpers) }
+            do { xray = try XrayProcess(bridge, helpers: XrayProcess.bundledHelpers) }
+            catch let issue as VPNIssue where mayRetryXray { xrayIssue = issue }
         }
         primary = prepared.primaryRelay.map { ProtectedPrimarySession($0) }
+    }
+
+    func retryXray(_ bridge: XrayBridge) {
+        do {
+            xray = try XrayProcess(bridge, helpers: XrayProcess.bundledHelpers)
+            xrayIssue = nil
+        } catch {
+            xrayIssue = error as? VPNIssue ?? XrayProcess.exited
+        }
     }
 
     func stop() {
         primary?.stop()
         xray?.stop()
     }
+
+    var stoppedForQuit: Bool { primary?.stoppedForQuit != false && xray?.isRunning != true }
 
     func localReady() async -> Bool {
         guard let primary, primary.isRunning, prepared.xray == nil || xray?.isReady == true else { return false }
@@ -60,6 +72,7 @@ enum TunnelPolicyUpdate {
         while true {
             try checkSession()
             guard launch.isRunning, peer.exitStatus() == nil, ContinuousClock.now < deadline else { throw failed }
+            if candidate.prepared.xray != nil, candidate.xray?.isRunning != true { throw XrayProcess.exited }
             if peer.guardState() == .ready, await candidate.localReady() { break }
             try await Task.sleep(for: .milliseconds(100))
         }

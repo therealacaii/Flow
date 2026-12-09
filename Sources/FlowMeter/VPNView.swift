@@ -95,7 +95,7 @@ struct VPNView: View {
         }
         .padding([.leading, .top, .bottom], 22)
         .task {
-            model.load()
+            model.loadInBackground()
             tunnel.refreshRetainedGuard()
         }
         .onDisappear(perform: websiteDiscovery.reset)
@@ -136,7 +136,7 @@ struct VPNView: View {
             }
         }
         .alert(tr("Вернуть прежние правила?"), isPresented: $undoingProtectedEdit) {
-            Button(tr("Вернуть правила")) { model.undoLastRoutingChange() }
+            Button(tr("Вернуть правила")) { Task { await model.undoLastRoutingChange() } }
             Button(tr("Отмена"), role: .cancel) {}
         } message: { Text(protectedRuleSaveNote) }
         .alert(tr("Удалить список серверов?"), isPresented: Binding(
@@ -144,7 +144,9 @@ struct VPNView: View {
             set: { if !$0 { removalID = nil } }
         ), presenting: removalID) { id in
             Button(tr("Удалить"), role: .destructive) {
-                if model.selectedProfileID == id { _ = model.removeSelectedProfile() }
+                Task {
+                    if model.selectedProfileID == id { _ = await model.removeSelectedProfile() }
+                }
             }
             Button(tr("Отмена"), role: .cancel) {}
         } message: { _ in
@@ -171,7 +173,7 @@ struct VPNView: View {
         guard model.requestedRoutingEditor else { return false }
         if sheet == .rules || sheet == .proxySettings { return true }
         return sheet == nil && model.pending == nil && !model.requestedImport &&
-            !model.busy && !websiteDiscovery.isBusy
+            !model.busy && !model.savingVault && !websiteDiscovery.isBusy
     }
 
     private func requestRoutingEditor() {
@@ -249,7 +251,8 @@ struct VPNView: View {
                     }
                 }
                 if model.problem != nil {
-                    Button(tr("Повторить загрузку")) { model.load() }
+                    Button(tr("Повторить загрузку")) { model.loadInBackground() }
+                        .disabled(model.loadingVault)
                         .disabled(model.busy)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -291,6 +294,7 @@ struct VPNView: View {
                     VPNListDisclosure(isExpanded: $showsTrafficRules, title: tr("Правила для VPN"), icon: "list.bullet") {
                         VPNSelectedTrafficRules(model: model, draft: $ruleDraft, websiteDiscovery: websiteDiscovery,
                                                 onCheckDomain: onCheckDomain)
+                            .disabled(model.savingVault)
                             .padding(.top, 9)
                     }
                 }
@@ -324,11 +328,15 @@ struct VPNView: View {
             HStack {
                 if ruleDraft != nil { Button(tr("Проверить правило")) { open(.preview) } }
                 Spacer()
+                if model.savingVault { ProgressView().controlSize(.small) }
                 Button(tr("Отменить"), action: discardDrafts)
                 Button(tr("Сохранить (\(count))")) {
-                    if let ruleDraft, ruleDraft.original == model.routes,
-                              model.updateSettings(port: model.port, routes: ruleDraft.rules) {
-                        discardDrafts()
+                    guard let proposed = ruleDraft else { return }
+                    Task {
+                        guard proposed == ruleDraft, proposed.original == model.routes else { return }
+                        if await model.updateSettings(port: model.port, routes: proposed.rules), proposed == ruleDraft {
+                            discardDrafts()
+                        }
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -338,6 +346,7 @@ struct VPNView: View {
             }
         }
         .font(.callout)
+        .disabled(model.savingVault)
     }
 
     private func discardDrafts() {
@@ -386,7 +395,7 @@ struct VPNView: View {
             }
             .accessibilityLabel(tr("Что пойдёт через VPN"))
             .accessibilityValue(trafficTitle)
-            .disabled(model.busy)
+            .disabled(model.busy || model.savingVault)
         }
     }
 
@@ -397,8 +406,8 @@ struct VPNView: View {
         if model.previousRoutingRules != nil && ruleDraft == nil {
             Button(tr("Вернуть прежние правила")) {
                 if tunnel.state == .connected && tunnel.protectionActive { undoingProtectedEdit = true }
-                else { model.undoLastRoutingChange() }
-            }
+                else { Task { await model.undoLastRoutingChange() } }
+            }.disabled(model.savingVault)
         }
     }
 
@@ -416,7 +425,11 @@ struct VPNView: View {
     }
 
     private func applyTrafficSettings(_ settings: VPNTunnelSettings) {
-        if model.updateTunnelSettings(settings) && settings.defaultDirect { showsTrafficRules = true }
+        Task {
+            if await model.updateTunnelSettings(settings), settings.defaultDirect {
+                showsTrafficRules = true
+            }
+        }
     }
 
     private var trafficTitle: String {
@@ -531,7 +544,7 @@ struct VPNView: View {
         HStack(spacing: 8) {
             if model.profiles.count > 1 {
                 Picker(tr("Списки и серверы"), selection: Binding(get: { model.selectedProfileID }, set: {
-                    if let id = $0 { model.selectProfile(id) }
+                    if let id = $0 { Task { await model.selectProfile(id) } }
                 })) {
                     ForEach(model.profiles) { profile in
                         Text(profile.displayName)
@@ -606,7 +619,7 @@ struct VPNView: View {
             }
             VPNServerRows(model: model, profile: profile,
                           maxListHeight: profile.nodes.count > 6 ? 240 : nil) { choice in
-                model.chooseServer(choice)
+                Task { await model.chooseServer(choice) }
             }
         }
     }
@@ -666,7 +679,7 @@ private struct VPNListLabel: View {
     }
 }
 
-struct VPNRuleDraft {
+struct VPNRuleDraft: Equatable {
     let original: [VPNRouteRule]
     let rules: [VPNRouteRule]
 

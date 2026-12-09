@@ -79,6 +79,7 @@ class Control:
         self.start_task = None
         self.closed = asyncio.Event()
         self.stopping = False
+        self.shutdown_failed = False
         self.spec = None
         self.revision = None
         self.usage = {}
@@ -125,30 +126,39 @@ class Control:
 
     async def open(self):
         server = None
+        native_start_requested = False
         self.status("starting", "Подготавливаем сетевое расширение…")
         try:
             from mitmproxy_rs.local import start_local_redirector
             await asyncio.to_thread(prepare_host)
+            if self.stopping:
+                return
             async def tcp(stream):
                 await relay(stream, self.policy, "tcp")
             async def udp(stream):
                 await relay(stream, self.policy, "udp")
             self.status("starting", "Ожидаем разрешения macOS на сетевое расширение.")
+            native_start_requested = True
             server = await start_local_redirector(tcp, udp)
             self.server = server
-            self.sync_spec()
-            self.status("active", "Сетевое расширение подключено.")
-            self.rules_submitted()
+            if self.stopping:
+                server.close()
+            else:
+                self.sync_spec()
+                self.status("active", "Сетевое расширение подключено.")
+                self.rules_submitted()
             await server.wait_closed()
             if not self.stopping:
                 self.status("error", "Связь с сетевым расширением прервана.")
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            if native_start_requested:
+                self.shutdown_failed = True
             self.status("error", str(exc) if isinstance(exc, ValueError) else
                         "macOS не запустила сетевое расширение. Проверьте разрешения и повторите.")
         finally:
-            if server is not None:
+            if server is not None and not self.stopping:
                 server.close()
             self.server = None
             self.spec = None
@@ -215,7 +225,11 @@ class Control:
         workers = [asyncio.create_task(self.control_worker(fn)) for fn in (self.commands, self.tick)]
         await self.closed.wait()
         self.stopping = True
-        if self.server:
+        for worker in workers:
+            worker.cancel()
+        await asyncio.gather(*workers, return_exceptions=True)
+        server = self.server
+        if server:
             # Release the selection before shutting down IPC. Upstream queues
             # control writes asynchronously, without a provider acknowledgement.
             self.policy.set_rules([])
@@ -223,18 +237,21 @@ class Control:
                 self.sync_spec()
                 await asyncio.sleep(.2)
             except (OSError, RuntimeError):
-                pass
-            self.server.close()
+                self.shutdown_failed = True
+            server.close()
         if self.start_task:
-            self.start_task.cancel()
+            # A native authorization may still be open. Its result has to be
+            # observed before confirming that no redirector remains active.
             await asyncio.gather(self.start_task, return_exceptions=True)
-        for task in list(self.policy.live):
+        sessions = list(self.policy.live)
+        for task in sessions:
             task.cancel()
-        for worker in workers:
-            worker.cancel()
-        await asyncio.gather(*workers, return_exceptions=True)
+        await asyncio.gather(*sessions, return_exceptions=True)
         self.policy.budget.db.close()
-        self.status("stopped", "Управление сетью выключено.")
+        if self.shutdown_failed:
+            self.status("stopError", "Flow не подтвердил отключение ограничений. Запустите модуль и выключите его снова.")
+        else:
+            self.status("stopped", "Управление сетью выключено.")
 
 
 if __name__ == "__main__":

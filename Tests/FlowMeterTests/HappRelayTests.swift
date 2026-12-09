@@ -59,18 +59,18 @@ struct HappRelayTests {
         let first = model()
         first.load()
         let local = try freePort()
-        #expect(first.updateSettings(port: local, routes: []))
+        #expect(await first.updateSettings(port: local, routes: []))
         let found = try await HappRelay.verifiedNode(excluding: local, probe: first.probe, available: HappRelay.ports)
         await first.prepare(source: nil, name: "Сохранённый профиль", replacingID: nil) {
             VPNImportResult(nodes: [found], skipped: 0)
         }
         let relay = try #require(first.pending?.result.nodes.first)
         #expect(relay.usesHapp && relay.port != local)
-        #expect(first.commitPreview())
+        #expect(await first.commitPreview())
         let second = model()
         second.load()
         #expect(second.selectedNode == relay && second.selectedProfile?.sourceURL == nil)
-        #expect(!second.updateSettings(port: relay.port, routes: []) && second.port == local)
+        #expect(await !second.updateSettings(port: relay.port, routes: []) && second.port == local)
         second.connect()
         defer { second.disconnect() }
         for _ in 0..<120 where second.engine.state != .connected { try await Task.sleep(for: .milliseconds(50)) }
@@ -114,12 +114,12 @@ struct HappRelayTests {
                              probe: { await listener.probe($0.port) },
                              ownsHappPort: { await listener.owns($0.port) }, happPorts: { await listener.ports })
         model.load()
-        #expect(model.updateSettings(port: try freePort(), routes: []))
+        #expect(await model.updateSettings(port: try freePort(), routes: []))
         let existing = try await HappRelay.verifiedNode(excluding: model.port, probe: model.probe) { await listener.ports }
         await model.prepare(source: nil, name: "Сохранённый профиль", replacingID: nil) {
             VPNImportResult(nodes: [existing], skipped: 0)
         }
-        try #require(model.commitPreview())
+        try #require(await model.commitPreview())
         let profileID = try #require(model.selectedProfileID)
         #expect(model.selectedNode?.port == 31101)
 

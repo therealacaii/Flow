@@ -185,7 +185,7 @@ final class HistoryModel: ObservableObject {
         guard sample.date != lastDate else { return }
         lastDate = sample.date
         let interval = sample.interval.isFinite ? max(0, sample.interval) : 0
-        let frame = HistoryFrame(date: sample.date, seconds: min(2, interval), values: deltas,
+        let frame = HistoryFrame(date: sample.date, seconds: interval, values: deltas,
                                  untimedApplicationSample: interval == 0)
         measure(frame, interval: interval)
         if interval > 0 || !deltas.isEmpty { append(frame) }

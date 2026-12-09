@@ -14,8 +14,11 @@ enum HappRelay {
             let listing = try run("/bin/ps", ["-A", "-o", "pid=,comm="])
             var ports = Set<Int>()
             // ps supplies only executable names. The signature, not the name, establishes identity.
-            for pid in candidatePIDs(in: listing) where isHapp(pid) {
-                let output = try run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(pid), "-iTCP", "-sTCP:LISTEN", "-Fpn"], allowingEmpty: true)
+            let candidates = candidatePIDs(in: listing).filter(isHapp)
+            guard !candidates.isEmpty else { return [] }
+            let pidList = candidates.map(String.init).joined(separator: ",")
+            let output = try run("/usr/sbin/lsof", ["-nP", "-a", "-p", pidList, "-iTCP", "-sTCP:LISTEN", "-Fpn"], allowingEmpty: true)
+            for pid in candidates {
                 if isHapp(pid) { ports.formUnion(listeners(in: output, pid: pid)) }
             }
             return ports.sorted { ($0 == 10808 ? 0 : $0) < ($1 == 10808 ? 0 : $1) }

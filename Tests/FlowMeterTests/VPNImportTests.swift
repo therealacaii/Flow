@@ -3,6 +3,14 @@ import Testing
 @testable import FlowMeter
 
 struct VPNImportTests {
+    @Test func clashUnsafeYAMLIsRejected() {
+        #expect(throws: VPNImportError.unsupported) {
+            try VPNClashImport.document("first: &fixture test\nsecond: *fixture")
+        }
+        let nested = "value: " + String(repeating: "[", count: 50) + "0" + String(repeating: "]", count: 50)
+        #expect(throws: VPNImportError.tooLarge) { try VPNClashImport.document(nested) }
+    }
+
     private let userID = "9ab4e4b7-75ec-4335-be99-6b05112b9f08"
     private let realityKey = "2VmhV5ujL2z_dNhZkXh90iBT9J419AOOFFJFpX2M4C0"
 

@@ -340,7 +340,10 @@ struct VPNTunnelControls: View {
             if tunnel.routerUnavailable {
                 return tr("На время восстановления трафик, проходящий через туннель, заблокирован. Это может затронуть прямые правила.")
             }
-            if tunnel.relayUnavailable { return tr("Kill switch блокирует трафик по правилам, пока VPN восстанавливается.") }
+            if tunnel.relayUnavailable {
+                if let failure = tunnel.xrayFailureMessage { return tr(verbatim: failure) }
+                return tr("Kill switch блокирует трафик по правилам, пока VPN восстанавливается.")
+            }
             if model.savedRoutingFailure != nil {
                 if tunnel.upstreamHealth == .unreachable {
                     return tr("Проверьте нужный сайт или выберите другой сервер.")

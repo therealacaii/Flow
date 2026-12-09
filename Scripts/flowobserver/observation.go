@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -73,6 +74,11 @@ func (r *Router) startFlowObserver() error {
 		return errors.New("invalid Flow observation options")
 	}
 	listener, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(int(o.options.Port))))
+	if errors.Is(err, syscall.EADDRINUSE) {
+		// The diagnostic endpoint is optional. Losing its ephemeral port
+		// must leave routing available, and the client still verifies replies.
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -107,6 +113,18 @@ func flowMac(key []byte, text string) []byte {
 	h.Write([]byte(text))
 	return h.Sum(nil)
 }
+func flowObservationID(value string) bool {
+	if len(value) != 32 {
+		return false
+	}
+	for _, c := range value {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
 func (o *flowObserver) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	nonce := req.Header.Get("X-Flow-Nonce")
@@ -116,7 +134,9 @@ func (o *flowObserver) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	auth, e2 := hex.DecodeString(req.Header.Get("X-Flow-Mac"))
 	now := time.Now()
 	message := strings.Join([]string{req.Method, req.URL.Path, stamp, nonce, sid}, "\n")
-	if e != nil || e2 != nil || when < now.Unix()-15 || when > now.Unix()+15 || len(nonce) != 32 || len(sid) > 32 || !hmac.Equal(auth, flowMac(o.secret, message)) {
+	if e != nil || e2 != nil || when < now.Unix()-15 || when > now.Unix()+15 ||
+		!flowObservationID(nonce) || (sid != "" && !flowObservationID(sid)) ||
+		!hmac.Equal(auth, flowMac(o.secret, message)) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}

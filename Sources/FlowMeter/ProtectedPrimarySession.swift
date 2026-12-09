@@ -15,6 +15,7 @@ final class ProtectedPrimarySession {
 
     var isSwitching: Bool { operation != nil }
     var isRunning: Bool { engine.state == .connected }
+    var stoppedForQuit: Bool { stopped && engine.state == .off }
     var servingCommitted: Bool { !cutOver && isRunning }
 
     init(_ initial: ProtectedPrimaryRelay, engine: VPNEngine = VPNEngine()) {

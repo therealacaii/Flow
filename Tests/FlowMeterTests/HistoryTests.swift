@@ -136,9 +136,9 @@ struct HistoryTests {
         let start = atMinute(.now).addingTimeInterval(-60)
         let store = try HistoryStore(url: archiveURL())
         try store.write([
-            HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 40, sent: 10), adapter: .init(received: 45, sent: 15)]),
-            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [:]),
-            HistoryFrame(date: start.addingTimeInterval(4), seconds: 1, values: [app: .init(received: 90, sent: 5)])
+            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [app: .init(received: 40, sent: 10), adapter: .init(received: 45, sent: 15)]),
+            HistoryFrame(date: start.addingTimeInterval(2), seconds: 1, values: [:]),
+            HistoryFrame(date: start.addingTimeInterval(5), seconds: 1, values: [app: .init(received: 90, sent: 5)])
         ], now: .now)
         let result = try store.report(interval(start, 5), now: .now)
         #expect(result.resolution == 1 && result.covered == 3)
@@ -157,9 +157,9 @@ struct HistoryTests {
         do {
             let store = try HistoryStore(url: file)
             try store.write([
-                HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 7, sent: 2)]),
-                HistoryFrame(date: start.addingTimeInterval(4), seconds: 1, values: [app: .init(received: 11, sent: 3)]),
-                HistoryFrame(date: start.addingTimeInterval(62), seconds: 1, values: [app: .init(received: 19, sent: 4)])
+                HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [app: .init(received: 7, sent: 2)]),
+                HistoryFrame(date: start.addingTimeInterval(5), seconds: 1, values: [app: .init(received: 11, sent: 3)]),
+                HistoryFrame(date: start.addingTimeInterval(63), seconds: 1, values: [app: .init(received: 19, sent: 4)])
             ], now: .now)
         }
         let reopened = try HistoryStore(url: file)
@@ -177,9 +177,9 @@ struct HistoryTests {
         let store = try HistoryStore(url: archiveURL())
         let sameName = HistoryOwner(key: "app:other", name: app.name, path: nil)
         try store.write([
-            HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 12), sameName: .init(received: 100)]),
-            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [sameName: .init(sent: 23)]),
-            HistoryFrame(date: start.addingTimeInterval(3), seconds: 1, values: [app: .init(sent: 7), adapter: .init(sent: 50)])
+            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [app: .init(received: 12), sameName: .init(received: 100)]),
+            HistoryFrame(date: start.addingTimeInterval(2), seconds: 1, values: [sameName: .init(sent: 23)]),
+            HistoryFrame(date: start.addingTimeInterval(4), seconds: 1, values: [app: .init(sent: 7), adapter: .init(sent: 50)])
         ], now: start.addingTimeInterval(4))
 
         let range = interval(start, 4)
@@ -204,11 +204,11 @@ struct HistoryTests {
         let now = start.addingTimeInterval(1800)
         let store = try HistoryStore(url: archiveURL())
         let active = (0..<6).map { second in
-            HistoryFrame(date: start.addingTimeInterval(Double(second)), seconds: 1,
+            HistoryFrame(date: start.addingTimeInterval(Double(second + 1)), seconds: 1,
                          values: [app: .init(received: 2_000_000)])
         }
         let idle = (60..<120).map { second in
-            HistoryFrame(date: start.addingTimeInterval(Double(second)), seconds: 1, values: [:])
+            HistoryFrame(date: start.addingTimeInterval(Double(second + 1)), seconds: 1, values: [:])
         }
         try store.write(active + idle, now: now)
         let dashboard = try store.dashboard(interval(start, 180),
@@ -228,9 +228,9 @@ struct HistoryTests {
         let now = minute.addingTimeInterval(61)
         let store = try HistoryStore(url: archiveURL())
         try store.write([
-            .init(date: minute.addingTimeInterval(8), seconds: 1, values: [app: .init(received: 7)]),
-            .init(date: minute.addingTimeInterval(41), seconds: 1, values: [app: .init(received: 11)]),
-            .init(date: minute.addingTimeInterval(60), seconds: 1, values: [app: .init(received: 100)])
+            .init(date: minute.addingTimeInterval(9), seconds: 1, values: [app: .init(received: 7)]),
+            .init(date: minute.addingTimeInterval(42), seconds: 1, values: [app: .init(received: 11)]),
+            .init(date: minute.addingTimeInterval(61), seconds: 1, values: [app: .init(received: 100)])
         ], now: now)
         let selection = interval(minute.addingTimeInterval(8), 1)
         #expect(try store.report(selection, now: now).apps.first?.amount.received == 7)
@@ -248,10 +248,10 @@ struct HistoryTests {
         let now = start.addingTimeInterval(61)
         let store = try HistoryStore(url: archiveURL())
         try store.write([
-            .init(date: start.addingTimeInterval(-1), seconds: 1, values: [app: .init(received: 99)]),
-            .init(date: start, seconds: 1, values: [app: .init(received: 4)]),
-            .init(date: start.addingTimeInterval(2), seconds: 1, values: [app: .init(received: 12)]),
-            .init(date: start.addingTimeInterval(4), seconds: 1, values: [app: .init(received: 100)])
+            .init(date: start.addingTimeInterval(0), seconds: 1, values: [app: .init(received: 99)]),
+            .init(date: start.addingTimeInterval(1), seconds: 1, values: [app: .init(received: 4)]),
+            .init(date: start.addingTimeInterval(3), seconds: 1, values: [app: .init(received: 12)]),
+            .init(date: start.addingTimeInterval(5), seconds: 1, values: [app: .init(received: 100)])
         ], now: now)
         let requested = interval(start, 4)
         let left = try store.dashboard(requested, selection: interval(start.addingTimeInterval(-2), 3.5), now: now)
@@ -280,9 +280,9 @@ struct HistoryTests {
         let now = start.addingTimeInterval(900.25)
         let store = try HistoryStore(url: archiveURL())
         try store.write([
-            .init(date: start.addingTimeInterval(2), seconds: 1, values: [app: .init(received: 12)]),
-            .init(date: start.addingTimeInterval(7), seconds: 1, values: [app: .init(received: 30)]),
-            .init(date: start.addingTimeInterval(42), seconds: 1, values: [app: .init(received: 100)])
+            .init(date: start.addingTimeInterval(3), seconds: 1, values: [app: .init(received: 12)]),
+            .init(date: start.addingTimeInterval(8), seconds: 1, values: [app: .init(received: 30)]),
+            .init(date: start.addingTimeInterval(43), seconds: 1, values: [app: .init(received: 100)])
         ], now: now)
         let requested = interval(start.addingTimeInterval(0.25), 900)
         let first = try store.dashboard(requested, selection: interval(start.addingTimeInterval(5), 5), now: now)
@@ -311,16 +311,82 @@ struct HistoryTests {
         let now = start.addingTimeInterval(901.25)
         let store = try HistoryStore(url: archiveURL())
         try store.write([
-            .init(date: start, seconds: 0.75, values: [app: .init(received: 6)]),
-            .init(date: start.addingTimeInterval(0.5), seconds: 0.75, values: [app: .init(received: 8)]),
-            .init(date: start.addingTimeInterval(1), seconds: 1, values: [:]),
-            .init(date: start.addingTimeInterval(2), seconds: 0, values: [app: .init(received: 99)])
+            .init(date: start.addingTimeInterval(0.75), seconds: 0.75, values: [app: .init(received: 6)]),
+            .init(date: start.addingTimeInterval(1), seconds: 0.75, values: [app: .init(received: 8)]),
+            .init(date: start.addingTimeInterval(2), seconds: 1, values: [:]),
+            .init(date: start.addingTimeInterval(3), seconds: 0, values: [app: .init(received: 99)])
         ], now: now)
         let report = try store.report(interval(start, 900), now: now)
         #expect(report.resolution == 1 && report.binWidth == 5)
         #expect(report.covered == 2 && report.points.first?.covered == 2)
         #expect(report.points.first?.amount.received == 14 && report.apps.first?.amount.received == 14)
         #expect(report.gaps == [interval(start.addingTimeInterval(2), 898)])
+    }
+
+    @Test @MainActor func longApplicationSampleKeepsRateAndVolumeAcrossMinuteBoundaries() async throws {
+        let start = atMinute(.now).addingTimeInterval(-170)
+        let modelTestArchiveURL = archiveURL()
+        let model = HistoryModel(url: modelTestArchiveURL)
+        model.record(.init(date: start.addingTimeInterval(60), interval: 60, processes: []),
+                     deltas: [app: .init(received: 60_000_000, sent: 60_001)])
+        let detail = try await model.report(interval(start, 60), appID: app.key)
+        #expect(detail.covered == 60)
+        #expect(detail.points.allSatisfy {
+            HistoryChartMetric.rate.value($0.amount.received, covered: $0.covered) == 1_000_000
+        })
+        #expect(detail.apps.first?.amount.received == 60_000_000)
+        #expect(detail.apps.first?.amount.sent == 60_001)
+
+        let archive = try HistoryStore(url: modelTestArchiveURL)
+        let report = try archive.dashboard(interval(atMinute(start), 120), selection: nil, now: .now,
+                                           appID: app.key, preferredResolution: 60).chart
+        #expect(report.points.map(\.covered) == [50, 10])
+        #expect(report.points.map(\.amount.received) == [50_000_000, 10_000_000])
+        #expect(report.apps.first?.amount.sent == 60_001)
+    }
+
+    @Test func fractionalIntervalsPreserveCoverageAndRateThroughTheLatestSample() throws {
+        let minute = atMinute(.now).addingTimeInterval(-60)
+        let start = minute.addingTimeInterval(-3)
+        let now = start.addingTimeInterval(5.75)
+        let store = try HistoryStore(url: archiveURL())
+        let samples: [(end: Double, duration: Double)] = [
+            (1.5, 1.5), (3, 1.5), (4.5, 1.5), (5, 0.5), (5.25, 0.25), (5.75, 0.5)
+        ]
+        try store.write(samples.map { sample in
+            HistoryFrame(date: start.addingTimeInterval(sample.end), seconds: sample.duration,
+                         values: [app: .init(received: Int64(sample.duration * 1000))])
+        }, now: now)
+
+        let range = DateInterval(start: start, end: now)
+        let detail = try store.report(range, now: now, appID: app.key)
+        let archive = try store.dashboard(range, selection: nil, now: now, appID: app.key,
+                                          preferredResolution: 60).chart
+        #expect(detail.points.map(\.covered) == [1, 1, 1, 1, 1, 0.75])
+        #expect(archive.points.map(\.covered) == [3, 2.75])
+        for report in [detail, archive] {
+            #expect(report.covered == 5.75)
+            #expect(report.apps.first?.amount.received == 5750)
+            #expect(report.points.allSatisfy {
+                HistoryChartMetric.rate.value($0.amount.received, covered: $0.covered) == 1000
+            })
+        }
+    }
+
+    @Test @MainActor func interruptionBytesDoNotInventMeasuredTime() async throws {
+        let start = atMinute(.now).addingTimeInterval(-180)
+        let model = HistoryModel(url: archiveURL())
+        model.record(.init(date: start.addingTimeInterval(1), interval: 1, processes: []), deltas: [app: .init(received: 10)])
+        model.gap()
+        model.record(.init(date: start.addingTimeInterval(60), interval: 0, processes: []),
+                     deltas: [app: .init(received: 20)])
+        model.record(.init(date: start.addingTimeInterval(61), interval: 1, processes: []),
+                     deltas: [app: .init(received: 30)])
+        let report = try await model.report(interval(start, 61), appID: app.key)
+        #expect(report.covered == 2)
+        #expect(report.apps.first?.amount.received == 60)
+        #expect(report.apps.first?.measuredAmount.received == 40)
+        #expect(report.gaps == [interval(start.addingTimeInterval(1), 59)])
     }
 
     @Test @MainActor func ledgerDeltasPersistAcrossGapsAndMeasurementIncludesDelayedSamples() async throws {
@@ -348,10 +414,10 @@ struct HistoryTests {
         #expect(model.measurement?.covered == 1)
         #expect(model.measurement?.omittedBoundarySamples == true)
         model.flush()
-        let result = try await model.report(interval(base, 6), appID: owner)
+        let result = try await model.report(interval(base.addingTimeInterval(-1), 6), appID: owner)
         #expect(result.resolution == 1 && result.covered == 5)
         #expect(result.points.map(\.amount.received) == [100, 20, 30, 7, 0])
-        #expect(result.gaps == [interval(base.addingTimeInterval(2), 1)])
+        #expect(result.gaps == [interval(base.addingTimeInterval(1), 1)])
         #expect(result.apps.first?.amount.received == 157)
     }
 
@@ -410,9 +476,9 @@ struct HistoryTests {
                                           values: [adapter: .init(received: 200)], measuresApplications: false))
         #expect(model.measurement?.covered == 4 && model.measurement?.rows.first?.amount.received == 300)
         let early = try await model.report(interval(base, 4))
-        #expect(early.adapters.isEmpty && early.covered == 3)
+        #expect(early.adapters.first?.amount.received == 300 && early.covered == 4)
         let later = try await model.report(interval(base.addingTimeInterval(4), 2))
-        #expect(later.adapters.first?.amount.received == 500 && later.covered == 1)
+        #expect(later.adapters.first?.amount.received == 200 && later.covered == 0)
     }
 
     @Test func legacyApplicationRemainsInHistoryWithoutProvidingARuleTarget() throws {
@@ -420,8 +486,8 @@ struct HistoryTests {
         let store = try HistoryStore(url: archiveURL())
         let current = HistoryOwner(key: "app-path:/Applications/Fixture.app", name: app.name, path: app.path)
         try store.write([
-            HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 42)]),
-            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [current: .init(received: 10)])
+            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [app: .init(received: 42)]),
+            HistoryFrame(date: start.addingTimeInterval(2), seconds: 1, values: [current: .init(received: 10)])
         ], now: start.addingTimeInterval(3))
         let report = try store.report(interval(start, 3), now: start.addingTimeInterval(3))
         #expect(report.apps.map(\.amount.received) == [42, 10])
@@ -439,7 +505,7 @@ struct HistoryTests {
         try #require(sqlite3_exec(database, "BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK)
         let base = atMinute(.now).addingTimeInterval(-30)
         let model = HistoryModel(url: file)
-        model.record(.init(date: base, interval: 1, processes: []),
+        model.record(.init(date: base.addingTimeInterval(1), interval: 1, processes: []),
                      deltas: [app: .init(received: 42)])
 
         let started = ContinuousClock.now

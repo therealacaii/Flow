@@ -1322,9 +1322,9 @@ async def recover_after_main_loss(config, connection, process, backup, core, utu
     await check_held(config, backup, utun, phase, pids, core, dns_domain)
     await send_command(connection, b"R")
     await expect_frame(connection, b"\x82")
-    new_backup = None
-    if config.get("rearm", False):
-        new_backup = await asyncio.to_thread(owned_backup, *backup)
+    require_backup = config.get("rearm", False)
+    new_backup = await asyncio.to_thread(owned_backup, *backup, required=require_backup)
+    if require_backup:
         expect(new_backup[0] != backup[0], "READY did not arm a distinct standby.")
         print(f"{phase}: a distinct root standby was present when READY arrived.", flush=True)
     await check_protected_route(config, utun, phase, dns_domain)

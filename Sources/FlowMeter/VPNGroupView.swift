@@ -72,18 +72,30 @@ struct VPNGroupView: View {
             HStack {
                 if existing { Button(tr("Удалить группу"), role: .destructive) { removing = true } }
                 Spacer()
+                if model.savingVault { ProgressView().controlSize(.small) }
                 Button(tr("Закрыть")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(tr("Сохранить")) {
-                    if model.saveGroup(draft) { dismiss() } else { message = model.problem }
+                    let group = draft
+                    Task {
+                        guard !model.savingVault else { return }
+                        if await model.saveGroup(group) { dismiss() }
+                        else { message = model.problem }
+                    }
                 }.keyboardShortcut(.defaultAction).disabled(draft.name.isEmpty || draft.members.isEmpty)
             }
         }
+        .disabled(model.savingVault)
+        .interactiveDismissDisabled(model.savingVault)
         .padding(20).frame(width: 472, height: 465)
         .onAppear { if let first = model.serverGroups.first { draft = first } }
         .alert(tr("Удалить группу?"), isPresented: $removing) {
             Button(tr("Удалить"), role: .destructive) {
-                if model.removeGroup(draft) { draft = model.serverGroups.first ?? VPNServerGroup() }
-                else { message = model.problem }
+                let group = draft
+                Task {
+                    guard !model.savingVault else { return }
+                    if await model.removeGroup(group) { draft = model.serverGroups.first ?? VPNServerGroup() }
+                    else { message = model.problem }
+                }
             }
             Button(tr("Отмена"), role: .cancel) {}
         } message: {

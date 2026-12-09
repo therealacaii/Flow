@@ -14,6 +14,7 @@ final class ServiceCheckModel: ObservableObject {
     @Published var allApps = false
     @Published private(set) var preview: ServiceCheckEdit?
     @Published private(set) var applied: ServiceCheckEdit?
+    @Published private(set) var savingEdit = false
     @Published private(set) var issue: String?
     @Published private(set) var began: Date?
     @Published private(set) var observedScope: String?
@@ -62,7 +63,7 @@ final class ServiceCheckModel: ObservableObject {
     }
 
     func begin() {
-        guard phase == .setup || phase == .result else { return }
+        guard !savingEdit, phase == .setup || phase == .result else { return }
         let text = site.trimmingCharacters(in: .whitespacesAndNewlines)
         let host = VPNDomainBatch.domain(text)
         guard text.isEmpty || host != nil, host != nil || app != nil else {
@@ -223,15 +224,20 @@ final class ServiceCheckModel: ObservableObject {
         issue = tr("Flow не смог открыть приложение. Откройте его вручную и повторите действие.")
     }
 
-    func apply() {
-        guard let edit = preview else { return }
+    func apply() async {
+        guard !savingEdit, !vpn.savingVault, let edit = preview else { return }
         guard let reportEndpoint, let reportRoutingSession, vpn.observationEndpoint == reportEndpoint,
               vpn.observedRoutingSession == reportRoutingSession else {
             preview = nil
             issue = tr("Правила или подключение изменились. Запишите соединения ещё раз.")
             return
         }
-        guard vpn.applyObservedRoutingEdit(edit, at: reportEndpoint, in: reportRoutingSession) else { issue = vpn.problem; return }
+        savingEdit = true
+        defer { savingEdit = false }
+        let currentGeneration = generation
+        let saved = await vpn.applyObservedRoutingEdit(edit, at: reportEndpoint, in: reportRoutingSession)
+        guard generation == currentGeneration else { return }
+        guard saved else { issue = vpn.problem; return }
         editEndpoint = reportEndpoint
         editSession = reportRoutingSession
         applied = edit
@@ -240,29 +246,48 @@ final class ServiceCheckModel: ObservableObject {
         issue = nil
     }
 
-    enum EditStatus { case waiting, confirmed, unconfirmed, replaced }
+    enum EditStatus { case waiting, confirmed, unconfirmed, connectionChanged, replaced }
 
     var editStatus: EditStatus {
-        guard let applied, let editSession, vpn.routes == applied.after else { return .replaced }
-        if let current = vpn.observedRoutingSession {
-            guard current == editSession else { return .replaced }
-            if let endpoint = vpn.observationEndpoint, endpoint != editEndpoint,
-               VPNRouteRule.sameRouting(vpn.observedRoutingRules, applied.after) { return .confirmed }
-        }
-        let failed: Bool
-        switch editSession {
-        case .tunnel: failed = vpn.tunnel.state == .failed || vpn.problem != nil || vpn.canRetryProtectedConfiguration
-        case .proxy: failed = vpn.engine.state == .failed
-        }
-        if failed {
-            return .unconfirmed
-        }
-        return .waiting
+        guard let applied, let editSession else { return .replaced }
+        return editStatus(for: applied, in: editSession, recordedAt: editEndpoint)
     }
 
-    func undo() {
-        guard let applied, let editSession else { return }
-        guard vpn.undoObservedRoutingEdit(applied, in: editSession) else { issue = vpn.problem; return }
+    func editStatus(for edit: ServiceCheckEdit, in session: ObservedRoutingSession,
+                    recordedAt endpoint: VPNObservationEndpoint?) -> EditStatus {
+        guard vpn.routes == edit.after else { return .replaced }
+        // During a rule-driven restart the observation endpoint is temporarily
+        // absent, but the same session still owns the edit and can undo it.
+        guard vpn.observedSessionStillOwnsRouting(session) else { return .connectionChanged }
+        if vpn.observedRoutingSession == session, let currentEndpoint = vpn.observationEndpoint,
+           currentEndpoint != endpoint, VPNRouteRule.sameRouting(vpn.observedRoutingRules, edit.after) {
+            return .confirmed
+        }
+        let failed: Bool
+        switch session {
+        case .tunnel:
+            if vpn.tunnel.state == .off && !vpn.applyingTunnelConfiguration { return .connectionChanged }
+            failed = vpn.tunnel.state == .failed || vpn.problem != nil || vpn.canRetryProtectedConfiguration
+        case .proxy:
+            failed = vpn.engine.state == .failed
+        }
+        return failed ? .unconfirmed : .waiting
+    }
+
+    var canUndo: Bool {
+        guard !savingEdit, let applied, let editSession else { return false }
+        let status = editStatus(for: applied, in: editSession, recordedAt: editEndpoint)
+        return status != .replaced && status != .connectionChanged
+    }
+
+    func undo() async {
+        guard canUndo, !vpn.savingVault, let applied, let editSession else { return }
+        savingEdit = true
+        defer { savingEdit = false }
+        let currentGeneration = generation
+        let saved = await vpn.undoObservedRoutingEdit(applied, in: editSession)
+        guard generation == currentGeneration else { return }
+        guard saved else { issue = vpn.problem; return }
         self.applied = nil
         self.editSession = nil
         editEndpoint = nil

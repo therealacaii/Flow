@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import Darwin
+import Synchronization
 
 struct VPNNode: Codable, Identifiable, Hashable, Sendable {
     let id: String
@@ -26,15 +27,25 @@ func vpnDistinctNodeLabels(_ entries: [(VPNNode, String)]) -> [String: String] {
     let counts = Dictionary(labels.map { ($0.key, 1) }, uniquingKeysWith: +)
     var sequence: [String: Int] = [:]
     var occupied = Set(labels.map(\.key))
-    return Dictionary(uniqueKeysWithValues: labels.map { item in
-        guard (counts[item.key] ?? 0) > 1 else { return (item.id, item.label) }
-        var candidate: String
-        repeat {
-            sequence[item.key, default: 0] += 1
-            candidate = "\(item.label) · \(item.kind) · \(sequence[item.key, default: 1])"
-        } while !occupied.insert(candidate.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)).inserted
-        return (item.id, candidate)
-    })
+    var result: [String: String] = [:]
+    for item in labels {
+        guard (counts[item.key] ?? 0) > 1 else {
+            result[item.id] = item.label
+            continue
+        }
+        var index = sequence[item.key] ?? 0
+        while true {
+            index += 1
+            let candidate = "\(item.label) · \(item.kind) · \(index)"
+            let folded = candidate.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            if occupied.insert(folded).inserted {
+                result[item.id] = candidate
+                sequence[item.key] = index
+                break
+            }
+        }
+    }
+    return result
 }
 
 struct VPNImportSummary: Codable, Equatable, Sendable {
@@ -221,21 +232,18 @@ enum VPNImport {
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.timeoutIntervalForRequest = 25
         config.timeoutIntervalForResource = 60
-        let session = URLSession(configuration: config, delegate: redirect, delegateQueue: nil)
+        let body = AsyncThrowingStream<Data, Error>.makeStream()
+        let delegate = VPNSubscriptionBody(redirect: redirect, completion: body.continuation)
+        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         do {
-            let (bytes, response) = try await session.bytes(for: initial)
-            guard let http = response as? HTTPURLResponse else { throw VPNImportError.download }
-            if [401, 403, 410].contains(http.statusCode) { throw VPNImportError.credentials }
-            guard (200..<300).contains(http.statusCode) else { throw VPNImportError.download }
-            guard response.expectedContentLength <= maxBytes else { throw VPNImportError.tooLarge }
-            var body = Data()
-            if response.expectedContentLength > 0 { body.reserveCapacity(Int(response.expectedContentLength)) }
-            for try await byte in bytes {
-                guard body.count < maxBytes else { throw VPNImportError.tooLarge }
-                body.append(byte)
-            }
-            guard let text = String(data: body, encoding: .utf8) else { throw VPNImportError.unsupported }
+            try Task.checkCancellation()
+            session.dataTask(with: initial).resume()
+            var iterator = body.stream.makeAsyncIterator()
+            let received = try await iterator.next()
+            try Task.checkCancellation()
+            guard let received else { throw VPNImportError.download }
+            guard let text = String(data: received, encoding: .utf8) else { throw VPNImportError.unsupported }
             return try parse(text)
         } catch let error as VPNImportError {
             if error == .empty || error == .emptyList { throw VPNImportError.emptySubscription }
@@ -298,6 +306,58 @@ enum VPNImport {
             || domain == "invalid" || domain.hasSuffix(".invalid") { return true }
         var address = in_addr()
         return inet_pton(AF_INET, domain, &address) == 1 && (UInt32(bigEndian: address.s_addr) >> 24) == 127
+    }
+}
+
+private final class VPNSubscriptionBody: NSObject, URLSessionDataDelegate {
+    let redirect: VPNSubscriptionRedirect
+    let completion: AsyncThrowingStream<Data, Error>.Continuation
+    private let data = Mutex(Data())
+
+    init(redirect: VPNSubscriptionRedirect, completion: AsyncThrowingStream<Data, Error>.Continuation) {
+        self.redirect = redirect
+        self.completion = completion
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        redirect.urlSession(session, task: task, willPerformHTTPRedirection: response,
+                            newRequest: request, completionHandler: completionHandler)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        let error: VPNImportError?
+        if let http = response as? HTTPURLResponse {
+            if [401, 403, 410].contains(http.statusCode) { error = .credentials }
+            else if !(200..<300).contains(http.statusCode) { error = .download }
+            else if response.expectedContentLength > VPNImport.maxBytes { error = .tooLarge }
+            else { error = nil }
+        } else { error = .download }
+        if let error {
+            completion.finish(throwing: error)
+            completionHandler(.cancel)
+        } else { completionHandler(.allow) }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {
+        let fits = data.withLock { body in
+            guard chunk.count <= VPNImport.maxBytes - body.count else { return false }
+            body.append(chunk)
+            return true
+        }
+        if !fits {
+            completion.finish(throwing: VPNImportError.tooLarge)
+            dataTask.cancel()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error { completion.finish(throwing: error) }
+        else {
+            completion.yield(data.withLock { $0 })
+            completion.finish()
+        }
     }
 }
 

@@ -26,6 +26,23 @@ struct XrayBridgeTests {
         }
     }
 
+    @Test(arguments: [
+        ("mode=packet-up", true),
+        ("mode=auto", true),
+        ("mode=packet-up&security=tls&alpn=http%2F1.1", true),
+        ("mode=packet-up&security=tls&alpn=h2", false),
+        ("mode=stream-up", false)
+    ])
+    func isolatesHTTP1PacketUploadPoolsBySession(options: String, isolated: Bool) throws {
+        let node = try VPNOutboundParser.parse("vless://\(user)@proxy.example:443?type=xhttp&\(options)")
+        let bridge = try XrayBridge(node: node, excluding: [])
+        let config = try #require(JSONSerialization.jsonObject(with: bridge.configuration) as? Object)
+        let outbound = try #require((config["outbounds"] as? [Object])?.first)
+        let stream = try #require(outbound["streamSettings"] as? Object)
+        let transport = try #require(stream["xhttpSettings"] as? Object)
+        #expect((transport["xmux"] as? [String: Int]) == (isolated ? ["cMaxReuseTimes": 1] : nil))
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_HELPERS"] != nil))
     func acceptsXrayAndSingBoxConfigurations() throws {
         let helpers = try helpersURL()
@@ -162,6 +179,7 @@ struct XrayBridgeTests {
           arguments: [false, true])
     @MainActor func pinnedSiteUsesItsOwnGatewayThroughTheProtectedTunnelRelay(pinnedXHTTP: Bool) async throws {
         let helpers = try helpersURL()
+        let diagnostics = ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_DIAGNOSTICS"] != nil
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
                                                attributes: [.posixPermissions: 0o700])
@@ -190,7 +208,7 @@ struct XrayBridgeTests {
         let directHTTP = try #require(directOrigin.port).rawValue
         var occupied: Set<UInt16> = [primaryHTTP, pinnedHTTP, directHTTP]
         func nextPort() throws -> UInt16 {
-            let port = try TunnelProof.make(excluding: occupied).port
+            let port = try LoopbackPort.availableForTCPAndUDP(excluding: occupied)
             occupied.insert(port)
             return port
         }
@@ -204,17 +222,31 @@ struct XrayBridgeTests {
                 inbound["streamSettings"] = ["network": "xhttp", "xhttpSettings": ["path": "/test", "mode": "packet-up"]] as Object
             }
             let config: Object = [
-                "log": ["loglevel": "none"],
+                "log": ["loglevel": diagnostics ? "debug" : "none"],
                 "inbounds": [inbound],
                 "outbounds": [["protocol": "freedom", "settings": ["redirect": "127.0.0.1:\(originPort)",
                              "finalRules": [["action": "allow", "network": "tcp", "ip": ["127.0.0.1/32"], "port": Int(originPort)] as Object]] as Object]]
             ]
-            return try run(xray, ["run", "-c", "stdin:"], JSONSerialization.data(withJSONObject: config))
+            return try run(xray, ["run", "-c", "stdin:"], JSONSerialization.data(withJSONObject: config),
+                           diagnostics: diagnostics)
+        }
+        func waitForGateway(_ gateway: Process, port: UInt16,
+                            sourceLocation: SourceLocation = #_sourceLocation) async throws {
+            let peer = try #require(NWEndpoint.Port(rawValue: port), sourceLocation: sourceLocation)
+            try await waitUntil(sourceLocation: sourceLocation) {
+                guard gateway.isRunning else { return true }
+                let (step, _) = await RouteProbe.connect(host: "127.0.0.1", address: "127.0.0.1", tls: false, port: peer)
+                return step.status == .ok
+            }
+            try #require(gateway.isRunning, "The fixture gateway exited before accepting TCP.",
+                         sourceLocation: sourceLocation)
         }
         let primaryGateway = try gateway(port: primaryPort, originPort: primaryHTTP, xhttp: true)
         defer { if primaryGateway.isRunning { primaryGateway.terminate() }; primaryGateway.waitUntilExit() }
         var pinnedGateway = try gateway(port: pinnedPort, originPort: pinnedHTTP, xhttp: pinnedXHTTP)
         defer { if pinnedGateway.isRunning { pinnedGateway.terminate() }; pinnedGateway.waitUntilExit() }
+        try await waitForGateway(primaryGateway, port: primaryPort)
+        try await waitForGateway(pinnedGateway, port: pinnedPort)
 
         func node(_ host: String, _ port: UInt16, xhttp: Bool) throws -> VPNNode {
             let transport = xhttp ? "?type=xhttp&path=%2Ftest&mode=packet-up" : ""
@@ -228,7 +260,7 @@ struct XrayBridgeTests {
         let configuration = TunnelConfiguration(settings: .init(mode: .full, defaultDirect: true),
                                                routes: [rule, primaryRule, fixedMain], server: .init(killSwitch: true),
                                                targets: [pinned.id: pinned, main.id: main])
-        let prepared = try PreparedTunnel(node: main, configuration: configuration, addresses: [])
+        let prepared = try PreparedTunnel(node: main, configuration: configuration, addresses: [], excluding: occupied)
         let payload = try #require(PropertyListSerialization.propertyList(from: prepared.payload, format: nil) as? Object)
         let rawRouter = try #require(payload["configuration"] as? Data)
         let rawRelay = try #require(payload["relayConfiguration"] as? Data)
@@ -262,9 +294,9 @@ struct XrayBridgeTests {
                 dns["servers"] = servers
                 object["dns"] = dns
             }
+            if diagnostics { object["log"] = ["level": "debug", "timestamp": true] }
             return try JSONSerialization.data(withJSONObject: object)
         }
-        let diagnostics = ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_DIAGNOSTICS"] != nil
         let relay = try run(core, ["run", "-c", "stdin"], localConfiguration(rawRelay), diagnostics: diagnostics)
         defer { if relay.isRunning { relay.terminate() }; relay.waitUntilExit() }
         let routerData = try localConfiguration(rawRouter)
@@ -278,7 +310,12 @@ struct XrayBridgeTests {
         defer { if primaryCore.isRunning { primaryCore.terminate() }; primaryCore.waitUntilExit() }
         var primaryXray = try primary.xray.map { try XrayProcess($0, helpers: helpers) }
         defer { primaryXray?.stop() }
-        try await waitUntil { primaryXray?.isReady == true && primary.proof.responds() }
+        try await waitUntil {
+            !primaryCore.isRunning || primaryXray?.isRunning == false ||
+                (primaryXray?.isReady == true && primary.proof.responds())
+        }
+        try #require(primaryCore.isRunning)
+        try #require(primaryXray?.isReady == true)
         let clientConfiguration = try #require(prepared.xray)
         let bridge = try XrayProcess(clientConfiguration, helpers: helpers)
         defer { bridge.stop() }
@@ -325,8 +362,9 @@ struct XrayBridgeTests {
             #expect(try await request(proxy: proxyPort, destination: 80, host: address,
                                       httpHost: "public-ech-cover.example") == "pinned gateway")
             for name in ["site.test", "public-ech-cover.example"] {
-                #expect(try await request(proxy: proxyPort, destination: 443, host: address,
-                                          https: (certificate, name)) == "pinned gateway")
+                let result = try await request(proxy: proxyPort, destination: 443, host: address,
+                                               https: (certificate, name))
+                #expect(result == "pinned gateway", "Cached \(type) address, TLS name \(name).")
             }
         }
         // A missing receiver must close the primary route even though the TUN
@@ -342,7 +380,12 @@ struct XrayBridgeTests {
         let replacement = try primary.replacing(node: pinned, addresses: [])
         primaryXray = try replacement.xray.map { try XrayProcess($0, helpers: helpers) }
         primaryCore = try run(core, ["run", "-c", "stdin"], localConfiguration(replacement.configuration), diagnostics: diagnostics)
-        try await waitUntil { primaryXray?.isReady != false && replacement.proof.responds() }
+        try await waitUntil {
+            !primaryCore.isRunning || primaryXray?.isRunning == false ||
+                (primaryXray?.isReady != false && replacement.proof.responds())
+        }
+        try #require(primaryCore.isRunning)
+        try #require(primaryXray?.isReady != false)
         #expect(try await request(proxy: proxyPort, destination: 80, host: "control.test") == "pinned gateway")
         #expect(try await request(proxy: proxyPort, destination: 80, host: "fixed.test") == "primary gateway")
         pinnedGateway.terminate()
@@ -352,11 +395,7 @@ struct XrayBridgeTests {
         #expect(try await request(proxy: proxyPort, destination: 80, host: "fixed.test") == "primary gateway")
         #expect(try await request(proxy: proxyPort, destination: directHTTP) == "direct")
         pinnedGateway = try gateway(port: pinnedPort, originPort: pinnedHTTP, xhttp: pinnedXHTTP)
-        let peer = try #require(NWEndpoint.Port(rawValue: pinnedPort))
-        try await waitUntil {
-            let (step, _) = await RouteProbe.connect(host: "127.0.0.1", address: "127.0.0.1", tls: false, port: peer)
-            return step.status == .ok
-        }
+        try await waitForGateway(pinnedGateway, port: pinnedPort)
         #expect(try await request(proxy: proxyPort, destination: 80, host: "site.test") == "pinned gateway")
     }
 
@@ -517,11 +556,15 @@ struct XrayBridgeTests {
         return listener
     }
 
-    @MainActor private func waitUntil(_ condition: () async -> Bool) async throws {
+    @MainActor private func waitUntil(sourceLocation: SourceLocation = #_sourceLocation,
+                                    _ condition: () async -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(12)
-        while !(await condition()), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(25)) }
-        let reached = await condition()
-        try #require(reached)
+        repeat {
+            if await condition() { return }
+            if ContinuousClock.now >= deadline { break }
+            try await Task.sleep(for: .milliseconds(25))
+        } while true
+        try #require(Bool(false), "Fixture readiness timed out.", sourceLocation: sourceLocation)
     }
 
     @MainActor private func request(proxy: UInt16, destination: UInt16, host: String = "127.0.0.1",

@@ -1,6 +1,6 @@
 import Foundation
 
-enum RoutingNetwork: String, Codable, CaseIterable {
+enum RoutingNetwork: String, Codable, CaseIterable, Sendable {
     case tcp, udp
 }
 

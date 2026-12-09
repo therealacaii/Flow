@@ -112,9 +112,18 @@ struct XrayBridge {
             throw invalid
         }
 
-        var stream: Object = ["network": "xhttp", "xhttpSettings": try xhttpSettings(transport),
+        let tls = out["tls"] as? Object
+        var http = try xhttpSettings(transport)
+        let usesHTTP1 = tls == nil || (tls?["reality"] == nil && (tls?["alpn"] as? [String]) == ["http/1.1"])
+        if usesHTTP1 && (http["mode"] as? String == "packet-up" || http["mode"] as? String == "auto") {
+            // Xray's HTTP/1.1 packet uploads pool raw sockets. A recycled socket can
+            // accept a write after its sing-box uplink has closed, losing the first
+            // POST of a new connection. Keep that pool local to each XHTTP session.
+            http["xmux"] = ["cMaxReuseTimes": 1]
+        }
+        var stream: Object = ["network": "xhttp", "xhttpSettings": http,
                               "sockopt": ["dialerProxy": uplinkTag], "security": "none"]
-        if let tls = out["tls"] as? Object {
+        if let tls {
             guard tls["insecure"] as? Bool != true else { throw VPNImportError.unsupportedXHTTP }
             let name = tls["server_name"] as? String ?? node.host
             let fingerprint = (tls["utls"] as? Object)?["fingerprint"] as? String

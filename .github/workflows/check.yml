@@ -1,0 +1,87 @@
+name: Flow checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check published user guide
+        run: |
+          test -f 'Docs/Руководство Flow.md' && test ! -L 'Docs/Руководство Flow.md'
+          cmp Sources/FlowMeter/ru.lproj/FlowHelp.md 'Docs/Руководство Flow.md'
+      - name: Determine release version
+        id: version
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if git rev-parse --verify --quiet "refs/tags/v$version" >/dev/null; then
+            if ! git diff --quiet "v$version" HEAD -- Sources Backend Packaging Scripts/build-app.sh Scripts/prepare-vpn-engine.sh Scripts/flow* Scripts/*.patch Scripts/*.c Scripts/*.h Package.swift Package.resolved; then
+              echo "Update the Flow version before publishing changed application code." >&2
+              exit 1
+            fi
+          fi
+          prior=$(git show "$BASE:Packaging/Info.plist" | plutil -extract CFBundleShortVersionString raw -)
+          if [[ "$prior" != "$version" ]]; then echo "version=$version" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: "1.26.10"
+          cache: false
+      - run: command -v uv || brew install uv
+      - run: Scripts/build-app.sh
+      - name: Swift tests with bundled VPN engines
+        run: |
+          helpers="$PWD/build/Flow.app/Contents/Helpers"
+          FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helpers" \
+          POTOK_TUNNEL_QA_CORE="$helpers/sing-box" POTOK_HAPP_SYNTHETIC_CORE="$helpers/sing-box" swift test --no-parallel
+      - run: build/Flow.app/Contents/Resources/Backend/runtime/bin/python3 -B -m unittest discover -s Backend
+
+      - name: Package the tested application
+        if: github.event_name == 'push' && steps.version.outputs.version != ''
+        run: Scripts/package-release.sh build/Flow.app build/distribution
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'push' && steps.version.outputs.version != ''
+        with:
+          name: flow-dmg
+          path: build/distribution/Flow-*.dmg
+          if-no-files-found: error
+  release:
+    needs: macos
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.macos.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: flow-dmg
+          path: dist
+      - name: Publish tested DMG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.macos.outputs.version }}
+        run: |
+          set -eu
+          tag="v$VERSION"
+          file="dist/Flow-$VERSION.dmg"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
+            if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == false ]]; then exit 0; fi
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Flow $VERSION" --generate-notes --notes "Раздельное туннелирование на Mac: направляйте через VPN отдельное приложение, сайт или сайт в выбранном браузере. Остальной трафик может идти напрямую. Для Apple Silicon, macOS 26+. Сборка подписана локально (ad hoc), без нотариализации Apple."
+          fi
+          gh release upload "$tag" "$file" --clobber
+          gh release edit "$tag" --draft=false

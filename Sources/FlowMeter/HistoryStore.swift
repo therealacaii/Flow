@@ -26,6 +26,8 @@ struct HistoryAmount: Sendable {
     var received: Int64 = 0
     var sent: Int64 = 0
 
+    var isEmpty: Bool { received == 0 && sent == 0 }
+
     mutating func add(_ amount: Self) {
         received += min(Int64.max - received, amount.received)
         sent += min(Int64.max - sent, amount.sent)
@@ -223,30 +225,24 @@ final class HistoryStore {
     }
 
     func write(_ frames: [HistoryFrame], now: Date) throws {
+        let detailLimit = Self.detailCutoff(at: now, extraRetention: Self.detailRetentionGrace)
+        let archiveLimit = Int64(now.addingTimeInterval(-Self.archiveAge).timeIntervalSince1970) / 60 * 60
         try executeSQL("BEGIN IMMEDIATE")
         do {
             for frame in frames {
-                guard frame.untimedApplicationSample || !frame.measuresApplications ||
-                      (frame.seconds.isFinite && frame.seconds > 0) else { continue }
-                let t = Int64(floor(frame.date.timeIntervalSince1970))
-                let suffix = frame.untimedApplicationSample ? "_untimed" : ""
-                var appTotal = HistoryAmount()
-                for (owner, amount) in frame.values {
-                    let id = try ownerID(owner)
-                    for (table, time) in [("detail", t), ("archive", t / 60 * 60)] {
-                        try run("""
-                            INSERT INTO \(table)\(suffix)(t,owner,rx,tx) VALUES(?,?,?,?)
-                            ON CONFLICT(t,owner) DO UPDATE SET rx=rx+excluded.rx,tx=tx+excluded.tx
-                            """, [.integer(time), .integer(id), .integer(amount.received), .integer(amount.sent)])
-                    }
-                    if !owner.isAdapter { appTotal.add(amount) }
-                }
-                guard frame.measuresApplications, !frame.untimedApplicationSample else { continue }
-                for (table, time) in [("detail_clock", t), ("archive_clock", t / 60 * 60)] {
-                    try run("""
-                        INSERT INTO \(table)(t,covered,rx,tx) VALUES(?,?,?,?)
-                        ON CONFLICT(t) DO UPDATE SET covered=covered+excluded.covered,rx=rx+excluded.rx,tx=tx+excluded.tx
-                        """, [.integer(time), .real(frame.seconds), .integer(appTotal.received), .integer(appTotal.sent)])
+                let timed = frame.seconds.isFinite && frame.seconds > 0 && !frame.untimedApplicationSample
+                guard timed || frame.untimedApplicationSample || !frame.measuresApplications else { continue }
+                let end = frame.date.timeIntervalSince1970
+                if timed {
+                    // The sample's timestamp closes the interval. Use its exact
+                    // boundary so adjacent samples share slots without overlap.
+                    let start = end - frame.seconds
+                    try writeInterval(frame, start: start, end: end, table: "detail", step: 1, cutoff: detailLimit)
+                    try writeInterval(frame, start: start, end: end, table: "archive", step: 60, cutoff: archiveLimit)
+                } else {
+                    let t = Int64(floor(end))
+                    try writeSlot(frame, table: "detail", time: t, seconds: frame.seconds, values: frame.values)
+                    try writeSlot(frame, table: "archive", time: t / 60 * 60, seconds: frame.seconds, values: frame.values)
                 }
             }
             try prune(now: now)
@@ -257,6 +253,55 @@ final class HistoryStore {
             lastPrune = .distantPast
             throw error
         }
+    }
+
+    private func writeInterval(_ frame: HistoryFrame, start: Double, end: Double, table: String,
+                               step: Int64, cutoff: Int64) throws {
+        let width = Double(step)
+        let first = Int64(floor(max(start, Double(cutoff)) / width)) * step
+        let last = Int64(ceil(end / width)) * step
+        guard first < last else { return }
+        if last - first == step && start >= Double(first) {
+            try writeSlot(frame, table: table, time: first, seconds: frame.seconds, values: frame.values)
+            return
+        }
+        let owners = frame.values.filter { !$0.value.isEmpty }
+        let duration = frame.seconds
+        func cumulative(_ total: Int64, at time: Double) -> Int64 {
+            if time <= start { return 0 }
+            if time >= end { return total }
+            let estimate = (Double(total) * ((time - start) / duration)).rounded()
+            return estimate >= Double(total) ? total : Int64(estimate)
+        }
+        for time in stride(from: first, to: last, by: Int(step)) {
+            let lower = Double(time), upper = lower + width
+            let covered = min(end, upper) - max(start, lower)
+            guard covered > 0 else { continue }
+            let values = owners.mapValues { amount in
+                HistoryAmount(received: cumulative(amount.received, at: upper) - cumulative(amount.received, at: lower),
+                              sent: cumulative(amount.sent, at: upper) - cumulative(amount.sent, at: lower))
+            }.filter { !$0.value.isEmpty }
+            try writeSlot(frame, table: table, time: time, seconds: covered, values: values)
+        }
+    }
+
+    private func writeSlot(_ frame: HistoryFrame, table: String, time: Int64, seconds: Double,
+                           values: [HistoryOwner: HistoryAmount]) throws {
+        let suffix = frame.untimedApplicationSample ? "_untimed" : ""
+        var appTotal = HistoryAmount()
+        for (owner, amount) in values {
+            let id = try ownerID(owner)
+            try run("""
+                INSERT INTO \(table)\(suffix)(t,owner,rx,tx) VALUES(?,?,?,?)
+                ON CONFLICT(t,owner) DO UPDATE SET rx=rx+excluded.rx,tx=tx+excluded.tx
+                """, [.integer(time), .integer(id), .integer(amount.received), .integer(amount.sent)])
+            if !owner.isAdapter { appTotal.add(amount) }
+        }
+        guard frame.measuresApplications, !frame.untimedApplicationSample else { return }
+        try run("""
+            INSERT INTO \(table)_clock(t,covered,rx,tx) VALUES(?,?,?,?)
+            ON CONFLICT(t) DO UPDATE SET covered=covered+excluded.covered,rx=rx+excluded.rx,tx=tx+excluded.tx
+            """, [.integer(time), .real(seconds), .integer(appTotal.received), .integer(appTotal.sent)])
     }
 
     func report(_ requested: DateInterval, now: Date, appID: String? = nil) throws -> HistoryReport {

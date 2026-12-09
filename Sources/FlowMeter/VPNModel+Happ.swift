@@ -29,7 +29,9 @@ extension VPNModel {
                     problem = tr("Подключение Happ недоступно. ") + reason
                     return
                 }
-                guard stillRequested(), replaceHappPort(node, with: relay) else { return }
+                guard stillRequested(), await replaceHappPort(node, with: relay),
+                      !Task.isCancelled, selectedProfileID == profileID, selectedNode == relay,
+                      port == requestedPort, routes == requestedRoutes else { return }
             }
             guard relay.port != requestedPort else {
                 problem = tr("Выберите для Flow локальный порт, отличный от порта Happ.")

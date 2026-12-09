@@ -88,6 +88,8 @@ final class VPNModel: ObservableObject {
     @Published private(set) var pending: VPNPreview?
     @Published private(set) var busy = false
     @Published private(set) var loaded = false
+    @Published private(set) var loadingVault = false
+    @Published private(set) var savingVault = false
     @Published private(set) var readOnlyProfileNames: [String]?
     @Published private(set) var activeNode: VPNNode?
     @Published private(set) var testing = false
@@ -180,15 +182,21 @@ final class VPNModel: ObservableObject {
     var port: Int { config.port }
     var routes: [VPNRouteRule] { config.routes }
 
-    private var statusRequest: (port: UInt16, at: ContinuousClock.Instant, task: Task<[String: VPNObservedGroupStatus], Never>)?
+    private var statusRequest: (endpoint: VPNObservationEndpoint, at: ContinuousClock.Instant,
+                                task: Task<[String: VPNObservedGroupStatus], Never>)?
 
     func currentGroupStatus(_ id: String) async -> VPNObservedGroupStatus? {
-        guard let endpoint = observationEndpoint else { statusRequest = nil; return nil }
-        if statusRequest?.port != endpoint.port || statusRequest.map({ $0.at.duration(to: .now) >= .seconds(3) }) != false {
-            statusRequest = (endpoint.port, .now, Task { (try? await endpoint.groups()) ?? [:] })
+        guard let endpoint = observationEndpoint else {
+            statusRequest?.task.cancel()
+            statusRequest = nil
+            return nil
+        }
+        if statusRequest?.endpoint != endpoint || statusRequest.map({ $0.at.duration(to: .now) >= .seconds(3) }) != false {
+            statusRequest?.task.cancel()
+            statusRequest = (endpoint, .now, Task { (try? await endpoint.groups()) ?? [:] })
         }
         let status = await statusRequest?.task.value
-        guard observationEndpoint?.port == endpoint.port else { return nil }
+        guard observationEndpoint == endpoint else { return nil }
         return status?[VPNRuleDestinations.tag(id)]
     }
 
@@ -384,36 +392,40 @@ final class VPNModel: ObservableObject {
         }
     }
 
-    func saveGroup(_ group: VPNServerGroup) -> Bool {
+    func saveGroup(_ group: VPNServerGroup) async -> Bool {
         do {
             let checked = try group.validated()
+            let available = Set(profiles.flatMap(\.nodes).filter { !$0.usesHapp }.map(\.id))
+            guard checked.members.allSatisfy(available.contains) else {
+                throw VPNIssue("Некоторые серверы группы больше недоступны. Выберите серверы заново.")
+            }
             var groups = serverGroups
             if let index = groups.firstIndex(where: { $0.id == group.id }) { groups[index] = checked }
             else {
                 guard groups.count < 64 else { throw VPNIssue("Можно создать до 64 групп.") }
                 groups.append(checked)
             }
-            return save(policy: .applyRouting) { $0.serverGroups = groups }
+            return await save(policy: .applyRouting) { $0.serverGroups = groups }
         } catch { report(error); return false }
     }
 
-    func removeGroup(_ group: VPNServerGroup) -> Bool {
-        save(policy: .applyRouting) { $0.serverGroups?.removeAll { $0.id == group.id } }
+    func removeGroup(_ group: VPNServerGroup) async -> Bool {
+        await save(policy: .applyRouting) { $0.serverGroups?.removeAll { $0.id == group.id } }
     }
 
     @discardableResult
-    func undoLastRoutingChange() -> Bool {
+    func undoLastRoutingChange() async -> Bool {
         guard let before = previousRoutingRules else { return false }
-        return restoreRoutingRules(before, replacing: routes)
+        return await restoreRoutingRules(before, replacing: routes)
     }
 
     @discardableResult
-    func restoreRoutingRules(_ before: [VPNRouteRule], replacing after: [VPNRouteRule]) -> Bool {
+    func restoreRoutingRules(_ before: [VPNRouteRule], replacing after: [VPNRouteRule]) async -> Bool {
         guard routes == after else {
             problem = tr("Правила изменились. Проверьте текущий список перед отменой.")
             return false
         }
-        guard updateSettings(port: port, routes: before) else { return false }
+        guard await updateSettings(port: port, routes: before) else { return false }
         previousRoutingRules = nil
         return true
     }
@@ -433,26 +445,26 @@ final class VPNModel: ObservableObject {
     }
 
     func applyObservedRoutingEdit(_ edit: ServiceCheckEdit, at endpoint: VPNObservationEndpoint,
-                                  in session: ObservedRoutingSession) -> Bool {
+                                  in session: ObservedRoutingSession) async -> Bool {
         guard routes == edit.before, VPNRouteRule.sameRouting(observedRoutingRules, edit.before),
               observationEndpoint == endpoint, observedRoutingSession == session else {
             problem = tr("Правила или подключение изменились. Проверьте сервис ещё раз.")
             return false
         }
-        return updateSettings(port: port, routes: edit.after, tunnelSettings: nil, observation: session)
+        return await updateSettings(port: port, routes: edit.after, tunnelSettings: nil, observation: session)
     }
 
-    func undoObservedRoutingEdit(_ edit: ServiceCheckEdit, in session: ObservedRoutingSession) -> Bool {
+    func undoObservedRoutingEdit(_ edit: ServiceCheckEdit, in session: ObservedRoutingSession) async -> Bool {
         guard observedSessionStillOwnsRouting(session), routes == edit.after else {
             problem = tr("Правила или подключение изменились. Проверьте сервис ещё раз.")
             return false
         }
-        guard updateSettings(port: port, routes: edit.before, tunnelSettings: nil, observation: session) else { return false }
+        guard await updateSettings(port: port, routes: edit.before, tunnelSettings: nil, observation: session) else { return false }
         previousRoutingRules = nil
         return true
     }
 
-    private func observedSessionStillOwnsRouting(_ session: ObservedRoutingSession) -> Bool {
+    func observedSessionStillOwnsRouting(_ session: ObservedRoutingSession) -> Bool {
         switch session {
         case .proxy(let id):
             // A rule-driven restart preserves this identity. A fresh proxy start,
@@ -478,10 +490,10 @@ final class VPNModel: ObservableObject {
     var tunnelSettings: VPNTunnelSettings { config.tunnelSettings ?? VPNTunnelSettings(mode: .full) }
 
     @discardableResult
-    func updateTunnelSettings(_ settings: VPNTunnelSettings) -> Bool {
+    func updateTunnelSettings(_ settings: VPNTunnelSettings) async -> Bool {
         do {
             let checked = try settings.normalized()
-            return save(policy: .applyRouting) { $0.tunnelSettings = checked }
+            return await save(policy: .applyRouting) { $0.tunnelSettings = checked }
         } catch { report(error); return false }
     }
     var selectedProfile: VPNProfile? { profiles.first { $0.id == selectedProfileID } }
@@ -497,7 +509,7 @@ final class VPNModel: ObservableObject {
     }
 
     var canChooseServer: Bool {
-        !busy && !testing && pending == nil && tunnelAction == nil && engine.state != .starting &&
+        !busy && !savingVault && !testing && pending == nil && tunnelAction == nil && engine.state != .starting &&
             tunnel.state != .preparing && tunnel.state != .authorizing && tunnel.state != .stopping
     }
 
@@ -559,7 +571,7 @@ final class VPNModel: ObservableObject {
     }
 
     var canStartTunnel: Bool {
-        loaded && !busy && !testing && pending == nil && selectedNode != nil
+        loaded && !busy && !savingVault && !testing && pending == nil && selectedNode != nil
             && !selectedUsesLocalProxy && savedTunnelSettingsAreValid
     }
 
@@ -579,7 +591,7 @@ final class VPNModel: ObservableObject {
         serverSettings(for: node.id, in: profileID).name ?? node.name
     }
 
-    func updateProfile(name: String, connectionSettings: VPNServerSettings?, profileID: String) -> Bool {
+    func updateProfile(name: String, connectionSettings: VPNServerSettings?, profileID: String) async -> Bool {
         guard !busy, pending == nil, let index = profiles.firstIndex(where: { $0.id == profileID }) else {
             problem = tr("Список серверов сейчас недоступен.")
             return false
@@ -594,7 +606,7 @@ final class VPNModel: ObservableObject {
             var connectionSettings = connectionSettings
             connectionSettings?.name = nil
             let checked = try connectionSettings?.normalized()
-            return save { next in
+            return await save { next in
                 next.profiles[index].name = name.isEmpty ? next.profiles[index].defaultName : name
                 next.profiles[index].hasCustomName = !name.isEmpty
                 if let checked { next.profiles[index].connectionSettings = checked }
@@ -784,23 +796,45 @@ final class VPNModel: ObservableObject {
     var profileVaultFile: URL { store.file }
 
     func load() {
-        guard !loaded else { return }
+        guard !loaded, !loadingVault else { return }
         readOnlyProfileNames = nil
         do {
-            switch try store.readSnapshot() {
-            case .readOnly(let names):
-                readOnlyProfileNames = names
-                problem = tr("Часть данных VPN не прочитана. Flow сохранил оригинал и открыл доступные названия только для чтения.")
-                return
-            case .editable(let configuration):
-                config = configuration
-            }
+            installVaultSnapshot(try store.readSnapshot(), probeResults: store.readProbeCache())
+        } catch { report(error) }
+    }
+
+    func loadInBackground() {
+        guard !loaded, !loadingVault else { return }
+        loadingVault = true
+        readOnlyProfileNames = nil
+        let reader = Task.detached(priority: .userInitiated) { [store] in
+            let snapshot = try store.readSnapshot()
+            let probes: [String: VPNTestResult] = if case .editable = snapshot { store.readProbeCache() } else { [:] }
+            return (snapshot, probes)
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            defer { loadingVault = false }
+            do {
+                let (snapshot, probes) = try await reader.value
+                installVaultSnapshot(snapshot, probeResults: probes)
+            } catch { report(error) }
+        }
+    }
+
+    private func installVaultSnapshot(_ snapshot: VPNVaultSnapshot, probeResults: [String: VPNTestResult]) {
+        switch snapshot {
+        case .readOnly(let names):
+            readOnlyProfileNames = names
+            problem = tr("Часть данных VPN не прочитана. Flow сохранил оригинал и открыл доступные названия только для чтения.")
+        case .editable(let configuration):
+            config = configuration
             savedTunnelSettingsAreValid = (try? tunnelSettings.normalized()) != nil
-            latestProbeResults = store.readProbeCache()
+            latestProbeResults = probeResults
             rebuildNodeNames()
             loaded = true
             problem = nil
-        } catch { report(error) }
+        }
     }
 
     private enum SavePolicy {
@@ -840,73 +874,96 @@ final class VPNModel: ObservableObject {
     }
 
     private func save(policy: SavePolicy = .applySettings, observation: ObservedRoutingSession? = nil,
-                      _ change: (inout VPNConfiguration) -> Void) -> Bool {
-        guard loaded else { return false }
-        if let observation, !observedSessionStillOwnsRouting(observation) {
-            problem = tr("Правила или подключение изменились. Проверьте сервис ещё раз.")
-            return false
-        }
-        let proxyOnlyObservation: Bool
-        if case .proxy? = observation { proxyOnlyObservation = true }
-        else { proxyOnlyObservation = false }
-        var next = config
-        change(&next)
+                      _ change: (inout VPNConfiguration) -> Void) async -> Bool {
+        guard loaded, !savingVault, !preparingToQuit, !Task.isCancelled else { return false }
+        savingVault = true
+        defer { savingVault = false }
         do {
-            if next != config {
-                let scopeChanged = next.tunnelSettings != config.tunnelSettings
-                let nextSettings = next.tunnelSettings ?? .init(mode: .full)
-                if !proxyOnlyObservation {
-                    if scopeChanged || !VPNRouteRule.sameRouting(next.routes, config.routes) {
-                        try VPNTunnelConfig.validateScopedDNS(settings: nextSettings, routes: next.routes)
-                    }
-                    try validateTunnelRuleDestinations(in: next)
+            var durable = true
+            if let next = try configurationToSave(observation: observation, change) {
+                // A committed write must be installed even if the submitting view closes.
+                durable = try await Task.detached(priority: .userInitiated) { [store] in try store.write(next) }.value
+                if let observation, !observedSessionStillOwnsRouting(observation) {
+                    defersTunnelProfileChanges = true
+                    defersProxyProfileChanges = true
+                    installSavedConfiguration(next, policy: .deferProfileChanges)
+                    problem = tr("Правила сохранены. Подключение изменилось во время записи. Проверьте текущий маршрут.")
+                    if !durable { reportVaultDurability() }
+                    return true
                 }
-                let previousTargets = ruleTargets
-                let previousGroups = activeGroups
-                let oldRules = routes
-                try store.write(next)
-                let profilesChanged = next.profiles != profiles
-                if scopeChanged { savedTunnelSettingsAreValid = (try? nextSettings.normalized()) != nil }
-                config = next
-                if profilesChanged { rebuildNodeNames() }
-                if let rejection = routingRejection, !matchesSavedRulePolicy(rejection.configuration) { routingRejection = nil }
-                if oldRules != routes { previousRoutingRules = oldRules }
-                let targets = ruleTargets
-                let groups = activeGroups
-                let destinationsChanged = !previousTargets.hasSameRouteTargets(as: targets) ||
-                    !previousGroups.elementsEqual(groups, by: { $0.routesLike($1) })
-                if policy == .applyRouting {
-                    defersTunnelProfileChanges = false
-                    defersProxyProfileChanges = false
-                }
-                if policy == .explicitServerChoice && !VPNRouteRule.sameRouting(oldRules, routes) {
-                    // applyServerChoice starts the chosen transport with both changes.
-                    // A concurrently active transport still needs its new rules.
-                    defersTunnelProfileChanges = !selectedUsesLocalProxy
-                    defersProxyProfileChanges = selectedUsesLocalProxy
-                }
-                if policy == .deferProfileChanges {
-                    if tunnel.state == .connected && (destinationsChanged || activeTunnelServerRemoved) {
-                        defersTunnelProfileChanges = true
-                    }
-                    if engine.state == .connected && (destinationsChanged || activeProxyServerRemoved) {
-                        defersProxyProfileChanges = true
-                    }
-                }
-                if !defersProxyProfileChanges, let node = activeNode, runningPort != nil,
-                   engine.state == .connected || engine.state == .starting,
-                   activeSettingsChanged {
-                    runningPort = port
-                    runningRules = routes
-                    runningTargets = targets
-                    runningGroups = groups
-                    engine.start(node: node, port: port, routes: routes, targets: targets, groups: groups, observe: true)
-                }
+                installSavedConfiguration(next, policy: policy)
             }
             problem = nil
+            if !durable { reportVaultDurability() }
             scheduleTunnelConfigurationUpdate()
             return true
         } catch { report(error); return false }
+    }
+
+    private func reportVaultDurability() {
+        let warning = tr("Профили сохранены. macOS не подтвердила запись на диск.")
+        problem = problem.map { $0 + "\n" + warning } ?? warning
+    }
+
+    private func configurationToSave(observation: ObservedRoutingSession?,
+                                     _ change: (inout VPNConfiguration) -> Void) throws -> VPNConfiguration? {
+        if let observation, !observedSessionStillOwnsRouting(observation) {
+            throw VPNIssue("Правила или подключение изменились. Проверьте сервис ещё раз.")
+        }
+        var next = config
+        change(&next)
+        guard next != config else { return nil }
+        if case .proxy? = observation { return next }
+        if next.tunnelSettings != config.tunnelSettings || !VPNRouteRule.sameRouting(next.routes, config.routes) {
+            try VPNTunnelConfig.validateScopedDNS(settings: next.tunnelSettings ?? .init(mode: .full), routes: next.routes)
+        }
+        try validateTunnelRuleDestinations(in: next)
+        return next
+    }
+
+    private func installSavedConfiguration(_ next: VPNConfiguration, policy: SavePolicy) {
+        let scopeChanged = next.tunnelSettings != config.tunnelSettings
+        let nextSettings = next.tunnelSettings ?? .init(mode: .full)
+        let previousTargets = ruleTargets
+        let previousGroups = activeGroups
+        let oldRules = routes
+        let profilesChanged = next.profiles != profiles
+        if scopeChanged { savedTunnelSettingsAreValid = (try? nextSettings.normalized()) != nil }
+        config = next
+        if profilesChanged { rebuildNodeNames() }
+        if let rejection = routingRejection, !matchesSavedRulePolicy(rejection.configuration) { routingRejection = nil }
+        if oldRules != routes { previousRoutingRules = oldRules }
+        let targets = ruleTargets
+        let groups = activeGroups
+        let destinationsChanged = !previousTargets.hasSameRouteTargets(as: targets) ||
+            !previousGroups.elementsEqual(groups, by: { $0.routesLike($1) })
+        if policy == .applyRouting {
+            defersTunnelProfileChanges = false
+            defersProxyProfileChanges = false
+        }
+        if policy == .explicitServerChoice && !VPNRouteRule.sameRouting(oldRules, routes) {
+            // applyServerChoice starts the chosen transport with both changes.
+            // A concurrently active transport still needs its new rules.
+            defersTunnelProfileChanges = !selectedUsesLocalProxy
+            defersProxyProfileChanges = selectedUsesLocalProxy
+        }
+        if policy == .deferProfileChanges {
+            if tunnel.state == .connected && (destinationsChanged || activeTunnelServerRemoved) {
+                defersTunnelProfileChanges = true
+            }
+            if engine.state == .connected && (destinationsChanged || activeProxyServerRemoved) {
+                defersProxyProfileChanges = true
+            }
+        }
+        if !preparingToQuit, !defersProxyProfileChanges, let node = activeNode, runningPort != nil,
+           engine.state == .connected || engine.state == .starting,
+           activeSettingsChanged {
+            runningPort = port
+            runningRules = routes
+            runningTargets = targets
+            runningGroups = groups
+            engine.start(node: node, port: port, routes: routes, targets: targets, groups: groups, observe: true)
+        }
     }
 
     func preview(_ input: String, name: String, subscription: Bool) async {
@@ -950,7 +1007,7 @@ final class VPNModel: ObservableObject {
         if vpnUnverifiedCertificateCount(unseen) > 0 { return }
         let count = preview.result.nodes.count
         let received = preview.result.summary?.received
-        if commitPreview() {
+        if await commitPreview() {
             subscriptionMessage = received.map { "Подписка обновлена · серверов: \(count) из \($0)" }
                 ?? "Подписка обновлена · серверов: \(count)"
         }
@@ -964,14 +1021,18 @@ final class VPNModel: ObservableObject {
             id = existing
         } else {
             let generated = UUID()
+            let preparationID = UUID()
+            importID = preparationID
+            defer { if importID == preparationID { importID = nil } }
             // Commit before sending: the provider may register even a request that later fails.
-            guard save({ settings in
+            guard await save({ settings in
                 var ids = settings.clientIDsByOrigin ?? [:]
                 ids[origin] = generated
                 settings.clientIDsByOrigin = ids
-            }) else { return }
+            }), importID == preparationID else { return }
             id = generated
         }
+        guard !Task.isCancelled, !preparingToQuit else { return }
         await prepare(source: source, name: name, replacingID: replacingID, hasCustomName: hasCustomName) { [download] in
             try await download(source, id)
         }
@@ -1014,8 +1075,15 @@ final class VPNModel: ObservableObject {
     }
 
     @discardableResult
-    func commitPreview() -> Bool {
-        guard let preview = pending, !preview.result.nodes.isEmpty else { return false }
+    func commitPreview() async -> Bool {
+        guard !savingVault, let (profile, policy) = importedProfile() else { return false }
+        guard await save(policy: policy, { Self.replaceImportedProfile(profile, in: &$0) }) else { return false }
+        finishImport()
+        return true
+    }
+
+    private func importedProfile() -> (VPNProfile, SavePolicy)? {
+        guard let preview = pending, !preview.result.nodes.isEmpty else { return nil }
         var profile = VPNProfile(id: preview.replacingID ?? UUID().uuidString, name: preview.name,
                                  hasCustomName: preview.hasCustomName, nodes: preview.result.nodes, sourceURL: preview.source)
         let existing = profiles.first { $0.id == profile.id }
@@ -1028,22 +1096,26 @@ final class VPNModel: ObservableObject {
             } catch {
                 discardPreview()
                 report(error)
-                return false
+                return nil
             }
         }
         profile.importSummary = preview.result.summary
         profile.lastNodeID = profile.nodes.first { $0.id == previous }?.id ?? profile.nodes.first?.id
-        if let replace = preview.replacingID, !profiles.contains(where: { $0.id == replace }) { return false }
-        guard save(policy: existing != nil ? .deferProfileChanges : .applySettings, { next in
-            if let index = next.profiles.firstIndex(where: { $0.id == profile.id }) { next.profiles[index] = profile }
-            else { next.profiles.append(profile) }
-            next.selectedProfileID = profile.id
-            next.selectedNodeID = profile.lastNodeID
-        }) else { return false }
+        if let replace = preview.replacingID, !profiles.contains(where: { $0.id == replace }) { return nil }
+        return (profile, existing != nil ? .deferProfileChanges : .applySettings)
+    }
+
+    private static func replaceImportedProfile(_ profile: VPNProfile, in next: inout VPNConfiguration) {
+        if let index = next.profiles.firstIndex(where: { $0.id == profile.id }) { next.profiles[index] = profile }
+        else { next.profiles.append(profile) }
+        next.selectedProfileID = profile.id
+        next.selectedNodeID = profile.lastNodeID
+    }
+
+    private func finishImport() {
         clearTests()
         subscriptionMessage = nil
         discardPreview()
-        return true
     }
 
     private func refreshedConnectionSettings(from profile: VPNProfile, nodes: [VPNNode]) throws -> VPNServerSettings? {
@@ -1064,29 +1136,29 @@ final class VPNModel: ObservableObject {
         return first == .init() ? nil : first
     }
 
-    func selectProfile(_ id: String) {
+    func selectProfile(_ id: String) async {
         guard canChooseServer, selectedProfileID != id,
               let profile = profiles.first(where: { $0.id == id }) else { return }
         clearTests()
         subscriptionMessage = nil
-        _ = save { $0.selectedProfileID = id; $0.selectedNodeID = profile.lastNodeID ?? profile.nodes.first?.id }
+        _ = await save { $0.selectedProfileID = id; $0.selectedNodeID = profile.lastNodeID ?? profile.nodes.first?.id }
     }
 
-    func selectNode(_ id: String) {
-        _ = saveServerChoice(.node(id))
+    func selectNode(_ id: String) async {
+        _ = await saveServerChoice(.node(id))
     }
 
-    func selectAutomaticServer() {
-        _ = saveServerChoice(.automatic)
+    func selectAutomaticServer() async {
+        _ = await saveServerChoice(.automatic)
     }
 
     /// A click applies the choice to the running transport, including a retry of a previously saved choice.
     @discardableResult
-    func chooseServer(_ choice: VPNServerChoice) -> Bool {
+    func chooseServer(_ choice: VPNServerChoice) async -> Bool {
         guard loaded, canChooseServer, let profile = selectedProfile, let saved = savedServerChoice,
               choice.candidate(in: profile, preferredID: selectedNodeID) != nil else { return false }
         let draft = VPNServerChoiceDraft(profileID: profile.id, original: saved, choice: choice)
-        if choice != saved { return applyServerChoice(draft) }
+        if choice != saved { return await applyServerChoice(draft) }
         switch serverChoiceEffect(draft) {
         case .switchProtectedPrimary:
             if canApplySavedProtectedServer { beginProtectedServerSwitch() }
@@ -1145,32 +1217,36 @@ final class VPNModel: ObservableObject {
     }
 
     @discardableResult
-    func applyServerChoice(_ draft: VPNServerChoiceDraft, ruleChanges: VPNRuleDraft? = nil) -> Bool {
+    func applyServerChoice(_ draft: VPNServerChoiceDraft, ruleChanges: VPNRuleDraft? = nil) async -> Bool {
         guard canSaveServerChoice(draft) else { return false }
         if let ruleChanges, ruleChanges.original != routes {
             problem = tr("Сохранённые правила изменились. Отмените черновик и внесите правки заново.")
             return false
         }
         let effect = serverChoiceEffect(draft)
-        guard saveServerChoice(draft.choice, rules: ruleChanges?.rules, policy: .explicitServerChoice) else {
+        let currentTunnel = tunnelLaunchID
+        let currentProxy = proxyRoutingSessionID
+        guard await saveServerChoice(draft.choice, rules: ruleChanges?.rules, policy: .explicitServerChoice) else {
             return false
         }
+        guard !preparingToQuit, !Task.isCancelled else { return true }
         switch effect {
         case .switchProtectedPrimary:
-            beginProtectedServerSwitch()
+            if tunnelLaunchID == currentTunnel { beginProtectedServerSwitch() }
         case .reconnectTunnel:
-            if canStartTunnel && (tunnelHasPendingConfiguration || draft.choice == .automatic) {
+            if tunnelLaunchID == currentTunnel, tunnel.state == .connected,
+               canStartTunnel && (tunnelHasPendingConfiguration || draft.choice == .automatic) {
                 beginSelectedTunnelReconnect()
             }
         case .reconnectProxy:
-            connect()
+            if proxyRoutingSessionID == currentProxy, engine.state == .connected { connect() }
         case .nextConnection:
             break
         }
         return true
     }
 
-    private func saveServerChoice(_ choice: VPNServerChoice, rules: [VPNRouteRule]? = nil, policy: SavePolicy = .applySettings) -> Bool {
+    private func saveServerChoice(_ choice: VPNServerChoice, rules: [VPNRouteRule]? = nil, policy: SavePolicy = .applySettings) async -> Bool {
         guard canChooseServer, let index = profiles.firstIndex(where: { $0.id == selectedProfileID }),
               let candidate = choice.candidate(in: profiles[index], preferredID: selectedNodeID) else { return false }
         if policy == .explicitServerChoice && candidate.usesHapp && candidate.port == port {
@@ -1179,7 +1255,7 @@ final class VPNModel: ObservableObject {
         }
         do {
             let clean = try rules.map(normalizedRules)
-            return save(policy: policy) {
+            return await save(policy: policy) {
                 $0.profiles[index].autoSelect = choice == .automatic ? true : nil
                 $0.selectedNodeID = candidate.id
                 $0.profiles[index].lastNodeID = candidate.id
@@ -1189,13 +1265,13 @@ final class VPNModel: ObservableObject {
     }
 
     @discardableResult
-    func removeSelectedProfile() -> Bool {
+    func removeSelectedProfile() async -> Bool {
         guard canChooseServer, let id = selectedProfileID else { return false }
         guard !selectedProfileInUse else {
             problem = tr("Список используется. Сначала отключите его в Flow.")
             return false
         }
-        guard save(policy: .deferProfileChanges, { next in
+        guard await save(policy: .deferProfileChanges, { next in
             next.profiles.removeAll { $0.id == id }
             next.selectedProfileID = next.profiles.first?.id
             next.selectedNodeID = next.profiles.first?.lastNodeID ?? next.profiles.first?.nodes.first?.id
@@ -1206,12 +1282,12 @@ final class VPNModel: ObservableObject {
     }
 
     @discardableResult
-    func updateSettings(port: Int, routes: [VPNRouteRule], tunnelSettings: VPNTunnelSettings? = nil) -> Bool {
-        updateSettings(port: port, routes: routes, tunnelSettings: tunnelSettings, observation: nil)
+    func updateSettings(port: Int, routes: [VPNRouteRule], tunnelSettings: VPNTunnelSettings? = nil) async -> Bool {
+        await updateSettings(port: port, routes: routes, tunnelSettings: tunnelSettings, observation: nil)
     }
 
     private func updateSettings(port: Int, routes: [VPNRouteRule], tunnelSettings: VPNTunnelSettings?,
-                                observation: ObservedRoutingSession?) -> Bool {
+                                observation: ObservedRoutingSession?) async -> Bool {
         guard (1024...65535).contains(port) else { problem = tr("Выберите локальный порт от 1024 до 65535."); return false }
         if let node = selectedNode, node.usesHapp && node.port == port {
             problem = tr("Выберите для Flow локальный порт, отличный от порта Happ.")
@@ -1220,7 +1296,7 @@ final class VPNModel: ObservableObject {
         do {
             let clean = try normalizedRules(routes)
             let tunnelSettings = try tunnelSettings?.normalized()
-            return save(policy: .applyRouting, observation: observation) {
+            return await save(policy: .applyRouting, observation: observation) {
                 $0.port = port
                 $0.routes = clean
                 if let tunnelSettings { $0.tunnelSettings = tunnelSettings }
@@ -1236,21 +1312,23 @@ final class VPNModel: ObservableObject {
         guard incomingIDs.count == clean.count else { throw VPNIssue("Список содержит повторяющийся идентификатор правила.") }
         // Rebuilding an unchanged row in a form must preserve the identity
         // reported by the running core without forcing a tunnel reconnect.
-        for index in 0..<min(config.routes.count, clean.count) {
-            let saved = config.routes[index]
-            if !incomingIDs.contains(saved.id), !savedIDs.contains(clean[index].id),
-               saved.hasSameRouting(as: clean[index]) {
-                clean[index].id = saved.id
-                clean[index].createdAt = saved.createdAt
-                clean[index].serviceDomain = saved.serviceDomain
-                clean[index].serviceRuleID = saved.serviceRuleID
-            }
+        let unmatchedSaved = config.routes.filter { !incomingIDs.contains($0.id) }
+        let unmatchedIncoming = clean.filter { !savedIDs.contains($0.id) }
+        for index in clean.indices where !savedIDs.contains(clean[index].id) {
+            let row = clean[index]
+            let matches = unmatchedSaved.filter { $0.hasSameRouting(as: row) }
+            guard matches.count == 1, let saved = matches.first,
+                  unmatchedIncoming.filter({ $0.hasSameRouting(as: row) }).count == 1 else { continue }
+            clean[index].id = saved.id
+            clean[index].createdAt = saved.createdAt
+            clean[index].serviceDomain = saved.serviceDomain
+            clean[index].serviceRuleID = saved.serviceRuleID
         }
         return clean
     }
 
     func connect() {
-        guard loaded, !busy, !testing, let selectedNode else { return }
+        guard loaded, !busy, !savingVault, !testing, let selectedNode else { return }
         happValidation?.cancel()
         if selectedNode.usesHapp { startThroughHapp(selectedNode) }
         else if selectsServerAutomatically {
@@ -1262,7 +1340,7 @@ final class VPNModel: ObservableObject {
     }
 
     func nodeForConnection(tunOnly: Bool = false) async -> VPNNode? {
-        guard !busy, !testing else { return nil }
+        guard !busy, !savingVault, !testing else { return nil }
         guard selectsServerAutomatically else { return selectedNode }
         guard let profile = selectedProfile else { return nil }
         let nodes = profile.nodes.filter { !$0.usesHapp && (!tunOnly || serverSettings(for: $0.id).tunEnabled) }
@@ -1271,7 +1349,8 @@ final class VPNModel: ObservableObject {
         guard let best = await probeServers(ordered, budget: automaticProbeBudget),
               !Task.isCancelled, selectedProfileID == profile.id, selectsServerAutomatically else { return nil }
         guard let index = profiles.firstIndex(where: { $0.id == profile.id }),
-              save({ $0.selectedNodeID = best.id; $0.profiles[index].lastNodeID = best.id }) else { return nil }
+              await save({ $0.selectedNodeID = best.id; $0.profiles[index].lastNodeID = best.id }),
+              !Task.isCancelled else { return nil }
         return best
     }
 
@@ -1560,7 +1639,7 @@ final class VPNModel: ObservableObject {
     }
 
     func startProxy(_ selectedNode: VPNNode) {
-        guard !preparingToQuit else { return }
+        guard !preparingToQuit, !savingVault else { return }
         proxyRoutingSessionID = UUID()
         happWatch?.cancel()
         defersProxyProfileChanges = false
@@ -1574,10 +1653,10 @@ final class VPNModel: ObservableObject {
         engine.start(node: selectedNode, port: port, routes: routes, targets: runningTargets, groups: runningGroups, observe: true)
     }
 
-    func replaceHappPort(_ previous: VPNNode, with verified: VPNNode) -> Bool {
+    func replaceHappPort(_ previous: VPNNode, with verified: VPNNode) async -> Bool {
         guard let profile = profiles.firstIndex(where: { $0.id == selectedProfileID }),
               let index = profiles[profile].nodes.firstIndex(of: previous) else { return false }
-        return save { $0.profiles[profile].nodes[index] = verified }
+        return await save { $0.profiles[profile].nodes[index] = verified }
     }
 
     func disconnect() {
@@ -1593,11 +1672,12 @@ final class VPNModel: ObservableObject {
         tunnelConfigurationUpdate = nil
         tunnelAction?.cancel()
         disconnect()
-        tunnel.stop(message: "Отключаем VPN перед выходом из Flow…")
+        tunnel.stopForQuit()
     }
 
     func quitWasCancelled() {
         preparingToQuit = false
+        tunnel.cancelQuitStop()
     }
 
     func stopRunningProxy() {

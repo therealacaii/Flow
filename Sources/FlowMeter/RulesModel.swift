@@ -85,11 +85,28 @@ final class RulesModel: ObservableObject {
     private var messages: Task<Void, Never>?
     private var file: RulesJSONFile
     private var handshakeReady = false
+    private var redirectorStartRequested = false
+    private var earlierRedirectorUnconfirmed = false
+    private var stopAcknowledged = false
+    private var preparingToQuit = false
     private var handshakeTimeout: Task<Void, Never>?
     private var extensionTimeout: Task<Void, Never>?
     private let extensionStartupDeadline: Duration
     private let sendQueue = DispatchQueue(label: "local.potok.rules.commands", qos: .userInitiated)
-    var canStart: Bool { child == nil && !file.unreadable }
+    var canStart: Bool { child == nil && !file.unreadable && !preparingToQuit }
+
+    var quitStopStatus: FlowQuitStatus {
+        if child != nil { return .stopping }
+        let unconfirmed = earlierRedirectorUnconfirmed || (redirectorStartRequested && !stopAcknowledged)
+        return unconfirmed ? .unconfirmed : .stopped
+    }
+
+    func prepareToQuit() {
+        preparingToQuit = true
+        stop()
+    }
+
+    func quitWasCancelled() { preparingToQuit = false }
 
     init(directory: URL? = nil, backend: URL? = Bundle.main.resourceURL?.appendingPathComponent("Backend"),
          extensionStartupDeadline: Duration = .seconds(60)) {
@@ -164,7 +181,7 @@ final class RulesModel: ObservableObject {
     }
 
     func start() {
-        guard child == nil else { return }
+        guard child == nil, !preparingToQuit else { return }
         guard !file.unreadable else { problem = tr("Не удалось прочитать сохранённые правила. Оригинал сохранён."); return }
         do { try file.verifyUnchanged() } catch { problem = error.localizedDescription; return }
         handshakeReady = false
@@ -178,7 +195,10 @@ final class RulesModel: ObservableObject {
             fail(tr("Не удалось открыть канал управления.")); return
         }
         do { try p.run() } catch { fail(tr("Не удалось запустить сетевой модуль. \(error.localizedDescription)")); return }
+        earlierRedirectorUnconfirmed = quitStopStatus == .unconfirmed
         child = p; writer = input.fileHandleForWriting
+        redirectorStartRequested = false
+        stopAcknowledged = false
         state = .starting; rulesSubmitted = false; observed.removeAll()
         message = tr("Запускаем сетевой модуль…")
         handshakeTimeout = Task { [weak self] in
@@ -189,11 +209,23 @@ final class RulesModel: ObservableObject {
         }
         let handle = output.fileHandleForReading
         let (chunks, continuation) = AsyncStream<Data>.makeStream()
-        handle.readabilityHandler = { pipe in
-            let data = pipe.availableData
-            if data.isEmpty { pipe.readabilityHandler = nil; continuation.finish() }
-            else { continuation.yield(data) }
+        let fd = handle.fileDescriptor
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .global(qos: .utility))
+        source.setEventHandler { @Sendable [weak source] in
+            var buffer = [UInt8](repeating: 0, count: 16_384)
+            let count = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+            if count > 0 {
+                continuation.yield(Data(buffer.prefix(count)))
+            } else if count == 0 || (errno != EINTR && errno != EAGAIN) {
+                source?.cancel()
+            }
         }
+        source.setCancelHandler { @Sendable in
+            try? handle.close()
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in source.cancel() }
+        source.resume()
         messages = Task { [weak self] in
             var pending = Data()
             for await chunk in chunks {
@@ -207,12 +239,17 @@ final class RulesModel: ObservableObject {
                     pending.removeSubrange(...line)
                 }
             }
-            try? handle.close()
+            source.cancel()
             guard let self, child === p else { return }
             closeInput()
+            while p.isRunning {
+                do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+            }
             cancelStartupTimeouts()
             child = nil; handshakeReady = false
-            if state == .stopping || state == .off {
+            if quitStopStatus == .unconfirmed, state == .stopping {
+                fail(tr("Flow не подтвердил отключение ограничений. Запустите модуль и выключите его снова."))
+            } else if state == .stopping {
                 state = .off; message = "Сетевой модуль выключен."
             } else if state != .failed { fail(tr("Связь с модулем потеряна. Включите его повторно.")) }
             rulesSubmitted = false; observed.removeAll(); usages.removeAll()
@@ -220,7 +257,7 @@ final class RulesModel: ObservableObject {
     }
 
     func stop() {
-        guard child != nil else { return }
+        guard child != nil, state != .stopping else { return }
         cancelStartupTimeouts()
         state = .stopping; message = tr("Отключаем модуль…"); rulesSubmitted = false
         send(["op":"stop"])
@@ -271,10 +308,14 @@ final class RulesModel: ObservableObject {
                     self.closeInput()
                 }
                 sync()
-                if state == .starting { send(["op":"start"]) }
+                if state == .starting {
+                    redirectorStartRequested = true
+                    send(["op":"start"])
+                }
             case "starting": if state == .starting { message = text }
             case "active":
                 guard state == .starting, handshakeReady else { break }
+                earlierRedirectorUnconfirmed = false
                 cancelStartupTimeouts()
                 state = .active; message = text
             case "error":
@@ -282,7 +323,9 @@ final class RulesModel: ObservableObject {
                 fail(text)
                 // EOF requests a clean backend shutdown even if it already closed its stdin.
                 closeInput()
-            case "stopped": if state == .stopping { state = .off; message = text }
+            case "stopped": stopAcknowledged = true
+            case "stopError":
+                if state == .stopping { fail(text) }
             default: break
             }
         case "rulesSubmitted":

@@ -39,11 +39,11 @@ struct VPNServerGroupTests {
         #expect(model.routes == [removed, pooled] && model.serverGroups == [group])
         #expect(VPNRuleDestinations.action(removed, main: second, targets: [:], groups: [group])["action"] as? String == "reject")
         #expect(VPNRuleDestinations.action(pooled, main: second, targets: [:], groups: [group])["outbound"] as? String == VPNRuleDestinations.tag(group.id))
-        #expect(model.removeGroup(group))
+        #expect(await model.removeGroup(group))
         #expect(model.routes == [removed, pooled])
         #expect(VPNRuleDestinations.action(pooled, main: second, targets: [:])["action"] as? String == "reject")
-        #expect(model.updateSettings(port: model.port, routes: [pooled]))
-        #expect(model.undoLastRoutingChange())
+        #expect(await model.updateSettings(port: model.port, routes: [pooled]))
+        #expect(await model.undoLastRoutingChange())
         #expect(model.routes == [removed, pooled] && model.serverGroups.isEmpty)
     }
 

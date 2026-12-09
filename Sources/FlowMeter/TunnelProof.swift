@@ -10,29 +10,9 @@ struct TunnelProof: Codable, Equatable, Sendable {
     private static let tag = "potok-proof"
 
     static func make(excluding occupied: Set<UInt16> = []) throws -> Self {
-        for _ in 0...occupied.count + 3 {
-            let proof = try allocate()
-            if !occupied.contains(proof.port) { return proof }
-        }
-        throw VPNIssue("Нет локального порта для проверки туннеля.")
-    }
-
-    private static func allocate() throws -> Self {
-        let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
-        guard fd >= 0 else { throw VPNIssue("Нет локального порта для проверки туннеля.") }
-        defer { close(fd) }
-        var endpoint = loopback(0)
-        let result = withUnsafeMutablePointer(to: &endpoint) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { p in
-                var len = socklen_t(MemoryLayout<sockaddr_in>.size)
-                guard Darwin.bind(fd, p, len) == 0 else { return Int32(-1) }
-                return getsockname(fd, p, &len)
-            }
-        }
-        guard result == 0 else { throw VPNIssue("Нет локального порта для проверки туннеля.") }
+        let port = try LoopbackPort.availableForTCPAndUDP(excluding: occupied)
         var random = SystemRandomNumberGenerator()
-        return Self(port: UInt16(bigEndian: endpoint.sin_port),
-                    address: Data([0xfd] + (0..<15).map { _ in UInt8.random(in: 0...255, using: &random) }))
+        return Self(port: port, address: Data([0xfd] + (0..<15).map { _ in UInt8.random(in: 0...255, using: &random) }))
     }
 
     func attach(to config: Data, domains: [String] = [], exactDomains: [String] = []) throws -> Data {
@@ -100,7 +80,7 @@ struct TunnelProof: Codable, Equatable, Sendable {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { return false }
         defer { close(fd) }
-        var endpoint = Self.loopback(port)
+        var endpoint = LoopbackPort.address(port)
         let connected = withUnsafePointer(to: &endpoint) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
@@ -129,7 +109,38 @@ struct TunnelProof: Codable, Equatable, Sendable {
         return bytes[(end+10)..<(end+26)].elementsEqual(address)
     }
 
-    private static func loopback(_ port: UInt16) -> sockaddr_in {
+}
+
+enum LoopbackPort {
+    static func availableForTCPAndUDP(excluding occupied: Set<UInt16>) throws -> UInt16 {
+        for _ in 0..<(occupied.count + 8) {
+            if let port = probeTCPAndUDP(), port > 1023, !occupied.contains(port) { return port }
+        }
+        throw VPNIssue("Нет локального порта для проверки туннеля.")
+    }
+
+    /// Hold the TCP bind while checking UDP on the same numeric port.
+    /// The kernels bind their own sockets later; no probe descriptor survives preparation.
+    static func probeTCPAndUDP(port: UInt16 = 0) -> UInt16? {
+        let tcp = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
+        guard tcp >= 0 else { return nil }
+        defer { close(tcp) }
+        let udp = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
+        guard udp >= 0 else { return nil }
+        defer { close(udp) }
+        var endpoint = address(port)
+        let available = withUnsafeMutablePointer(to: &endpoint) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { address in
+                var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+                return Darwin.bind(tcp, address, length) == 0 &&
+                    getsockname(tcp, address, &length) == 0 &&
+                    Darwin.bind(udp, address, length) == 0
+            }
+        }
+        return available ? UInt16(bigEndian: endpoint.sin_port) : nil
+    }
+
+    static func address(_ port: UInt16) -> sockaddr_in {
         var address = sockaddr_in()
         address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         address.sin_family = sa_family_t(AF_INET)

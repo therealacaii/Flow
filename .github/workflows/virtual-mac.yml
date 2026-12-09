@@ -1,0 +1,34 @@
+name: Isolated macOS network test
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: flow-dedicated-virtual-mac
+jobs:
+  network:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.FLOW_TART_ENABLED == 'true'
+    runs-on: [self-hosted, macOS, ARM64, flow-qa]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: Scripts/build-app.sh
+      - name: Test release and recovery on the dedicated guest
+        env:
+          TART: ${{ vars.FLOW_TART }}
+        run: |
+          set -eu
+          "$TART" run --no-graphics --no-audio --no-clipboard --net-host flow-killswitch-qa &
+          guest=$!
+          trap 'if kill -0 "$guest" 2>/dev/null; then "$TART" stop flow-killswitch-qa; fi' EXIT
+          for i in {1..60}; do
+            kill -0 "$guest" || exit 1
+            if "$TART" exec flow-killswitch-qa /usr/bin/true; then break; fi
+            sleep 2
+          done
+          args=(--tart "$TART" --bundle "$PWD/build/Flow.app")
+          python3 -B Scripts/qa/kill-switch-darwin.py "${args[@]}" --strict --rearm --udp
+          python3 -B Scripts/qa/kill-switch-darwin.py "${args[@]}" --strict --rearm --scope rules --rule-kind both

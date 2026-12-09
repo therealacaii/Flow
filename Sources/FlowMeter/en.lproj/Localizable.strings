@@ -685,6 +685,7 @@
 "Введите название группы до 100 символов." = "Enter a group name of up to 100 characters.";
 "Вернуть прежние правила" = "Restore previous rules";
 "Выберите от одного до 32 разных серверов." = "Choose between 1 and 32 different servers.";
+"Некоторые серверы группы больше недоступны. Выберите серверы заново." = "Some servers in the group are no longer available. Choose the servers again.";
 "Выбрать группу" = "Choose group";
 "Выключено" = "Disabled";
 "Выше" = "Move up";
@@ -855,6 +856,7 @@
 "Правила сохранены. Ждём подтверждения от VPN или прокси." = "Rules saved. Waiting for the VPN or proxy to confirm them.";
 "Правила сохранены. Подключение ещё не подтвердило их применение." = "Rules saved. The connection has yet to confirm them.";
 "Сохранённые правила изменились после исправления." = "The saved rules changed after this fix.";
+"Правила сохранены. Подключение изменилось." = "Rules were saved. The connection changed.";
 "Flow различает соединения по домену и приложению. Проверьте, какие адреса относятся к сбою." = "Flow groups connections by site and app. Check which addresses relate to the issue.";
 "Запрошенный сайт" = "Requested site";
 "Соединения выбранного приложения" = "Connections from the selected app";
@@ -1249,3 +1251,10 @@
 "Восстановление VPN · защита включена" = "Restoring VPN · protection active";
 "Ожидаем подтверждения маршрутизатора." = "Waiting for the router to confirm it is ready.";
 "Flow включает поддомены и ищет связанные адреса на странице. Если сайт открывается не полностью, выберите «Записать соединения…» в его строке." = "Flow includes subdomains and looks for related hosts on the page. If the site only partly loads, choose Record Connections… in its row.";
+"Flow всё ещё ждёт отключения VPN. Завершите или отмените запрос macOS и повторите выход." = "Flow is still waiting for the VPN to disconnect. Complete or cancel the macOS prompt, then try quitting again.";
+"Правила сохранены. Подключение изменилось во время записи. Проверьте текущий маршрут." = "Rules were saved. The connection changed during the save. Check the current route.";
+"Профили сохранены. macOS не подтвердила запись на диск." = "Profiles were saved. macOS could not confirm the changes were written to disk.";
+"Flow всё ещё сохраняет профили. Дождитесь окончания записи и повторите выход." = "Flow is still saving profiles. Wait for the save to finish, then try quitting again.";
+"Flow всё ещё ждёт отключения ограничений. Дождитесь завершения и повторите выход." = "Flow is still waiting for app limits to stop. Wait for them to stop, then try quitting again.";
+"Flow не подтвердил отключение ограничений. Запустите модуль и выключите его снова." = "Flow couldn’t confirm that app limits stopped. Start the module and turn it off again.";
+"Flow всё ещё ждёт отключения локального прокси. Повторите выход после остановки." = "Flow is still waiting for its local proxy to stop. Try quitting again after it stops.";
