@@ -36,7 +36,8 @@ struct VPNServerRows: View {
 
     var body: some View {
         let search = externalSearch ?? $localSearch
-        let term = search.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let showsSearch = profile.nodes.count > 6
+        let term = showsSearch ? search.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines) : ""
         let nodes = term.isEmpty ? profile.nodes : profile.nodes.filter {
             model.serverLabel(for: $0, in: profile.id).localizedStandardContains(term) ||
                 $0.protocolName.localizedStandardContains(term)
@@ -46,7 +47,7 @@ struct VPNServerRows: View {
         let choices: [VPNServerChoice] = (showAuto ? [.automatic] : []) + nodes.map { .node($0.id) }
         return ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 5) {
-                if profile.nodes.count > 6 {
+                if showsSearch {
                     ServerSearchField(text: search) {
                         guard model.canChooseServer, let first = choices.first else { return false }
                         keyboard.focus(first) { proxy.scrollTo(first) }

@@ -381,6 +381,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             let window = NSWindow(contentViewController: controller)
             window.title = tr("Настройки Flow")
             window.styleMask = [.titled, .closable]
+            window.delegate = self
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 480, height: 720))
             window.center()
@@ -529,6 +530,11 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     func applicationDidResignActive(_ notification: Notification) { dismissPanelForEnvironmentChange() }
     func applicationDidChangeScreenParameters(_ notification: Notification) {
         scheduleDisplayRefresh()
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        fitSettingsToScreen()
     }
 
     private func scheduleDisplayRefresh() {
