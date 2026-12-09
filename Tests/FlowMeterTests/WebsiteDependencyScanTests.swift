@@ -68,7 +68,10 @@ struct WebsiteDependencyScanTests {
         let request = try #require(Data(base64Encoded: base64))
         let header: [UInt8] = [0, 0, UInt8(flags >> 8), UInt8(truncatingIfNeeded: flags),
                                0, 1, 0, UInt8(records.count), 0, 0, 0, 0]
-        return Data(header + request.dropFirst(12) + records.flatMap { $0 })
+        var response = Data(header)
+        response.append(contentsOf: request.dropFirst(12))
+        for record in records { response.append(contentsOf: record) }
+        return response
     }
 
     private func dnsRecord(_ name: [UInt8], type: UInt8, data: [UInt8]) -> [UInt8] {
