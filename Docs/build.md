@@ -2,11 +2,14 @@
 
 Сборка проверена на Apple Silicon с macOS 27.2.1. Целевая версия приложения — macOS 26 и новее. Нужны инструменты Xcode со Swift 6.2 или новее, uv и Go. При первой сборке скрипт проверяет SHA-256 архива CPython 3.12.16 для архитектуры Mac, а uv устанавливает пакеты с хешами из requirements.lock. Скрипт сверяет SHA-256 исходников sing-box 1.14.4 и собирает ядро для текущего Mac. В сборку входят поправки для определения владельца соединения и выбора сетевого интерфейса при переходе между Ethernet и Wi-Fi. Для Xray 26.11.9 скрипт сверяет SHA-256 архива релиза. Лицензии, патчи и ссылки на исходники входят в приложение.
 
+Из корня репозитория выполните те же проверки, что и [релизный CI](../.github/workflows/check.yml). Сначала соберите приложение: тесты используют ядра и интерпретатор Python из его пакета. Для этих проверок не требуется устанавливать или открывать Flow.
+
 ```sh
-swift test
 ./Scripts/build-app.sh
+helpers="$PWD/build/Flow.app/Contents/Helpers"
+FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helpers" \
+  POTOK_TUNNEL_QA_CORE="$helpers/sing-box" POTOK_HAPP_SYNTHETIC_CORE="$helpers/sing-box" swift test --no-parallel
 "build/Flow.app/Contents/Resources/Backend/runtime/bin/python3" -B -m unittest discover -s Backend
-open "build/Flow.app"
 ```
 
 Скрипт собирает пакет для архитектуры текущего Mac и подписывает его локально. Чтобы собрать Flow с поддержкой однократного разрешения системного VPN, укажите установленный в Связке ключей сертификат Developer ID Application в переменной `FLOW_SIGNING_IDENTITY`. Не меняйте Bundle ID при обновлении, чтобы сохранить доступ к существующему ключу VPN-профилей.

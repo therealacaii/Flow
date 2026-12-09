@@ -63,11 +63,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: flow-dmg
           path: dist
+      - name: Attest the tested disk image
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: dist/Flow-${{ needs.macos.outputs.version }}.dmg
       - name: Publish tested DMG
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,11 +83,35 @@ jobs:
           set -eu
           tag="v$VERSION"
           file="dist/Flow-$VERSION.dmg"
+          digest=$(sha256sum "$file" | cut -d' ' -f1)
+          workflow="$GH_REPO/.github/workflows/check.yml"
+          verify_origin() {
+            gh attestation verify "$1" --repo "$GH_REPO" --source-digest "$GITHUB_SHA" --signer-workflow "$workflow"
+          }
+          verify_origin "$file"
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag")
+          if jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
+            test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
             test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
-            if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == false ]]; then exit 0; fi
+            if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == false ]]; then
+              gh release download "$tag" --pattern "Flow-$VERSION.dmg" --dir published
+              published="published/Flow-$VERSION.dmg"
+              verify_origin "$published"
+              digest=$(sha256sum "$published" | cut -d' ' -f1)
+              checksum=$(printf '**SHA-256** (`Flow-%s.dmg`): `%s`' "$VERSION" "$digest")
+              gh release view "$tag" --json body --jq .body | grep -Fx "$checksum"
+              exit 0
+            fi
           else
             gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Flow $VERSION" --generate-notes --notes "Раздельное туннелирование на Mac: направляйте через VPN отдельное приложение, сайт или сайт в выбранном браузере. Остальной трафик может идти напрямую. Для Apple Silicon, macOS 26+. Сборка подписана локально (ad hoc), без нотариализации Apple."
           fi
           gh release upload "$tag" "$file" --clobber
+          uploaded=$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"Flow-$VERSION.dmg\") | .digest")
+          test "$uploaded" = "sha256:$digest"
+          gh release view "$tag" --json body --jq .body | sed '/^<!-- flow-checksum -->/,$d' > notes.md
+          printf '\n<!-- flow-checksum -->\n**SHA-256** (`Flow-%s.dmg`): `%s`\n\nПроверить происхождение файла:\n```sh\ngh attestation verify Flow-%s.dmg --repo %s --source-digest %s --signer-workflow %s\n```\n' \
+            "$VERSION" "$digest" "$VERSION" "$GH_REPO" "$GITHUB_SHA" "$workflow" >> notes.md
+          gh release edit "$tag" --notes-file notes.md
           gh release edit "$tag" --draft=false

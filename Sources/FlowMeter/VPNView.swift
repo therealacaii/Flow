@@ -996,6 +996,12 @@ private struct VPNSelectedTrafficRules: View {
                 .accessibilityAction(named: Text(tr("Проверить доступность"))) { onCheckDomain(name) }
                 siteActions(rule)
             }
+            if rule.routingApp == nil {
+                Button(tr("Уточнить приложение…")) { detail = rule }
+                    .buttonStyle(.link)
+                    .accessibilityLabel(tr("Уточнить приложение для \(name)"))
+                    .padding(.leading, 18)
+            }
             if expanded {
                 VStack(alignment: .leading, spacing: 7) {
                     if !group.corrections.isEmpty {
