@@ -4,7 +4,7 @@
 <h1 align="center">Flow</h1>
 <p align="center">Сетевой трафик приложений и VPN в строке меню macOS.</p>
 <p align="center">
-  <strong><a href="https://github.com/therealacaii/Flow/releases/download/v2.5.20/Flow-2.5.20.dmg">Скачать Flow 2.5.20 для Apple Silicon</a></strong>
+  <strong><a href="https://github.com/therealacaii/Flow/releases/latest">Скачать последнюю стабильную версию Flow для Apple Silicon</a></strong>
   · <a href="Docs/Руководство%20Flow.md">Руководство</a>
   · <a href="https://github.com/therealacaii/Flow/releases">Все версии</a>
 </p>
