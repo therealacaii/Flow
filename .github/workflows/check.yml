@@ -81,7 +81,7 @@ jobs:
             test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
             if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == false ]]; then exit 0; fi
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Flow $VERSION" --generate-notes --notes "Для Apple Silicon, macOS 26+. Сборка подписана локально (ad hoc), без нотариализации Apple."
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Flow $VERSION" --generate-notes --notes "Раздельное туннелирование на Mac: направляйте через VPN отдельное приложение, сайт или сайт в выбранном браузере. Остальной трафик может идти напрямую. Для Apple Silicon, macOS 26+. Сборка подписана локально (ad hoc), без нотариализации Apple."
           fi
           gh release upload "$tag" "$file" --clobber
           gh release edit "$tag" --draft=false
