@@ -1,9 +1,33 @@
+import Darwin
 import Foundation
 import Testing
 @testable import FlowMeter
 
 struct VPNTunnelConfigTests {
     private typealias Object = [String: Any]
+    @Test(arguments: [SOCK_STREAM, SOCK_DGRAM])
+    func dualProtocolPortRejectsEitherTransportWhileItIsInUse(socketType: Int32) throws {
+        let port: UInt16
+        do {
+            let fd = socket(AF_INET, socketType, 0)
+            try #require(fd >= 0)
+            defer { Darwin.close(fd) }
+            var boundAddress = LoopbackPort.address(0)
+            let bound = withUnsafeMutablePointer(to: &boundAddress) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { address in
+                    var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+                    return Darwin.bind(fd, address, length) == 0 && getsockname(fd, address, &length) == 0
+                }
+            }
+            try #require(bound)
+            port = UInt16(bigEndian: boundAddress.sin_port)
+            #expect(LoopbackPort.probeTCPAndUDP(port: port) == nil)
+        }
+        // Both candidate sockets must be released before starting the process.
+        #expect(LoopbackPort.probeTCPAndUDP(port: port) == port)
+        #expect(LoopbackPort.probeTCPAndUDP(port: port) == port)
+    }
+
     private let split = VPNTunnelSettings(mode: .split, includedCIDRs: ["192.0.2.77/24", "192.0.2.0/24", "2001:db8:0:1::12/64"],
                                           excludedCIDRs: ["192.0.2.2"])
     private let rules = [

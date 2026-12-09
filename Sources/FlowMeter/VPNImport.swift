@@ -27,15 +27,25 @@ func vpnDistinctNodeLabels(_ entries: [(VPNNode, String)]) -> [String: String] {
     let counts = Dictionary(labels.map { ($0.key, 1) }, uniquingKeysWith: +)
     var sequence: [String: Int] = [:]
     var occupied = Set(labels.map(\.key))
-    return Dictionary(uniqueKeysWithValues: labels.map { item in
-        guard (counts[item.key] ?? 0) > 1 else { return (item.id, item.label) }
-        var candidate: String
-        repeat {
-            sequence[item.key, default: 0] += 1
-            candidate = "\(item.label) · \(item.kind) · \(sequence[item.key, default: 1])"
-        } while !occupied.insert(candidate.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)).inserted
-        return (item.id, candidate)
-    })
+    var result: [String: String] = [:]
+    for item in labels {
+        guard (counts[item.key] ?? 0) > 1 else {
+            result[item.id] = item.label
+            continue
+        }
+        var index = sequence[item.key] ?? 0
+        while true {
+            index += 1
+            let candidate = "\(item.label) · \(item.kind) · \(index)"
+            let folded = candidate.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            if occupied.insert(folded).inserted {
+                result[item.id] = candidate
+                sequence[item.key] = index
+                break
+            }
+        }
+    }
+    return result
 }
 
 struct VPNImportSummary: Codable, Equatable, Sendable {

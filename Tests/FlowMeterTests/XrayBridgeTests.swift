@@ -190,7 +190,7 @@ struct XrayBridgeTests {
         let directHTTP = try #require(directOrigin.port).rawValue
         var occupied: Set<UInt16> = [primaryHTTP, pinnedHTTP, directHTTP]
         func nextPort() throws -> UInt16 {
-            let port = try VPNObservationEndpoint(excluding: occupied).port
+            let port = try LoopbackPort.availableForTCPAndUDP(excluding: occupied)
             occupied.insert(port)
             return port
         }

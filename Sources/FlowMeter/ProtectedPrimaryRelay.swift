@@ -27,7 +27,7 @@ struct ProtectedPrimaryRelay {
         self.listener = listener
         self.dns = dns
         self.occupied = occupied.union([listener.port])
-        readinessPort = try VPNObservationEndpoint(excluding: self.occupied).port
+        readinessPort = try LoopbackPort.availableForTCPAndUDP(excluding: self.occupied)
         proof = try TunnelProof.make(excluding: self.occupied.union([readinessPort]))
         let reserved = self.occupied.union([readinessPort, proof.port])
         xray = node.usesXray ? try XrayBridge(node: node, excluding: reserved) : nil

@@ -225,7 +225,7 @@ struct ScopedVPNRelay {
     static func make(excluding occupied: Set<UInt16>) throws -> Self {
         var random = SystemRandomNumberGenerator()
         let key = Data((0..<16).map { _ in UInt8.random(in: .min ... .max, using: &random) })
-        return try Self(port: TunnelProof.make(excluding: occupied).port, key: key.base64EncodedString())
+        return try Self(port: LoopbackPort.availableForTCPAndUDP(excluding: occupied), key: key.base64EncodedString())
     }
 }
 
