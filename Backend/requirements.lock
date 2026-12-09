@@ -1,0 +1,2 @@
+mitmproxy-rs==0.12.16 --hash=sha256:96ab1324205f752793fc91e63668ce09abbe8af51ce34cbccbb5db9e7d6ed6e9
+mitmproxy-macos==0.12.16 --hash=sha256:aeec3a4e5d0d1bc5c98b296dc2cccd69703188e5946250d4f67f1e6b149823e0

@@ -1,0 +1,7 @@
+(version 1)
+(allow default)
+; Keep local application IPC working. Restrict IP sockets in this process and
+; the processes it spawns. No rule alters the user's system network settings.
+(deny network-outbound (remote ip))
+(deny network-inbound (local ip))
+(deny network-bind (local ip))

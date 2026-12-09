@@ -1,0 +1,86 @@
+--- a/option/direct.go
++++ b/option/direct.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"context"
++	"net/netip"
+ 
+ 	E "github.com/sagernet/sing/common/exceptions"
+ 	"github.com/sagernet/sing/common/json"
+@@ -16,6 +17,7 @@
+ 
+ type _DirectOutboundOptions struct {
+ 	DialerOptions
++	FlowOnlinkIPv6 []netip.Addr `json:"flow_onlink_ipv6,omitempty" schema:"omit"`
+ 	// Deprecated: Use Route Action instead
+ 	OverrideAddress string `json:"override_address,omitempty" schema:"omit"`
+ 	// Deprecated: Use Route Action instead
+--- a/protocol/direct/outbound.go
++++ b/protocol/direct/outbound.go
+@@ -59,6 +59,7 @@
+ 		Options:        options.DialerOptions,
+ 		RemoteIsDomain: true,
+ 		DirectOutbound: true,
++		FlowOnlinkIPv6: options.FlowOnlinkIPv6,
+ 	})
+ 	if err != nil {
+ 		return nil, err
+--- a/common/dialer/dialer.go
++++ b/common/dialer/dialer.go
+@@ -26,6 +26,7 @@
+ 	DisableEmptyDirectCheck bool
+ 	DirectOutbound          bool
+ 	DefaultOutbound         bool
++	FlowOnlinkIPv6          []netip.Addr
+ }
+ 
+ // TODO: merge with NewWithOptions
+@@ -59,6 +60,15 @@
+ 	} else {
+ 		dialer, err = NewDefault(options.Context, dialOptions)
+ 		if err != nil {
++			return nil, err
++		}
++	}
++	if len(options.FlowOnlinkIPv6) != 0 {
++		direct, ok := dialer.(*DefaultDialer)
++		if !ok || !options.DirectOutbound {
++			return nil, E.New("Flow IPv6 neighbor settings require a direct outbound")
++		}
++		if err := direct.setFlowOnlinkIPv6(options.FlowOnlinkIPv6); err != nil {
+ 			return nil, err
+ 		}
+ 	}
+--- a/common/dialer/default.go
++++ b/common/dialer/default.go
+@@ -51,6 +51,7 @@
+ 	fallbackNetworkType    []C.InterfaceType
+ 	networkFallbackDelay   time.Duration
+ 	networkLastFallback    common.TypedValue[time.Time]
++	flowOnlinkIPv6         map[netip.Addr]struct{}
+ }
+ 
+ func NewDefault(ctx context.Context, options option.DialerOptions) (*DefaultDialer, error) {
+@@ -289,6 +290,9 @@
+ 				return DialSlowContext(&d.dialer6, ctx, d.netns, network, address)
+ 			}
+ 		})
++		if err != nil && d.flowOnlinkTarget(ctx, address) {
++			conn, err = d.dialFlowOnlinkIPv6(ctx, N.NetworkName(network), address, err)
++		}
+ 		return d.trackConn(ctx, address, conn, err)
+ 	} else {
+ 		return d.DialParallelInterface(ctx, network, address, d.networkStrategy, d.networkType, d.fallbackNetworkType, d.networkFallbackDelay)
+@@ -344,6 +348,11 @@
+ }
+ 
+ func (d *DefaultDialer) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
++	if d.flowOnlinkTarget(ctx, destination) {
++		if conn, err := d.flowOnlinkPacketFallback(ctx, destination); conn != nil || err != nil {
++			return conn, err
++		}
++	}
+ 	if d.networkStrategy == nil {
+ 		packetConn, err := listener.ListenNetworkNamespace[net.PacketConn](ctx, d.netns, func() (net.PacketConn, error) {
+ 			listenConfig := d.udpListener

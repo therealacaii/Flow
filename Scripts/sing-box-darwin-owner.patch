@@ -1,0 +1,496 @@
+--- a/adapter/platform.go
++++ b/adapter/platform.go
+@@ -95,11 +95,12 @@
+ }
+ 
+ type ConnectionOwner struct {
+-	ProcessID           uint32
+-	UserId              int32
+-	UserName            string
+-	ProcessPath         string
+-	AndroidPackageNames []string
++	ProcessID              uint32
++	UserId                 int32
++	UserName               string
++	ProcessPath            string
++	ResponsibleProcessPath string
++	AndroidPackageNames    []string
+ }
+ 
+ type Notification struct {
+--- a/common/process/searcher_darwin_shared.go
++++ b/common/process/searcher_darwin_shared.go
+@@ -20,26 +20,29 @@
+ const (
+ 	darwinSnapshotTTL = 200 * time.Millisecond
+ 
+-	darwinXinpgenSize        = 24
+-	darwinXsocketOffset      = 104
+-	darwinXinpcbForeignPort  = 16
+-	darwinXinpcbLocalPort    = 18
+-	darwinXinpcbVFlag        = 44
+-	darwinXinpcbForeignAddr  = 48
+-	darwinXinpcbLocalAddr    = 64
+-	darwinXinpcbIPv4Addr     = 12
+-	darwinXsocketUID         = 64
+-	darwinXsocketLastPID     = 68
+-	darwinTCPExtraStructSize = 208
++	darwinXinpgenSize         = 24
++	darwinXsocketOffset       = 104
++	darwinXinpcbForeignPort   = 16
++	darwinXinpcbLocalPort     = 18
++	darwinXinpcbVFlag         = 44
++	darwinXinpcbForeignAddr   = 48
++	darwinXinpcbLocalAddr     = 64
++	darwinXinpcbIPv4Addr      = 12
++	darwinXsocketUID          = 64
++	darwinXsocketLastPID      = 68
++	darwinXsocketEffectivePID = 72
++	darwinTCPExtraStructSize  = 208
+ )
+ 
+ type darwinConnectionEntry struct {
+-	localAddr  netip.Addr
+-	remoteAddr netip.Addr
+-	localPort  uint16
+-	remotePort uint16
+-	pid        uint32
+-	uid        int32
++	localAddr    netip.Addr
++	remoteAddr   netip.Addr
++	localPort    uint16
++	remotePort   uint16
++	pid          uint32
++	effectivePID uint32
++	dualStack    bool
++	uid          int32
+ }
+ 
+ type darwinConnectionMatchKind uint8
+@@ -106,6 +109,11 @@
+ 		processPath, err := getExecPathFromPID(entry.pid)
+ 		if err == nil {
+ 			owner.ProcessPath = processPath
++			owner.ResponsibleProcessPath = darwinAppPath(entry, processPath)
++			return owner, nil
++		}
++		owner.ResponsibleProcessPath = darwinAppPathForPID(entry, entry.effectivePID)
++		if owner.ResponsibleProcessPath != "" {
+ 			return owner, nil
+ 		}
+ 		if fromCache {
+@@ -186,16 +194,18 @@
+ 		return darwinConnectionEntry{}, false
+ 	}
+ 	entry := darwinConnectionEntry{
+-		remotePort: binary.BigEndian.Uint16(inp[darwinXinpcbForeignPort : darwinXinpcbForeignPort+2]),
+-		localPort:  binary.BigEndian.Uint16(inp[darwinXinpcbLocalPort : darwinXinpcbLocalPort+2]),
+-		pid:        binary.NativeEndian.Uint32(so[darwinXsocketLastPID : darwinXsocketLastPID+4]),
+-		uid:        int32(binary.NativeEndian.Uint32(so[darwinXsocketUID : darwinXsocketUID+4])),
++		remotePort:   binary.BigEndian.Uint16(inp[darwinXinpcbForeignPort : darwinXinpcbForeignPort+2]),
++		localPort:    binary.BigEndian.Uint16(inp[darwinXinpcbLocalPort : darwinXinpcbLocalPort+2]),
++		pid:          binary.NativeEndian.Uint32(so[darwinXsocketLastPID : darwinXsocketLastPID+4]),
++		effectivePID: binary.NativeEndian.Uint32(so[darwinXsocketEffectivePID : darwinXsocketEffectivePID+4]),
++		uid:          int32(binary.NativeEndian.Uint32(so[darwinXsocketUID : darwinXsocketUID+4])),
+ 	}
+ 	flag := inp[darwinXinpcbVFlag]
+ 	switch {
+ 	case flag&0x1 != 0:
+ 		entry.remoteAddr = netip.AddrFrom4([4]byte(inp[darwinXinpcbForeignAddr+darwinXinpcbIPv4Addr : darwinXinpcbForeignAddr+darwinXinpcbIPv4Addr+4]))
+ 		entry.localAddr = netip.AddrFrom4([4]byte(inp[darwinXinpcbLocalAddr+darwinXinpcbIPv4Addr : darwinXinpcbLocalAddr+darwinXinpcbIPv4Addr+4]))
++		entry.dualStack = flag&0x2 != 0 && entry.localAddr.IsUnspecified()
+ 		return entry, true
+ 	case flag&0x2 != 0:
+ 		entry.remoteAddr = netip.AddrFrom16([16]byte(inp[darwinXinpcbForeignAddr : darwinXinpcbForeignAddr+16]))
+@@ -212,11 +222,12 @@
+ 		return darwinConnectionEntry{}, darwinConnectionMatchExact, os.ErrInvalid
+ 	}
+ 	var localFallback darwinConnectionEntry
+-	var hasLocalFallback bool
++	var hasLocalFallback, ambiguousLocal bool
+ 	var wildcardFallback darwinConnectionEntry
+-	var hasWildcardFallback bool
++	var hasWildcardFallback, ambiguousWildcard bool
+ 	for _, entry := range entries {
+-		if entry.localPort != source.Port() || sourceAddr.BitLen() != entry.localAddr.BitLen() {
++		familyMatch := sourceAddr.BitLen() == entry.localAddr.BitLen() || (network == N.NetworkUDP && entry.dualStack)
++		if entry.localPort != source.Port() || !familyMatch {
+ 			continue
+ 		}
+ 		if entry.localAddr == sourceAddr && destination.IsValid() && entry.remotePort == destination.Port() && entry.remoteAddr == destination.Addr() {
+@@ -228,14 +239,23 @@
+ 		if network != N.NetworkUDP {
+ 			continue
+ 		}
+-		if !hasLocalFallback && entry.localAddr == sourceAddr {
+-			hasLocalFallback = true
+-			localFallback = entry
+-		}
+-		if !hasWildcardFallback && entry.localAddr.IsUnspecified() {
+-			hasWildcardFallback = true
+-			wildcardFallback = entry
+-		}
++		if entry.localAddr == sourceAddr {
++			if hasLocalFallback {
++				ambiguousLocal = ambiguousLocal || !sameDarwinSocketOwner(localFallback, entry)
++			} else {
++				hasLocalFallback, localFallback = true, entry
++			}
++		}
++		if entry.localAddr.IsUnspecified() {
++			if hasWildcardFallback {
++				ambiguousWildcard = ambiguousWildcard || !sameDarwinSocketOwner(wildcardFallback, entry)
++			} else {
++				hasWildcardFallback, wildcardFallback = true, entry
++			}
++		}
++	}
++	if ambiguousLocal || (!hasLocalFallback && ambiguousWildcard) {
++		return darwinConnectionEntry{}, darwinConnectionMatchExact, ErrNotFound
+ 	}
+ 	if hasLocalFallback {
+ 		return localFallback, darwinConnectionMatchLocalFallback, nil
+@@ -244,6 +264,10 @@
+ 		return wildcardFallback, darwinConnectionMatchWildcardFallback, nil
+ 	}
+ 	return darwinConnectionEntry{}, darwinConnectionMatchExact, ErrNotFound
++}
++
++func sameDarwinSocketOwner(a, b darwinConnectionEntry) bool {
++	return a.pid != 0 && a.pid == b.pid && a.effectivePID == b.effectivePID && a.uid == b.uid
+ }
+ 
+ func normalizeDarwinAddrPort(addrPort netip.AddrPort) netip.AddrPort {
+--- /dev/null
++++ b/common/process/searcher_darwin_responsibility.go
+@@ -0,0 +1,52 @@
++//go:build darwin
++
++package process
++
++import "strings"
++
++var (
++	darwinResponsiblePID = func(pid uint32) uint32 { return 0 }
++	darwinSameUser       = func(pid uint32, uid int32) bool { return false }
++	darwinParentPID      = func(pid uint32, uid int32) uint32 { return 0 }
++)
++
++func darwinAppPath(entry darwinConnectionEntry, executable string) string {
++	// A socket can designate the app it represents even when the socket
++	// belongs to a system service. Preserve the executable match separately.
++	if path := darwinAppPathForPID(entry, entry.effectivePID); path != "" {
++		return path
++	}
++
++	// For an external XPC service, use the responsible app for this instance.
++	if !strings.Contains(executable, ".app/Contents/") && strings.Contains(executable, ".xpc/Contents/MacOS/") {
++		if path := darwinAppPathForPID(entry, darwinResponsiblePID(entry.pid)); path != "" {
++			return path
++		}
++	}
++
++	// Tools launched via exec can have an executable bundled by a different
++	// app (for example Python in Xcode). A live same-user parent still owns
++	// this child. Independently launched apps reach launchd instead.
++	for pid, depth := entry.pid, 0; pid > 1 && depth < 16; depth++ {
++		parent := darwinParentPID(pid, entry.uid)
++		if parent <= 1 || parent == pid {
++			break
++		}
++		if path := darwinAppPathForPID(entry, parent); path != "" {
++			return path
++		}
++		pid = parent
++	}
++	return ""
++}
++
++func darwinAppPathForPID(entry darwinConnectionEntry, pid uint32) string {
++	if pid <= 1 || pid > 0x7fffffff || pid == entry.pid || !darwinSameUser(pid, entry.uid) {
++		return ""
++	}
++	path, err := getExecPathFromPID(pid)
++	if err != nil || !strings.HasPrefix(path, "/") || !strings.Contains(path, ".app/Contents/") {
++		return ""
++	}
++	return path
++}
+--- /dev/null
++++ b/common/process/searcher_darwin_responsibility_cgo.go
+@@ -0,0 +1,51 @@
++//go:build darwin && cgo
++
++package process
++
++/*
++#include <dlfcn.h>
++#include <libproc.h>
++#include <sys/proc_info.h>
++
++typedef pid_t (*responsible_pid_fn)(pid_t);
++
++static responsible_pid_fn lookup_responsible_pid(void) {
++    return (responsible_pid_fn)dlsym(RTLD_DEFAULT, "responsibility_get_pid_responsible_for_pid");
++}
++
++static pid_t responsible_app_pid(responsible_pid_fn lookup, pid_t child) {
++    return lookup(child);
++}
++
++static int proc_user_info(pid_t pid, uid_t uid, struct proc_bsdinfo *info) {
++    return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, info, sizeof(*info)) == sizeof(*info) && info->pbi_uid == uid;
++}
++
++static int proc_has_uid(pid_t pid, uid_t uid) {
++    struct proc_bsdinfo info;
++    return proc_user_info(pid, uid, &info);
++}
++
++static pid_t proc_parent_pid(pid_t pid, uid_t uid) {
++    struct proc_bsdinfo info;
++    return proc_user_info(pid, uid, &info) ? info.pbi_ppid : 0;
++}
++*/
++import "C"
++
++func init() {
++	darwinSameUser = func(pid uint32, uid int32) bool {
++		return C.proc_has_uid(C.pid_t(pid), C.uid_t(uid)) != 0
++	}
++
++	darwinParentPID = func(pid uint32, uid int32) uint32 {
++		return uint32(C.proc_parent_pid(C.pid_t(pid), C.uid_t(uid)))
++	}
++
++	// With this private OS function unavailable, keep explicit socket
++	// attribution and the original path matching.
++	lookup := C.lookup_responsible_pid()
++	if lookup != nil {
++		darwinResponsiblePID = func(pid uint32) uint32 { return uint32(C.responsible_app_pid(lookup, C.pid_t(pid))) }
++	}
++}
+--- /dev/null
++++ b/common/process/searcher_darwin_potok_test.go
+@@ -0,0 +1,38 @@
++//go:build darwin
++
++package process
++
++import (
++	"net/netip"
++	"testing"
++
++	N "github.com/sagernet/sing/common/network"
++)
++
++func TestPotokIPv6UDPMatchesADualStackSocket(t *testing.T) {
++	source := netip.MustParseAddrPort("[2001:db8::17]:53296")
++	target := netip.MustParseAddrPort("[2001:db8::23]:443")
++	socket := darwinConnectionEntry{localAddr: netip.IPv4Unspecified(), localPort: source.Port(), pid: 51, dualStack: true}
++	owner, kind, err := matchDarwinConnectionEntry([]darwinConnectionEntry{socket}, N.NetworkUDP, source, target)
++	if err != nil || kind != darwinConnectionMatchWildcardFallback || owner.pid != socket.pid {
++		t.Fatal("IPv6 did not match the owning dual-stack UDP socket")
++	}
++	other := socket
++	other.pid = 64
++	if _, _, err := matchDarwinConnectionEntry([]darwinConnectionEntry{socket, other}, N.NetworkUDP, source, target); err != ErrNotFound {
++		t.Fatal("ambiguous UDP sockets must not be attributed to an arbitrary app")
++	}
++}
++
++func TestPotokTCPMatchesTheExactAppSocket(t *testing.T) {
++	source := netip.MustParseAddrPort("192.0.2.10:53324")
++	target := netip.MustParseAddrPort("192.0.2.20:443")
++	socket := darwinConnectionEntry{localAddr: source.Addr(), localPort: source.Port(), remoteAddr: target.Addr(), remotePort: target.Port(), pid: 51}
++	other := socket
++	other.pid = 64
++	other.remotePort = 80
++	owner, kind, err := matchDarwinConnectionEntry([]darwinConnectionEntry{other, socket}, N.NetworkTCP, source, target)
++	if err != nil || kind != darwinConnectionMatchExact || owner.pid != socket.pid {
++		t.Fatal("TCP did not match the exact connection owner")
++	}
++}
+--- a/route/rule/rule_item_process_path_regex.go
++++ b/route/rule/rule_item_process_path_regex.go
+@@ -38,11 +38,13 @@
+ }
+ 
+ func (r *ProcessPathRegexItem) Match(metadata *adapter.InboundContext) bool {
+-	if metadata.ProcessInfo == nil || metadata.ProcessInfo.ProcessPath == "" {
++	owner := metadata.ProcessInfo
++	if owner == nil || (owner.ProcessPath == "" && owner.ResponsibleProcessPath == "") {
+ 		return false
+ 	}
+ 	for _, matcher := range r.matchers {
+-		if matcher.MatchString(metadata.ProcessInfo.ProcessPath) {
++		if (owner.ProcessPath != "" && matcher.MatchString(owner.ProcessPath)) ||
++			(owner.ResponsibleProcessPath != "" && matcher.MatchString(owner.ResponsibleProcessPath)) {
+ 			return true
+ 		}
+ 	}
+--- /dev/null
++++ b/route/rule/rule_item_process_path_regex_test.go
+@@ -0,0 +1,49 @@
++package rule
++
++import (
++	"testing"
++
++	"github.com/sagernet/sing-box/adapter"
++)
++
++func TestPotokAppRulesMatchOnlyTheOwner(t *testing.T) {
++	safari := "/Applications/Safari.app/Contents/MacOS/Safari"
++	chrome := "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper"
++	webkit := "/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking"
++	mail := "/System/Applications/Mail.app/Contents/MacOS/Mail"
++
++	browser, err := NewProcessPathRegexItem([]string{`^/Applications/Safari\.app/`})
++	if err != nil {
++		t.Fatal(err)
++	}
++	chromeRule, err := NewProcessPathRegexItem([]string{`^/Applications/Google Chrome\.app/`})
++	if err != nil {
++		t.Fatal(err)
++	}
++	mailRule, err := NewProcessPathRegexItem([]string{`^/System/Applications/Mail\.app/`})
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, test := range []struct {
++		title, actual, responsible string
++		safari, chrome, mail       bool
++	}{
++		{"Safari main executable", safari, "", true, false, false},
++		{"Safari's WebKit", webkit, safari, true, false, false},
++		{"owned external executable", "/usr/bin/curl", safari, true, false, false},
++		{"delegated socket without executable", "", safari, true, false, false},
++		{"Chrome embedded helper", chrome, "", false, true, false},
++		{"Mail's WebKit", webkit, mail, false, false, true},
++		{"unattributed WebKit", webkit, "", false, false, false},
++	} {
++		t.Run(test.title, func(t *testing.T) {
++			metadata := &adapter.InboundContext{ProcessInfo: &adapter.ConnectionOwner{
++				ProcessPath: test.actual, ResponsibleProcessPath: test.responsible,
++			}}
++			if browser.Match(metadata) != test.safari || chromeRule.Match(metadata) != test.chrome ||
++				mailRule.Match(metadata) != test.mail {
++				t.Fatal("app rule attributed to an incorrect application")
++			}
++		})
++	}
++}
+--- a/adapter/inbound.go
++++ b/adapter/inbound.go
+@@ -96,6 +96,7 @@
+ 	DestinationAddressMatchFromResponse bool
+ 	SourceGeoIPCode                     string
+ 	GeoIPCode                           string
++	LocalProxySocket                    *net.TCPConn
+ 	ProcessInfo                         *ConnectionOwner
+ 	SourceMACAddress                    net.HardwareAddr
+ 	SourceHostname                      string
+--- a/common/listener/listener_tcp.go
++++ b/common/listener/listener_tcp.go
+@@ -114,6 +114,10 @@
+ 		metadata.InboundDetour = l.listenOptions.Detour
+ 		metadata.Source = M.SocksaddrFromNet(conn.RemoteAddr()).Unwrap()
+ 		metadata.OriginDestination = M.SocksaddrFromNet(conn.LocalAddr()).Unwrap()
++		metadata.LocalProxySocket = nil
++		if metadata.Source.Addr.IsLoopback() && metadata.OriginDestination.Addr.IsLoopback() {
++			metadata.LocalProxySocket, _ = conn.(*net.TCPConn)
++		}
+ 		ctx := log.ContextWithNewID(l.ctx)
+ 		l.logger.InfoContext(ctx, "inbound connection from ", metadata.Source)
+ 		go l.connHandler.NewConnection(ctx, conn, metadata, nil)
+--- a/route/process_cache.go
++++ b/route/process_cache.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"context"
++	"net"
+ 	"net/netip"
+ 	"slices"
+ 	"strings"
+@@ -46,6 +47,15 @@
+ 		originDestination = metadata.Destination.AddrPort()
+ 	}
+ 	processInfo, err := r.findProcessInfoCached(ctx, metadata.Network, metadata.Source.AddrPort(), originDestination)
++	if peer := metadata.LocalProxySocket; peer != nil && metadata.Network == "tcp" {
++		metadata.LocalProxySocket = nil
++		if (processInfo == nil || processInfo.ProcessPath == "" && processInfo.ResponsibleProcessPath == "") &&
++			peer.RemoteAddr().(*net.TCPAddr).AddrPort() == metadata.Source.AddrPort() {
++			if peerInfo := process.LocalTCPPeerOwner(peer); peerInfo != nil {
++				processInfo, err = peerInfo, nil
++			}
++		}
++	}
+ 	if err != nil {
+ 		r.logger.InfoContext(ctx, "failed to search process: ", err)
+ 		return
+--- a/common/process/searcher.go
++++ b/common/process/searcher.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"context"
++	"net"
+ 	"net/netip"
+ 	"os/user"
+ 
+@@ -11,6 +12,9 @@
+ 	E "github.com/sagernet/sing/common/exceptions"
+ 	F "github.com/sagernet/sing/common/format"
+ )
++
++// Set by Darwin. Other platforms keep their native tuple-based searcher.
++var LocalTCPPeerOwner = func(_ *net.TCPConn) *adapter.ConnectionOwner { return nil }
+ 
+ type Searcher interface {
+ 	FindProcessInfo(ctx context.Context, network string, source netip.AddrPort, destination netip.AddrPort) (*adapter.ConnectionOwner, error)
+--- /dev/null
++++ b/common/process/searcher_darwin_peer.go
+@@ -0,0 +1,41 @@
++//go:build darwin
++
++package process
++
++import (
++	"net"
++	"os"
++
++	"github.com/sagernet/sing-box/adapter"
++	"golang.org/x/sys/unix"
++)
++
++func init() { LocalTCPPeerOwner = darwinLocalTCPPeerOwner }
++
++// The socket table may expose only the proxy's side of a loopback connection.
++// XNU's TCP_PEER_PID reports the actual connected peer for this socket.
++// On systems without the option, leave ownership undetermined.
++func darwinLocalTCPPeerOwner(conn *net.TCPConn) *adapter.ConnectionOwner {
++	const tcpPeerPID = 0x204 // bsd/netinet/tcp_private.h
++	raw, err := conn.SyscallConn()
++	if err != nil {
++		return nil
++	}
++	var pid int
++	if err = raw.Control(func(fd uintptr) {
++		pid, _ = unix.GetsockoptInt(int(fd), unix.IPPROTO_TCP, tcpPeerPID)
++	}); err != nil || pid <= 1 || pid > 0x7fffffff {
++		return nil
++	}
++	path, err := getExecPathFromPID(uint32(pid))
++	if err != nil || path == "" {
++		return nil
++	}
++	owner := &adapter.ConnectionOwner{ProcessID: uint32(pid), ProcessPath: path, UserId: -1}
++	uid := int32(os.Getuid())
++	if darwinSameUser(uint32(pid), uid) {
++		owner.UserId = uid
++		owner.ResponsibleProcessPath = darwinAppPath(darwinConnectionEntry{pid: uint32(pid), uid: uid}, path)
++	}
++	return owner
++}

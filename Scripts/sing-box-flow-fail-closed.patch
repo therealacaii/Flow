@@ -1,0 +1,152 @@
+--- a/option/route.go
++++ b/option/route.go
+@@ -8,7 +8,14 @@
+ 	Rules []string `json:"rules"`
+ }
+ 
++// FlowFailClosedOptions constrains direct TUN egress when classification is incomplete.
++type FlowFailClosedOptions struct {
++	RequireProcess bool `json:"require_process,omitempty"`
++	RequireDomain  bool `json:"require_domain,omitempty"`
++}
++
+ type RouteOptions struct {
++	FlowFailClosed             *FlowFailClosedOptions            `json:"flow_fail_closed,omitempty"`
+ 	FlowObservation            *FlowObservationOptions           `json:"flow_observation,omitempty"`
+ 	GeoIP                      *GeoIPOptions                     `json:"geoip,omitempty" schema:"omit"`
+ 	Geosite                    *GeositeOptions                   `json:"geosite,omitempty" schema:"omit"`
+--- a/route/router.go
++++ b/route/router.go
+@@ -25,6 +25,7 @@
+ var _ adapter.Router = (*Router)(nil)
+ 
+ type Router struct {
++	flowFailClosed         *option.FlowFailClosedOptions
+ 	observation            *flowObserver
+ 	ctx                    context.Context
+ 	logger                 log.ContextLogger
+@@ -58,6 +59,7 @@
+ 	}
+ 	return &Router{
+ 		observation:       observation,
++		flowFailClosed:    options.FlowFailClosed,
+ 		ctx:               ctx,
+ 		logger:            logFactory.NewLogger("router"),
+ 		inbound:           service.FromContext[adapter.InboundManager](ctx),
+@@ -69,7 +71,7 @@
+ 		httpClientManager: service.FromContext[adapter.HTTPClientManager](ctx),
+ 		rules:             make([]adapter.Rule, 0, len(options.Rules)),
+ 		ruleSetMap:        make(map[string]adapter.RuleSet),
+-		needFindProcess:   hasRule(options.Rules, isProcessRule) || hasDNSRule(dnsOptions.Rules, isProcessDNSRule) || options.FindProcess,
++		needFindProcess:   hasRule(options.Rules, isProcessRule) || hasDNSRule(dnsOptions.Rules, isProcessDNSRule) || options.FindProcess || (options.FlowFailClosed != nil && options.FlowFailClosed.RequireProcess),
+ 		needFindNeighbor:  hasRule(options.Rules, isNeighborRule) || hasDNSRule(dnsOptions.Rules, isNeighborDNSRule) || hasLocalNeighborDNSServer(dnsOptions.Servers) || options.FindNeighbor,
+ 		leaseFiles:        options.DHCPLeaseFiles,
+ 		pauseManager:      service.FromContext[pause.Manager](ctx),
+--- a/route/route.go
++++ b/route/route.go
+@@ -156,6 +156,11 @@
+ 		buf.ReleaseMulti(buffers)
+ 		return err
+ 	}
++	if r.flowRejectsUnidentifiedDirect(&metadata, selectedOutbound, chain[len(chain)-1]) {
++		r.observeFlow(&metadata, selectedRule, "", "rejected", nil)
++		buf.ReleaseMulti(buffers)
++		return E.New("Flow rejected a direct TUN connection with incomplete routing information")
++	}
+ 	for _, buffer := range buffers {
+ 		conn = bufio.NewCachedConn(conn, buffer)
+ 	}
+@@ -324,6 +329,11 @@
+ 		r.observeFlow(&metadata, selectedRule, "", "failed", nil)
+ 		N.ReleaseMultiPacketBuffer(packetBuffers)
+ 		return err
++	}
++	if r.flowRejectsUnidentifiedDirect(&metadata, selectedOutbound, chain[len(chain)-1]) {
++		r.observeFlow(&metadata, selectedRule, "", "rejected", nil)
++		N.ReleaseMultiPacketBuffer(packetBuffers)
++		return E.New("Flow rejected a direct TUN connection with incomplete routing information")
+ 	}
+ 	for _, buffer := range packetBuffers {
+ 		conn = bufio.NewCachedPacketConn(conn, buffer.Buffer, buffer.Destination)
+--- /dev/null
++++ b/route/flow_fail_closed.go
+@@ -0,0 +1,20 @@
++package route
++
++import (
++	"github.com/sagernet/sing-box/adapter"
++	C "github.com/sagernet/sing-box/constant"
++)
++
++// Run only after matchRule so DNS mapping and application data have been inspected.
++func (r *Router) flowRejectsUnidentifiedDirect(metadata *adapter.InboundContext, selected, actual adapter.Outbound) bool {
++	policy := r.flowFailClosed
++	if policy == nil || metadata.InboundType != C.TypeTun ||
++		(selected.Type() != C.TypeDirect && actual.Type() != C.TypeDirect) {
++		return false
++	}
++	owner := metadata.ProcessInfo
++	if policy.RequireProcess && (owner == nil || owner.ProcessPath == "" && owner.ResponsibleProcessPath == "") {
++		return true
++	}
++	return policy.RequireDomain && metadata.Domain == "" && !metadata.Destination.IsFqdn()
++}
+--- /dev/null
++++ b/route/flow_fail_closed_test.go
+@@ -0,0 +1,56 @@
++package route
++
++import (
++	"testing"
++
++	"github.com/sagernet/sing-box/adapter"
++	C "github.com/sagernet/sing-box/constant"
++	"github.com/sagernet/sing-box/option"
++	M "github.com/sagernet/sing/common/metadata"
++)
++
++type flowPolicyOutbound struct {
++	adapter.Outbound
++	kind string
++}
++
++func (f flowPolicyOutbound) Type() string { return f.kind }
++
++func TestFlowProtectedTUNRejectsUnidentifiedDirectEgress(t *testing.T) {
++	direct := flowPolicyOutbound{kind: C.TypeDirect}
++	group := flowPolicyOutbound{kind: "flow-group"}
++	proxy := flowPolicyOutbound{kind: C.TypeSOCKS}
++	r := Router{flowFailClosed: &option.FlowFailClosedOptions{RequireProcess: true, RequireDomain: true}}
++	flow := adapter.InboundContext{Inbound: "tun-in", InboundType: C.TypeTun}
++	if !r.flowRejectsUnidentifiedDirect(&flow, group, direct) {
++		t.Fatal("unknown process and domain reached a direct group fallback")
++	}
++	if r.flowRejectsUnidentifiedDirect(&flow, group, proxy) {
++		t.Fatal("a protected proxy path was rejected")
++	}
++	flow.ProcessInfo = &adapter.ConnectionOwner{ResponsibleProcessPath: "/Applications/Fixture.app/Contents/MacOS/Fixture"}
++	if !r.flowRejectsUnidentifiedDirect(&flow, direct, direct) {
++		t.Fatal("unknown domain reached the direct path")
++	}
++	flow.Destination = M.Socksaddr{Fqdn: "fixture.invalid", Port: 443}
++	if r.flowRejectsUnidentifiedDirect(&flow, direct, direct) {
++		t.Fatal("known responsible process and mapped domain were rejected")
++	}
++	flow.ProcessInfo = &adapter.ConnectionOwner{ProcessPath: "/usr/bin/curl"}
++	flow.Destination = M.Socksaddr{}
++	flow.Domain = "sniffed.invalid"
++	if r.flowRejectsUnidentifiedDirect(&flow, direct, direct) {
++		t.Fatal("known executable and sniffed domain were rejected")
++	}
++	flow.ProcessInfo = nil
++	flow.Inbound = "health"
++	flow.InboundType = C.TypeDirect
++	if r.flowRejectsUnidentifiedDirect(&flow, direct, direct) {
++		t.Fatal("a local control flow was subjected to TUN policy")
++	}
++	flow.InboundType = C.TypeTun
++	r.flowFailClosed = nil
++	if r.flowRejectsUnidentifiedDirect(&flow, direct, direct) {
++		t.Fatal("opt-in guard changed an ordinary TUN")
++	}
++}

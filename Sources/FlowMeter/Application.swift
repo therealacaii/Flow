@@ -1,0 +1,626 @@
+import AppKit
+import Combine
+import SwiftUI
+
+@main
+@MainActor
+enum FlowApplication {
+    static func main() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--flow-service-check-fixture") {
+            ServiceCheckFixture.launch()
+            return
+        }
+        #endif
+        let application = NSApplication.shared
+        let delegate = FlowDelegate()
+        application.delegate = delegate
+        withExtendedLifetime(delegate) { application.run() }
+    }
+}
+
+@MainActor
+private final class TrafficWindow: NSPanel {
+    var closePanel: (() -> Void)?
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { closePanel?() }
+}
+
+enum VPNMenuBarIndicator: Equatable {
+    case hidden, connected, blocking
+
+    init(state: TunnelEngineState, protectionActive: Bool, relayUnavailable: Bool, routerUnavailable: Bool = false, upstreamVerified: Bool) {
+        guard state == .connected else { self = .hidden; return }
+        if relayUnavailable || routerUnavailable { self = protectionActive ? .blocking : .hidden }
+        else { self = upstreamVerified ? .connected : .hidden }
+    }
+}
+
+@MainActor
+final class VPNStatusDot: NSView {
+    var indicator: VPNMenuBarIndicator = .hidden {
+        didSet {
+            isHidden = indicator == .hidden
+            needsDisplay = true
+        }
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        switch indicator {
+        case .hidden: return
+        case .connected: NSColor.systemGreen.setFill()
+        case .blocking: NSColor.systemRed.setFill()
+        }
+        NSBezierPath(ovalIn: bounds).fill()
+    }
+}
+
+@MainActor
+private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private let model = FlowPanelModel()
+    private let archive = HistoryModel()
+    private let routes = RouteModel()
+    private let rules = RulesModel()
+    private let vpn = VPNModel()
+    private let appearance = AppearanceSettings()
+    private let navigation = WorkspaceNavigation()
+    private var workspace: NSWindow?
+    private var settingsWindow: NSWindow?
+    private var helpWindow: NSWindow?
+    private let panel = TrafficWindow(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+    private var lastAnchor: (screen: NSScreen, x: CGFloat)?
+    private var host: NSHostingView<FlowPanel>?
+    private var statusItem: NSStatusItem?
+    private let statusDot = VPNStatusDot()
+    private var monitor: FlowMonitor?
+    private var outsideClickMonitor: Any?
+    private var localClickMonitor: Any?
+    private var shortcutMonitor: Any?
+    private var languageObservation: AnyCancellable?
+    private var tunnelObservation: AnyCancellable?
+    private var systemIsAsleep = false
+    private var screensAreAsleep = false
+    private var dismissPanelAfterSleep = false
+    private var displayRefresh: Task<Void, Never>?
+    private var monitorResume: Task<Void, Never>?
+    private var terminationRequest: Task<Void, Never>?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        appearance.applyTheme()
+        let item = NSStatusBar.system.statusItem(withLength: max(35, NSStatusBar.system.thickness))
+        item.autosaveName = "FlowMeter"
+        statusItem = item
+        if let button = item.button {
+            button.image = NSImage(systemSymbolName: "arrow.up.arrow.down", accessibilityDescription: nil)
+            button.image?.isTemplate = true
+            button.target = self
+            button.action = #selector(togglePanel)
+            statusDot.translatesAutoresizingMaskIntoConstraints = false
+            statusDot.setAccessibilityElement(false)
+            button.addSubview(statusDot)
+            NSLayoutConstraint.activate([
+                statusDot.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 12),
+                statusDot.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+                statusDot.widthAnchor.constraint(equalToConstant: 6),
+                statusDot.heightAnchor.constraint(equalTo: statusDot.widthAnchor)
+            ])
+        }
+        let tunnel = vpn.tunnel
+        tunnelObservation = tunnel.objectWillChange.merge(with: vpn.objectWillChange)
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.updateStatusItem() }
+            }
+
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .floating
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.transient, .moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
+        panel.closePanel = { [weak self] in self?.dismissPanel() }
+        FlowHoverHelp.shared.register(panel)
+        FlowHoverHelp.shared.start()
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
+        center.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        center.addObserver(self, selector: #selector(screensDidSleep), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        center.addObserver(self, selector: #selector(screensDidWake), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        center.addObserver(self, selector: #selector(dismissPanelForEnvironmentChange), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        updateLocalizedChrome()
+        languageObservation = appearance.$language.dropFirst().sink { [weak self] _ in
+            Task { @MainActor in self?.updateLocalizedChrome() }
+        }
+        shortcutMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            self?.handleShortcut(event) == true ? nil : event
+        }
+        offerWelcome()
+        monitor = FlowMonitor(model: model, archive: archive)
+        monitor?.start()
+    }
+
+    private func offerWelcome() {
+        let key = "welcome.shown"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let folder = URL.applicationSupportDirectory.appending(path: "local.potok.FlowMeter")
+        let hadHistory = FileManager.default.fileExists(atPath: folder.appending(path: "History.sqlite").path)
+        let hadProfiles = FileManager.default.fileExists(atPath: folder.appending(path: "VPN/profiles.sealed").path)
+        UserDefaults.standard.set(true, forKey: key)
+        guard !hadHistory && !hadProfiles else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let welcome = NSAlert()
+            welcome.messageText = tr("Flow в строке меню")
+            welcome.informativeText = tr("Значок с двумя стрелками открывает панель трафика и быстрые действия VPN.")
+            welcome.addButton(withTitle: tr("Посмотреть трафик"))
+            welcome.addButton(withTitle: tr("Настроить VPN"))
+            welcome.addButton(withTitle: tr("Позже")).keyEquivalent = "\u{1b}"
+            NSApp.activate()
+            switch welcome.runModal() {
+            case .alertFirstButtonReturn: showWorkspace(.history)
+            case .alertSecondButtonReturn: showWorkspace(.vpn)
+            default: break
+            }
+        }
+    }
+
+    @objc private func togglePanel() {
+        if panel.isVisible { dismissPanel() } else { showPanel(fromMenu: true) }
+    }
+
+    private func showPanel(fromMenu: Bool) {
+        guard let button = statusItem?.button else { return }
+        vpn.load()
+        if fromMenu { vpn.tunnel.refreshRetainedGuard() }
+        // The menu bar can be hosted in another process. Use its X coordinate
+        // for the anchor, and the actual display for the window's top edge.
+        let screens = NSScreen.screens
+        let pointer = NSEvent.mouseLocation
+        let pointerScreen = screens.first { $0.frame.contains(pointer) }
+        let buttonFrame = button.window?.convertToScreen(button.convert(button.bounds, to: nil))
+        let anchorScreen = buttonFrame.flatMap { rect in
+            screens.first {
+                rect.width > 0 && rect.midX >= $0.frame.minX && rect.midX < $0.frame.maxX &&
+                    abs($0.frame.maxY - rect.midY) <= max($0.safeAreaInsets.top, NSStatusBar.system.thickness) + 3
+            }
+        }
+        let clickScreen = fromMenu ? pointerScreen.flatMap { screen in
+            pointer.y >= screen.frame.maxY - max(screen.safeAreaInsets.top, NSStatusBar.system.thickness) - 2 ? screen : nil
+        } : nil
+        guard let screen = clickScreen ?? anchorScreen ?? pointerScreen ?? NSScreen.main else { return }
+        let anchorX: CGFloat
+        if screen == anchorScreen, let buttonFrame {
+            anchorX = buttonFrame.midX
+        } else if clickScreen != nil {
+            anchorX = pointer.x
+        } else if let lastAnchor, lastAnchor.screen == screen {
+            anchorX = lastAnchor.x
+        } else {
+            anchorX = screen.visibleFrame.maxX - FlowPanel.width / 2
+        }
+        lastAnchor = (screen, anchorX)
+        let frame = panelFrame(on: screen, anchorX: anchorX)
+        // Use the samples gathered while the panel was closed in the first layout pass.
+        monitor?.setPanelVisible(!systemIsAsleep && !screensAreAsleep)
+        if host == nil {
+            let view = FlowPanel(
+                model: model, vpn: vpn, appearance: appearance,
+                onSettings: { [weak self] in self?.showSettings() },
+                onQuit: { NSApp.terminate(nil) },
+                onRoutes: { [weak self] in self?.showWorkspace(.routes) },
+                onHistory: { [weak self] target in
+                    self?.archive.openHistory(target)
+                    self?.showWorkspace(.history)
+                },
+                onVPN: { [weak self] in self?.showWorkspace(.vpn) },
+                onRules: { [weak self] in self?.showWorkspace(.rules) },
+                onResize: { [weak self] in self?.resizePanel() }
+            )
+            let newHost = NSHostingView(rootView: view)
+            newHost.sizingOptions = []
+            newHost.frame = CGRect(origin: .zero, size: frame.size)
+            newHost.autoresizingMask = [.width, .height]
+            panel.contentView = newHost
+            host = newHost
+        }
+        panel.setFrame(frame, display: true)
+        panel.makeKeyAndOrderFront(nil)
+        watchOutsideClicks()
+    }
+
+    private func panelFrame(on screen: NSScreen, anchorX: CGFloat) -> CGRect {
+        PanelPlacement.frame(
+            visible: screen.visibleFrame,
+            menuBottom: screen.frame.maxY - max(screen.safeAreaInsets.top, NSStatusBar.system.thickness),
+            anchorX: anchorX,
+            preferred: CGSize(width: FlowPanel.width, height: model.preferredHeight(hasServerList: vpn.selectedProfile != nil))
+        )
+    }
+
+    private func resizePanel() {
+        guard panel.isVisible, let (screen, x) = lastAnchor else { return }
+        panel.setFrame(panelFrame(on: screen, anchorX: x), display: true)
+    }
+
+
+    @objc private func dismissPanel() {
+        monitor?.setPanelVisible(false)
+        FlowHoverHelp.shared.dismiss()
+        guard !systemIsAsleep && !screensAreAsleep else {
+            dismissPanelAfterSleep = true
+            return
+        }
+        dismissPanelAfterSleep = false
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+        if let localClickMonitor { NSEvent.removeMonitor(localClickMonitor) }
+        outsideClickMonitor = nil
+        localClickMonitor = nil
+        if panel.isVisible { panel.orderOut(nil) }
+    }
+
+    private func watchOutsideClicks() {
+        guard outsideClickMonitor == nil, localClickMonitor == nil else { return }
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
+            self?.dismissIfOutside()
+        }
+        localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+            // A SwiftUI popover or sheet can extend past the panel's frame.
+            if let self, event.window !== panel, event.window?.parent !== panel,
+               event.window?.sheetParent !== panel {
+                dismissIfOutside()
+            }
+            return event
+        }
+    }
+
+    private func dismissIfOutside() {
+        let point = NSEvent.mouseLocation
+        if panel.frame.contains(point) { return }
+        // The menu bar may deliver the same click from its own process.
+        // Let the status button toggle the panel exactly once on mouse-up.
+        if let (screen, x) = lastAnchor,
+           screen.frame.contains(point),
+           point.y >= screen.frame.maxY - max(screen.safeAreaInsets.top, NSStatusBar.system.thickness),
+           abs(point.x - x) <= (statusItem?.length ?? NSStatusBar.system.thickness) / 2 + 2 { return }
+        dismissPanel()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if helpWindow?.isVisible == true { helpWindow?.makeKeyAndOrderFront(nil) }
+        else if settingsWindow?.isVisible == true { settingsWindow?.makeKeyAndOrderFront(nil) }
+        else if workspace?.isVisible == true { workspace?.makeKeyAndOrderFront(nil) }
+        else { showPanel(fromMenu: false) }
+        return true
+    }
+
+    private func showWorkspace(_ page: WorkspacePage) {
+        dismissPanel()
+        navigation.page = page
+        if page == .vpn { vpn.tunnel.refreshRetainedGuard() }
+        if workspace == nil {
+            let root = FlowWorkspace(navigation: navigation, history: archive, routes: routes,
+                                     rules: rules, vpn: vpn) { [weak self] in
+                self?.showSettings()
+            }
+            let controller = NSHostingController(rootView: root)
+            controller.sizingOptions = []
+            let window = NSWindow(contentViewController: controller)
+            window.delegate = self
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            window.title = "Flow"
+            window.isReleasedWhenClosed = false
+            window.setContentSize(NSSize(width: 975, height: 640))
+            window.minSize = NSSize(width: 730, height: 460)
+            window.center()
+            window.setFrameAutosaveName("PotokWorkspace")
+            FlowHoverHelp.shared.register(window)
+            workspace = window
+        }
+        fitWorkspaceToScreen()
+        NSApp.activate()
+        workspace?.makeKeyAndOrderFront(nil)
+        updateWorkspaceVisibility()
+    }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        if notification.object as? NSWindow === workspace { updateWorkspaceVisibility() }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if notification.object as? NSWindow === workspace { navigation.setWindowVisible(false) }
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) {
+        if notification.object as? NSWindow === workspace { navigation.setWindowVisible(false) }
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        if notification.object as? NSWindow === workspace { updateWorkspaceVisibility() }
+    }
+
+    private func updateWorkspaceVisibility() {
+        let visible = if let workspace {
+            !systemIsAsleep && !screensAreAsleep && workspace.isVisible && !workspace.isMiniaturized &&
+                workspace.occlusionState.contains(.visible)
+        } else {
+            false
+        }
+        navigation.setWindowVisible(visible)
+    }
+
+    @objc private func showSettings() {
+        dismissPanel()
+        if settingsWindow == nil {
+            let root = AppearanceSettingsView(settings: appearance) { [weak self] in self?.showHelp() }
+            let controller = NSHostingController(rootView: root)
+            let window = NSWindow(contentViewController: controller)
+            window.title = tr("Настройки Flow")
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.setContentSize(controller.view.fittingSize)
+            window.center()
+            FlowHoverHelp.shared.register(window)
+            settingsWindow = window
+        }
+        NSApp.activate()
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func showHelp() {
+        if helpWindow == nil {
+            let controller = NSHostingController(rootView: FlowHelpView(settings: appearance))
+            controller.sizingOptions = []
+            let window = NSWindow(contentViewController: controller)
+            window.title = tr("Справка Flow")
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.isReleasedWhenClosed = false
+            window.contentMinSize = NSSize(width: 700, height: 440)
+            window.setContentSize(NSSize(width: 948, height: 655))
+            if let settingsWindow {
+                window.setFrameOrigin(NSPoint(x: settingsWindow.frame.midX - window.frame.width / 2,
+                                              y: settingsWindow.frame.midY - window.frame.height / 2))
+            } else {
+                window.center()
+            }
+            FlowHoverHelp.shared.register(window)
+            helpWindow = window
+        }
+        fitHelpToScreen()
+        NSApp.activate()
+        helpWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    private func updateLocalizedChrome() {
+        FlowHoverHelp.shared.dismiss()
+        let name = "Flow"
+        updateStatusItem()
+        panel.title = name
+        workspace?.title = name
+        settingsWindow?.title = tr("Настройки Flow")
+        helpWindow?.title = tr("Справка Flow")
+        installMainMenu()
+    }
+
+    private func updateStatusItem() {
+        let tunnel = vpn.tunnel
+        let indicator = VPNMenuBarIndicator(state: tunnel.state, protectionActive: tunnel.protectionActive,
+                                            relayUnavailable: tunnel.relayUnavailable, routerUnavailable: tunnel.routerUnavailable,
+                                            upstreamVerified: tunnel.upstreamHealth == .reachable)
+        statusDot.indicator = indicator
+        let status: String?
+        switch indicator {
+        case .blocking: status = tr("Kill switch блокирует трафик по правилам VPN")
+        case .connected:
+            status = [tr("VPN подключён"), vpn.activeTunnelServerName, vpn.connectedTrafficScope].compactMap { $0 }.joined(separator: " · ")
+        case .hidden:
+            status = if tunnel.retainedGuardWithoutPeer {
+                tr(verbatim: tunnel.message)
+            } else { switch tunnel.state {
+            case .off: nil
+            case .preparing: tr("Подключение VPN")
+            case .authorizing: tr("Ожидание разрешения")
+            case .connected:
+                switch tunnel.upstreamHealth {
+                case .checking: tr("Туннель запущен · проверяем выход")
+                case .unreachable: tr("Туннель запущен · проверка выхода не прошла")
+                default: tr("Туннель запущен")
+                }
+            case .stopping: tr("Отключение VPN")
+            case .failed: tr("Ошибка VPN")
+            }
+            }
+        }
+        statusItem?.button?.setAccessibilityLabel("Flow")
+        statusItem?.button?.setAccessibilityValue(status)
+        statusItem?.button?.toolTip = status.map { "Flow · \($0)" } ?? tr("Flow — сетевой трафик приложений")
+    }
+
+    private func installMainMenu() {
+        let bar = NSMenu()
+        func submenu(_ title: String) -> NSMenu {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let menu = NSMenu(title: title)
+            item.submenu = menu; bar.addItem(item)
+            return menu
+        }
+        let applicationMenu = submenu("Flow")
+        let settings = applicationMenu.addItem(withTitle: tr("Настройки…"), action: #selector(showSettings), keyEquivalent: ",")
+        settings.target = self
+        applicationMenu.addItem(.separator())
+        applicationMenu.addItem(withTitle: tr("Завершить Flow"), action: #selector(NSApp.terminate(_:)), keyEquivalent: "q")
+        let edit = submenu(tr("Правка"))
+        for (title, action, key) in [(tr("Отменить правку"),"undo:","z"), (tr("Вырезать"),"cut:","x"),
+                                     (tr("Скопировать"),"copy:","c"), (tr("Вставить"),"paste:","v"), (tr("Выбрать всё"),"selectAll:","a")] {
+            edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key)
+        }
+        let sections = submenu(tr("Разделы"))
+        for (index, page) in WorkspacePage.allCases.enumerated() {
+            let item = sections.addItem(withTitle: page.title, action: #selector(openSection(_:)),
+                                        keyEquivalent: String(index + 1))
+            item.target = self
+            item.tag = index
+        }
+        submenu(tr("Окно")).addItem(withTitle: tr("Закрыть окно"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let guide = submenu(tr("Справка")).addItem(withTitle: tr("Руководство Flow"), action: #selector(showHelp), keyEquivalent: "?")
+        guide.target = self
+        NSApp.mainMenu = bar
+    }
+
+    @objc private func openSection(_ sender: NSMenuItem) {
+        let pages = WorkspacePage.allCases
+        guard pages.indices.contains(sender.tag) else { return }
+        showWorkspace(pages[sender.tag])
+    }
+
+    private func handleShortcut(_ event: NSEvent) -> Bool {
+        let modifiers: NSEvent.ModifierFlags = [.command, .shift, .option, .control]
+        guard event.modifierFlags.intersection(modifiers) == .command,
+              let window = event.window, window.attachedSheet == nil,
+              window === workspace || window === settingsWindow || window === panel || window === helpWindow,
+              let key = event.charactersIgnoringModifiers else { return false }
+
+        // Menu-bar apps can have a focused window while macOS displays another app's menu.
+        if key == "," {
+            showSettings()
+            return true
+        }
+        let pages = WorkspacePage.allCases
+        if let index = Int(key), (1...pages.count).contains(index) {
+            showWorkspace(pages[index - 1])
+            return true
+        }
+        return false
+    }
+
+    @objc private func dismissPanelForEnvironmentChange() {
+        if !dismissPanelAfterSleep { dismissPanel() }
+    }
+
+    func applicationDidResignActive(_ notification: Notification) { dismissPanelForEnvironmentChange() }
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        scheduleDisplayRefresh()
+    }
+
+    private func scheduleDisplayRefresh() {
+        displayRefresh?.cancel()
+        displayRefresh = nil
+        guard !systemIsAsleep && !screensAreAsleep else { return }
+        displayRefresh = Task { [weak self] in
+            // AppKit can announce several display configurations while waking.
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            guard let self else { return }
+            displayRefresh = nil
+            if dismissPanelAfterSleep { dismissPanel() }
+            else if panel.isVisible { showPanel(fromMenu: false) }
+            fitWorkspaceToScreen()
+            fitHelpToScreen()
+        }
+    }
+
+    private func fitHelpToScreen() {
+        guard let window = helpWindow, let screen = window.screen ?? settingsWindow?.screen ?? NSScreen.main else {
+            return
+        }
+        let fitted = PanelPlacement.workspaceFrame(window.frame, on: screen.visibleFrame)
+        if fitted != window.frame { window.setFrame(fitted, display: window.isVisible) }
+    }
+
+    private func fitWorkspaceToScreen() {
+        guard let window = workspace, let screen = window.screen ?? NSScreen.main else { return }
+        let fitted = PanelPlacement.workspaceFrame(window.frame, on: screen.visibleFrame)
+        if fitted != window.frame { window.setFrame(fitted, display: window.isVisible) }
+    }
+
+    @objc private func willSleep() {
+        FlowHoverHelp.shared.dismiss()
+        systemIsAsleep = true
+        vpn.tunnel.powerDidChange(.systemWillSleep)
+        dismissPanelAfterSleep = true
+        displayRefresh?.cancel()
+        displayRefresh = nil
+        monitorResume?.cancel()
+        monitorResume = nil
+        monitor?.setPanelVisible(false)
+        monitor?.suspend()
+        updateWorkspaceVisibility()
+    }
+
+    @objc private func didWake() {
+        vpn.tunnel.powerDidChange(.systemDidWake)
+        guard systemIsAsleep else { return }
+        systemIsAsleep = false
+        // Some wakes have no display event, e.g. a Mac running with its lid closed.
+        scheduleMonitorResume(after: screensAreAsleep ? .seconds(8) : .seconds(1))
+        updateWorkspaceVisibility()
+        scheduleDisplayRefresh()
+    }
+
+    @objc private func screensDidSleep() {
+        FlowHoverHelp.shared.dismiss()
+        screensAreAsleep = true
+        vpn.tunnel.powerDidChange(.screensDidSleep)
+        dismissPanelAfterSleep = true
+        displayRefresh?.cancel()
+        displayRefresh = nil
+        monitor?.setPanelVisible(false)
+        updateWorkspaceVisibility()
+    }
+
+    @objc private func screensDidWake() {
+        screensAreAsleep = false
+        vpn.tunnel.powerDidChange(.screensDidWake)
+        if !systemIsAsleep && monitorResume != nil { scheduleMonitorResume(after: .seconds(1)) }
+        updateWorkspaceVisibility()
+        scheduleDisplayRefresh()
+    }
+
+    private func scheduleMonitorResume(after delay: Duration) {
+        monitorResume?.cancel()
+        monitorResume = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            guard let self else { return }
+            monitorResume = nil
+            monitor?.start()
+        }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard terminationRequest == nil else { return .terminateLater }
+        let tunnel = vpn.tunnel
+        vpn.prepareToQuit()
+        if tunnel.state == .off || tunnel.state == .failed { return .terminateNow }
+        terminationRequest = Task { [weak self] in
+            // While macOS waits for this reply, users can complete or cancel
+            // any native authorization and Flow keeps its controls available.
+            while tunnel.state == .stopping {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard let self else { sender.reply(toApplicationShouldTerminate: false); return }
+            terminationRequest = nil
+            let released = tunnel.state == .off
+            if !released { vpn.quitWasCancelled() }
+            sender.reply(toApplicationShouldTerminate: released)
+            if !released { showWorkspace(.vpn) }
+        }
+        return .terminateLater
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        FlowHoverHelp.shared.stop()
+        displayRefresh?.cancel()
+        monitorResume?.cancel()
+        dismissPanel()
+        if let shortcutMonitor { NSEvent.removeMonitor(shortcutMonitor) }
+        monitor?.suspend()
+        archive.flush()
+        rules.stop()
+        vpn.cancelTesting()
+        vpn.disconnect()
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+    }
+}
+

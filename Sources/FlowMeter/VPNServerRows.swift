@@ -1,0 +1,318 @@
+import SwiftUI
+
+extension VPNTestResult {
+    var httpsSummary: String {
+        milliseconds == nil ? tr("Сбой HTTPS до Apple") : tr("HTTPS до Apple · \(displayValue)")
+    }
+
+    var measurementHelp: String {
+        let date = measuredAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
+            .locale(FlowLocalization.shared.language.locale))
+        return httpsSummary + " · " + date
+    }
+}
+
+struct VPNServerRows: View {
+    @ObservedObject var model: VPNModel
+    @ObservedObject private var tunnel: TunnelEngine
+    @ObservedObject private var engine: VPNEngine
+    let profile: VPNProfile
+    var maxListHeight: CGFloat?
+    let onSelection: (VPNServerChoice) -> Void
+    @State private var search = ""
+    @State private var keyboard = VPNServerKeyboard()
+
+    init(model: VPNModel, profile: VPNProfile, maxListHeight: CGFloat? = nil,
+         onSelection: @escaping (VPNServerChoice) -> Void) {
+        self.model = model
+        self.tunnel = model.tunnel
+        self.engine = model.engine
+        self.profile = profile
+        self.maxListHeight = maxListHeight
+        self.onSelection = onSelection
+    }
+
+    var body: some View {
+        let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nodes = term.isEmpty ? profile.nodes : profile.nodes.filter {
+            model.serverLabel(for: $0, in: profile.id).localizedStandardContains(term) ||
+                $0.protocolName.localizedStandardContains(term)
+        }
+        let autoCount = profile.nodes.filter { !$0.usesHapp }.count
+        let showAuto = autoCount > 0 && (term.isEmpty || tr("Автовыбор").localizedStandardContains(term))
+        let choices: [VPNServerChoice] = (showAuto ? [.automatic] : []) + nodes.map { .node($0.id) }
+        return ScrollViewReader { proxy in
+            VStack(alignment: .leading, spacing: 5) {
+                if profile.nodes.count > 6 {
+                    ServerSearchField(text: $search) {
+                        guard model.canChooseServer, let first = choices.first else { return false }
+                        keyboard.focus(first) { proxy.scrollTo(first) }
+                        return true
+                    }
+                    .frame(height: 24)
+                    if !term.isEmpty {
+                        Text(tr("Найдено серверов: \(nodes.count) из \(profile.nodes.count)"))
+                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                }
+                let items = rows(nodes, showAuto: showAuto, autoCount: autoCount, term: term) { choice, step in
+                    guard let index = choices.firstIndex(of: choice) else { return }
+                    let next = index + step
+                    if choices.indices.contains(next) {
+                        let target = choices[next]
+                        keyboard.focus(target) { proxy.scrollTo(target) }
+                    }
+                }
+                if let maxListHeight {
+                    ScrollView { items }
+                        .flowScrollGutter()
+                        .frame(height: min(maxListHeight, CGFloat(max(choices.count, 1)) * 36))
+                        .accessibilityLabel(tr("Серверы"))
+                } else {
+                    items
+                }
+            }
+            .onChange(of: choices) {
+                if let pending = keyboard.pending, !choices.contains(pending) { keyboard.pending = nil }
+            }
+            .onChange(of: profile.id) {
+                search = ""
+                keyboard.pending = nil
+            }
+        }
+    }
+
+    private func rows(_ nodes: [VPNNode], showAuto: Bool, autoCount: Int, term: String,
+                      move: @escaping (VPNServerChoice, Int) -> Void) -> some View {
+        return Group {
+            if nodes.isEmpty && !showAuto {
+                Text(term.isEmpty ? tr("В списке нет серверов") : tr("Серверы не найдены"))
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                LazyVStack(spacing: 2) {
+                    if showAuto { automaticServerRow(count: autoCount, move: move) }
+
+                    ForEach(nodes, id: \.id) { node in
+                        let selected = model.savedServerChoice == .node(node.id)
+                        let name = model.serverLabel(for: node, in: profile.id)
+                        let protocolName = vpnDisplayName(node.protocolName, fallback: tr("Прокси"))
+                        let test = model.latestProbeResult(for: node.id)
+                        let role = model.activeRole(of: node.id, in: profile.id)?.label
+                        let action = model.serverChoiceActionDescription(.node(node.id))
+                        let spoken = [name, protocolName, role, action, test?.httpsSummary].compactMap { $0 }.joined(separator: ", ")
+                        let help = [name, protocolName, action, test?.measurementHelp].compactMap { $0 }.joined(separator: "\n")
+                        HStack(spacing: 9) {
+                            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(selected ? Color.accentColor : .secondary)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(name).lineLimit(1).truncationMode(.middle)
+                                if let role {
+                                    Text(role).font(.caption.weight(.medium))
+                                }
+                                if let action {
+                                    Text(action)
+                                        .font(.caption).foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                if let test {
+                                    Text(test.httpsSummary).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer(minLength: 4)
+                            Text(protocolName)
+                                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .background(selected ? Color.primary.opacity(0.07) : .clear, in: .rect(cornerRadius: 7))
+                        .accessibilityHidden(true)
+                        .overlay {
+                            rowButton(.node(node.id), name: spoken, help: help, selected: selected, move: move)
+                        }
+                        .id(VPNServerChoice.node(node.id))
+                    }
+                }
+            }
+        }
+    }
+
+    private func automaticServerRow(count: Int, move: @escaping (VPNServerChoice, Int) -> Void) -> some View {
+        let selected = model.savedServerChoice == .automatic
+        let action = model.serverChoiceActionDescription(.automatic)
+        let single = count == 1 ? tr("Доступен один сервер") : nil
+        let name = [tr("Автовыбор"), single, action].compactMap { $0 }.joined(separator: ", ")
+        let help = [action, tr("Подключиться к лучшему серверу из ответивших за отведённое время.")]
+            .compactMap { $0 }.joined(separator: "\n")
+        return HStack(spacing: 9) {
+            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(selected ? Color.accentColor : .secondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tr("Автовыбор"))
+                if let single { Text(single).font(.caption).foregroundStyle(.secondary) }
+                if let action {
+                    Text(action).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 4)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .background(selected ? Color.primary.opacity(0.07) : .clear, in: .rect(cornerRadius: 7))
+        .accessibilityHidden(true)
+        .overlay {
+            rowButton(.automatic, name: name, help: help, selected: selected, move: move)
+        }
+        .id(VPNServerChoice.automatic)
+    }
+
+    private func rowButton(_ choice: VPNServerChoice, name: String, help: String, selected: Bool,
+                           move: @escaping (VPNServerChoice, Int) -> Void) -> some View {
+        ServerRowControl(choice: choice, keyboard: keyboard, name: name, help: help,
+                         enabled: model.canChooseServer, selected: selected,
+                         choose: { onSelection(choice) }, move: { move(choice, $0) })
+    }
+}
+
+@MainActor
+final class VPNServerKeyboard {
+    private struct Entry { weak var button: VPNServerRowButton? }
+    private var buttons: [VPNServerChoice: Entry] = [:]
+    var pending: VPNServerChoice?
+
+    func focus(_ choice: VPNServerChoice, scroll: () -> Void) {
+        pending = choice
+        scroll()
+        if let button = buttons[choice]?.button { finishFocus(choice, button) }
+    }
+
+    func register(_ choice: VPNServerChoice, button: VPNServerRowButton) {
+        buttons[choice] = Entry(button: button)
+        finishFocus(choice, button)
+    }
+
+    private func finishFocus(_ choice: VPNServerChoice, _ button: VPNServerRowButton) {
+        guard pending == choice, button.isEnabled, let window = button.window,
+              window.makeFirstResponder(button) else { return }
+        pending = nil
+    }
+}
+
+final class VPNServerRowButton: NSButton {
+    var choose: () -> Void = {}
+    var move: (Int) -> Void = { _ in }
+    var joinedWindow: () -> Void = {}
+
+    override var acceptsFirstResponder: Bool { isEnabled }
+    override var needsPanelToBecomeKey: Bool { true }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { joinedWindow() }
+    }
+
+    @objc func selectRow() { if isEnabled { choose() } }
+
+    override func accessibilityPerformConfirm() -> Bool {
+        guard isEnabled else { return false }
+        selectRow()
+        return true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard isEnabled, event.modifierFlags.intersection([.command, .option, .control]).isEmpty else {
+            super.keyDown(with: event)
+            return
+        }
+        switch event.keyCode {
+        case 125: move(1)
+        case 126: move(-1)
+        case 36, 76, 49: if !event.isARepeat { selectRow() }
+        default: super.keyDown(with: event)
+        }
+    }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 6, yRadius: 6).fill()
+    }
+
+    override var focusRingMaskBounds: NSRect { bounds }
+}
+
+private struct ServerRowControl: NSViewRepresentable {
+    let choice: VPNServerChoice
+    let keyboard: VPNServerKeyboard
+    let name: String
+    let help: String
+    let enabled: Bool
+    let selected: Bool
+    let choose: () -> Void
+    let move: (Int) -> Void
+
+    func makeNSView(context: Context) -> VPNServerRowButton {
+        let button = VPNServerRowButton()
+        button.title = ""
+        button.isBordered = false
+        button.focusRingType = .exterior
+        button.target = button
+        button.action = #selector(VPNServerRowButton.selectRow)
+        return button
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: VPNServerRowButton, context: Context) -> CGSize? {
+        guard let width = proposal.width, let height = proposal.height else { return nil }
+        return CGSize(width: width, height: height)
+    }
+
+    func updateNSView(_ button: VPNServerRowButton, context: Context) {
+        button.isEnabled = enabled
+        button.toolTip = help
+        button.setAccessibilityLabel(name)
+        button.setAccessibilitySelected(selected)
+        button.setAccessibilityHelp(help)
+        button.choose = choose
+        button.move = move
+        button.joinedWindow = { [weak button, weak keyboard] in
+            if let button { keyboard?.register(choice, button: button) }
+        }
+        keyboard.register(choice, button: button)
+    }
+}
+
+// The field editor receives arrow keys before SwiftUI key handlers on macOS.
+private struct ServerSearchField: NSViewRepresentable {
+    @Binding var text: String
+    let focusFirst: () -> Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        context.coordinator.parent = self
+        field.placeholderString = tr("Поиск сервера")
+        field.setAccessibilityLabel(tr("Поиск по названию или протоколу"))
+        if field.stringValue != text { field.stringValue = text }
+    }
+
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var parent: ServerSearchField
+        init(_ parent: ServerSearchField) { self.parent = parent }
+
+        func controlTextDidChange(_ notification: Notification) {
+            if let field = notification.object as? NSSearchField { parent.text = field.stringValue }
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+            command == #selector(NSResponder.moveDown(_:)) && parent.focusFirst()
+        }
+    }
+}
