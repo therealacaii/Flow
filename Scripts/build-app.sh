@@ -5,6 +5,10 @@ cd "$(dirname "$0")/.."
 xcrun swift build -c release
 bin_dir="$(xcrun swift build -c release --show-bin-path)"
 app="${FLOW_APP_OUTPUT:-$PWD/build/Flow.app}"
+if [[ -e "$app/Contents/Library/LaunchDaemons/local.potok.FlowMeter.VPNService.plist" ]]; then
+    echo "Old Flow helper in $app. Set FLOW_APP_OUTPUT to a fresh bundle path." >&2
+    exit 1
+fi
 identity="${FLOW_SIGNING_IDENTITY:--}"
 signing=(--force --sign "$identity")
 if [ "$identity" = "-" ]; then
@@ -40,11 +44,19 @@ Scripts/prepare-vpn-engine.sh "$app"
 install -m 644 .build/checkouts/Yams/LICENSE "$app/Contents/Resources/VPNEngine/Yams-LICENSE.txt"
 install -m 644 Packaging/libyaml-LICENSE.txt "$app/Contents/Resources/VPNEngine/libyaml-LICENSE.txt"
 install -m 755 "$bin_dir/FlowVPNService" "$app/Contents/Helpers/FlowVPNService"
-install -m 644 Packaging/local.potok.FlowMeter.VPNService.plist "$app/Contents/Library/LaunchDaemons/"
+minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
+for executable in "$app/Contents/MacOS/FlowMeter" "$app/Contents/Helpers/"{FlowVPNHost,FlowVPNService,sing-box}; do
+    built_minimum=$(xcrun vtool -show-build "$executable" | awk '/minos/ {print $2}')
+    if [[ "$built_minimum" != "$minimum" ]]; then
+        echo "$(basename "$executable"): expected macOS $minimum deployment target, got $built_minimum" >&2
+        exit 1
+    fi
+done
+install -m 644 Packaging/io.github.therealacaii.Flow.VPNService.plist "$app/Contents/Library/LaunchDaemons/"
 for entry in VPNHost:FlowVPNHost VPNCore:sing-box VPNXray:xray VPNService:FlowVPNService; do
     identifier=${entry%%:*}
     binary=${entry#*:}
-    codesign "${signing[@]}" --identifier "local.potok.FlowMeter.$identifier" "$app/Contents/Helpers/$binary"
+    codesign "${signing[@]}" --identifier "io.github.therealacaii.Flow.$identifier" "$app/Contents/Helpers/$binary"
 done
 for entry in PotokVPNHostSHA256:FlowVPNHost PotokVPNCoreSHA256:sing-box; do
     key=${entry%%:*}

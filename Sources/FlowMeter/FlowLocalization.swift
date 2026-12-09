@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import Synchronization
+import os
 
 enum FlowLanguage: String, CaseIterable, Sendable {
     case russian = "ru"
@@ -16,8 +16,8 @@ enum FlowLanguage: String, CaseIterable, Sendable {
 final class FlowLocalization: Sendable {
     static let shared = FlowLocalization()
 
-    @ObservationIgnored private let selection = Mutex(
-        UserDefaults.standard.string(forKey: FlowLanguage.defaultsKey).flatMap(FlowLanguage.init(rawValue:)) ?? .russian
+    @ObservationIgnored private let selection = OSAllocatedUnfairLock(
+        initialState: UserDefaults.standard.string(forKey: FlowLanguage.defaultsKey).flatMap(FlowLanguage.init(rawValue:)) ?? .russian
     )
 
     private static let english = Bundle.module.url(forResource: "en", withExtension: "lproj")

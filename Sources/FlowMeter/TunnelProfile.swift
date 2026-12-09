@@ -312,7 +312,7 @@ enum BundledTunnelLauncher {
 
     private static let script = """
     on run argv
-        set commandText to "/usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin LC_ALL=C /bin/sh -c " & quoted form of (item 1 of argv) & " potok-vpn"
+        set commandText to "/usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin LC_ALL=C /bin/sh -c " & quoted form of (item 1 of argv) & " flow-vpn"
         repeat with i from 2 to count of argv
             set commandText to commandText & " " & quoted form of (item i of argv)
         end repeat

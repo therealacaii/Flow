@@ -472,7 +472,12 @@ struct VPNView: View {
             }
             HStack(spacing: 10) {
                 if engine.state == .connected {
-                    Button(tr("Отключить"), action: model.disconnect).buttonStyle(.glass)
+                    let disconnect = Button(tr("Отключить"), action: model.disconnect)
+                    if #available(macOS 26.0, *) {
+                        disconnect.buttonStyle(.glass)
+                    } else {
+                        disconnect.buttonStyle(.bordered)
+                    }
                     if model.selectedUsesLocalProxy && (model.activeSettingsChanged || !model.proxyUsesSelectedServer) {
                         Button(tr("Переподключить"), action: model.connect)
                             .disabled(!model.canChooseServer || model.selectedNode == nil)
@@ -482,9 +487,15 @@ struct VPNView: View {
                         Button(tr("Отменить запуск"), action: model.disconnect)
                     }
                 } else {
-                    Button(tr("Запустить прокси"), systemImage: "power", action: model.connect)
-                        .buttonStyle(.glassProminent)
-                        .disabled(model.selectedNode == nil || !model.canChooseServer || !model.loaded)
+                    let connect = Button(tr("Запустить прокси"), systemImage: "power", action: model.connect)
+                    Group {
+                        if #available(macOS 26.0, *) {
+                            connect.buttonStyle(.glassProminent)
+                        } else {
+                            connect.buttonStyle(.borderedProminent)
+                        }
+                    }
+                    .disabled(model.selectedNode == nil || !model.canChooseServer || !model.loaded)
                     if let chosen = model.selectedNode {
                         Text(model.serverLabel(for: chosen))
                             .font(.callout).foregroundStyle(.secondary).lineLimit(1)

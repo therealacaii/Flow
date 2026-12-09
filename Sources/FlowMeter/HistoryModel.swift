@@ -4,7 +4,7 @@ import Foundation
 import SystemConfiguration
 
 private final class HistoryRepository: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "local.potok.history", qos: .utility)
+    private let queue = DispatchQueue(label: "io.github.therealacaii.Flow.history", qos: .utility)
     private let url: URL
     private var database: HistoryStore?
     private var pending: [HistoryFrame] = []
@@ -178,7 +178,7 @@ final class HistoryModel: ObservableObject {
 
     init(url: URL? = nil) {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        repository = HistoryRepository(url: url ?? support.appendingPathComponent("local.potok.FlowMeter/History.sqlite"))
+        repository = HistoryRepository(url: url ?? support.appendingPathComponent("io.github.therealacaii.Flow/History.sqlite"))
     }
 
     func record(_ sample: TrafficSample, deltas: [HistoryOwner: HistoryAmount]) {

@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "FlowMeter",
     defaultLocalization: "ru",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v14)],
     products: [
         .executable(name: "FlowMeter", targets: ["FlowMeter"]),
         .executable(name: "FlowVPNService", targets: ["FlowVPNService"])

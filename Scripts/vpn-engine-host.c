@@ -428,11 +428,11 @@ static bool matches_digest(const unsigned char *config, uint32_t length, const c
 // automatically on session close, including an unexpected helper exit.
 static CFStringRef site_dns_key(int number, bool replacement, bool primary_copy) {
     if (primary_copy) {
-        return replacement ? CFStringCreateWithFormat(NULL, NULL, CFSTR("State:/Network/Service/local.potok.FlowMeter.host.%d/DNS"), number)
-                           : CFRetain(CFSTR("State:/Network/Service/local.potok.FlowMeter.host/DNS"));
+        return replacement ? CFStringCreateWithFormat(NULL, NULL, CFSTR("State:/Network/Service/io.github.therealacaii.Flow.host.%d/DNS"), number)
+                           : CFRetain(CFSTR("State:/Network/Service/io.github.therealacaii.Flow.host/DNS"));
     }
-    return replacement ? CFStringCreateWithFormat(NULL, NULL, CFSTR("State:/Network/Service/local.potok.FlowMeter.%d/DNS"), number)
-                       : CFRetain(CFSTR("State:/Network/Service/local.potok.FlowMeter/DNS"));
+    return replacement ? CFStringCreateWithFormat(NULL, NULL, CFSTR("State:/Network/Service/io.github.therealacaii.Flow.%d/DNS"), number)
+                       : CFRetain(CFSTR("State:/Network/Service/io.github.therealacaii.Flow/DNS"));
 }
 
 static bool register_site_dns(CFArrayRef domains, CFNumberRef port, SCDynamicStoreRef *ret, bool replacement, bool primary_copy) {

@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 app_dir="${1:?Pass the destination .app bundle}"
+deployment_target=$(plutil -extract LSMinimumSystemVersion raw Packaging/Info.plist)
 version=1.14.4
 revision=c005f35300ce76427dc285481ec5695f5b179cd2
 toolchain=go1.26.10
@@ -70,6 +71,9 @@ tar -xf "$archive" --strip-components 1 -C "$source_dir"
     cp "$flow_scripts"/flowonlink/*.go common/flowonlink/
     cp "$flow_scripts"/flowonlinkdial/*.go common/dialer/
     export GOTOOLCHAIN="$toolchain" GOWORK=off CGO_ENABLED=1
+    export MACOSX_DEPLOYMENT_TARGET="$deployment_target"
+    export CGO_CFLAGS="-O2 -g -mmacosx-version-min=$deployment_target"
+    export CGO_LDFLAGS="-O2 -g -mmacosx-version-min=$deployment_target"
     # Work on a private copy of the exact sing-tun module in sing-box's go.sum.
     go mod download -json github.com/sagernet/sing-tun > tun-module.json
     tun_version=$(plutil -extract Version raw -o - tun-module.json)
@@ -107,5 +111,5 @@ mv "$helpers/xray.new" "$helpers/xray"
 mkdir -p "$docs/Xray"
 unzip -p "$xray_archive" LICENSE > "$docs/Xray/LICENSE.txt"
 printf '%s\n' "Xray-core $xray_version" "Source: https://github.com/XTLS/Xray-core/tree/v$xray_version" > "$docs/Xray/Source.txt"
-xcrun clang -Os -Wall -Wextra -Werror -mmacosx-version-min=26.0 Scripts/vpn-engine-host.c -framework SystemConfiguration -framework CoreFoundation -o "$helpers/FlowVPNHost.new"
+xcrun clang -Os -Wall -Wextra -Werror "-mmacosx-version-min=$deployment_target" Scripts/vpn-engine-host.c -framework SystemConfiguration -framework CoreFoundation -o "$helpers/FlowVPNHost.new"
 mv "$helpers/FlowVPNHost.new" "$helpers/FlowVPNHost"

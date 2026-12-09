@@ -191,7 +191,7 @@ def ui(core, host, youtube=False):
         shutil.copy2(core, bundle / "Helpers/sing-box")
         shutil.copy2(host, bundle / "Helpers/FlowVPNHost")
         shutil.copytree(root / ".build/debug/FlowMeter_FlowMeter.bundle", bundle / "Resources/FlowMeter_FlowMeter.bundle")
-        info = {"CFBundleIdentifier": "local.potok.ServiceCheckQA", "CFBundleName": "FlowServiceCheckQA",
+        info = {"CFBundleIdentifier": "io.github.therealacaii.Flow.ServiceCheckQA", "CFBundleName": "FlowServiceCheckQA",
                 "CFBundleExecutable": executable.name, "CFBundlePackageType": "APPL",
                 "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1", "LSMinimumSystemVersion": "26.0"}
         (bundle / "Info.plist").write_bytes(plistlib.dumps(info))

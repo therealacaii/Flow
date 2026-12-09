@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>local.potok.FlowMeter.VPNService</string>
+    <string>io.github.therealacaii.Flow.VPNService</string>
     <key>BundleProgram</key>
     <string>Contents/Helpers/FlowVPNService</string>
     <key>MachServices</key>
     <dict>
-        <key>local.potok.FlowMeter.VPNService</key>
+        <key>io.github.therealacaii.Flow.VPNService</key>
         <true/>
     </dict>
     <key>ProcessType</key>

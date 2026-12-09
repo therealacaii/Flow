@@ -89,6 +89,9 @@ struct TunnelEngineTests {
     @Test func privilegedTunnelAcceptsOnlyItsOwnSocketFormatAndExactDigests() throws {
         let listener = try TunnelControl()
         #expect(FlowVPNIPC.validControlPath(listener.path))
+        let canonicalPath = "/private/tmp/flow-vpn-01234567-89AB-CDEF-0123-456789ABCDEF/control"
+        #expect(FlowVPNIPC.validControlPath(canonicalPath))
+        #expect(!FlowVPNIPC.validControlPath(canonicalPath.lowercased()))
         #expect(!FlowVPNIPC.validControlPath(listener.path.replacingOccurrences(of: "/control", with: "/../root")))
         #expect(!FlowVPNIPC.validControlPath("/tmp/other-program/control"))
         #expect(!FlowVPNIPC.validControlPath(listener.path + "\0"))
@@ -98,7 +101,7 @@ struct TunnelEngineTests {
     }
 
     @Test func persistentTunnelRequiresADeveloperIDSignatureAndKnownPeerIdentifiers() throws {
-        #expect(FlowVPNIPC.signingRequirement(identifier: "local.potok.unrelated", team: "ABCDE12345") == nil)
+        #expect(FlowVPNIPC.signingRequirement(identifier: "io.github.therealacaii.Flow.unrelated", team: "ABCDE12345") == nil)
         #expect(FlowVPNIPC.signingRequirement(identifier: FlowVPNIPC.appID, team: "abcde12345") == nil)
         for id in [FlowVPNIPC.appID, FlowVPNIPC.serviceID] {
             let expression = try #require(FlowVPNIPC.signingRequirement(identifier: id, team: "ABCDE12345"))

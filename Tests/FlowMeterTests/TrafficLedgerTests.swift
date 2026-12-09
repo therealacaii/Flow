@@ -85,7 +85,7 @@ struct TrafficLedgerTests {
             let app = root.appendingPathComponent(folder).appendingPathComponent("Fixture.app")
             let contents = app.appendingPathComponent("Contents")
             try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
-            let info = ["CFBundleIdentifier": "local.potok.test-fixture", "CFBundleName": "Fixture"]
+            let info = ["CFBundleIdentifier": "io.github.therealacaii.Flow.test-fixture", "CFBundleName": "Fixture"]
             try PropertyListEncoder().encode(info).write(to: contents.appendingPathComponent("Info.plist"))
             return app
         }

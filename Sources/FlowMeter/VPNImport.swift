@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 import Darwin
-import Synchronization
+import os
 
 struct VPNNode: Codable, Identifiable, Hashable, Sendable {
     let id: String
@@ -312,7 +312,7 @@ enum VPNImport {
 private final class VPNSubscriptionBody: NSObject, URLSessionDataDelegate {
     let redirect: VPNSubscriptionRedirect
     let completion: AsyncThrowingStream<Data, Error>.Continuation
-    private let data = Mutex(Data())
+    private let data = OSAllocatedUnfairLock(initialState: Data())
 
     init(redirect: VPNSubscriptionRedirect, completion: AsyncThrowingStream<Data, Error>.Continuation) {
         self.redirect = redirect

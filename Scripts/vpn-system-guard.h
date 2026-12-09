@@ -1,7 +1,8 @@
 // Root-only backup for one strict session. The main host still owns its
 // router and a TUN descriptor; this process retains a second descriptor and
 // the scoped resolver. Their private channel never reaches the GUI.
-static const char guard_path[] = "/private/var/run/local.potok.FlowMeter.guard";
+static const char guard_path[] = "/private/var/run/io.github.therealacaii.Flow.guard";
+// Both installation identities must exclude each other while either owns the system tunnel.
 static const char tunnel_lock_path[] = "/private/var/run/local.potok.FlowMeter.tunnel.lock";
 static pid_t backup_pid = -1;
 static const unsigned char valid_reply = 0;
@@ -152,7 +153,7 @@ static int open_worker_lifeline(void) {
 }
 
 static const char *root_staging(const char *core) {
-    const char prefix[] = "/private/tmp/potok-vpn-root.";
+    const char prefix[] = "/private/tmp/flow-vpn-root.";
     const char *directory = getenv("FLOW_VPN_ROOT_STAGING");
     struct stat status;
     size_t base = sizeof(prefix) - 1;
