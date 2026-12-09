@@ -993,6 +993,8 @@
 "Отдельные правила для адресов" = "Individual address rules";
 "Проверить сервис %@" = "Check %@";
 "Подробности правила для %@" = "Rule details for %@";
+"Уточнить приложение…" = "Specify App…";
+"Уточнить приложение для %@" = "Specify app for %@";
 "Связанные адреса: %@" = "Related addresses: %@";
 "Такое правило уже есть в списке." = "This rule is already in the list.";
 "Правило охватывает только этот хост." = "This rule covers this exact host.";
