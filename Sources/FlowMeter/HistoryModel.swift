@@ -166,13 +166,15 @@ final class HistoryModel: ObservableObject {
     @Published private(set) var measurementEnding: Date?
     @Published private(set) var measurementTarget: HistoryOwner?
     @Published private(set) var errorMessage: String?
+    @Published private(set) var monitorsApplicationTraffic = true
     private let repository: HistoryRepository
     private var lastDate: Date?
+    private var applicationSourceAvailable = true
     private var adapterSampling = false
     private var measured: [HistoryOwner: HistoryAmount] = [:]
     private var covered = 0.0
     private var omittedBoundarySamples = false
-    private var appSamplesReachedEnd = false
+    private var waitingForApplicationSamples = false
     private var adapterSamplesReachedEnd = false
     private var finishTask: Task<Void, Never>?
 
@@ -182,6 +184,8 @@ final class HistoryModel: ObservableObject {
     }
 
     func record(_ sample: TrafficSample, deltas: [HistoryOwner: HistoryAmount]) {
+        guard monitorsApplicationTraffic else { return }
+        applicationSourceAvailable = true
         guard sample.date != lastDate else { return }
         lastDate = sample.date
         let interval = sample.interval.isFinite ? max(0, sample.interval) : 0
@@ -189,6 +193,22 @@ final class HistoryModel: ObservableObject {
                                  untimedApplicationSample: interval == 0)
         measure(frame, interval: interval)
         if interval > 0 || !deltas.isEmpty { append(frame) }
+    }
+
+    func setApplicationSamplingEnabled(_ enabled: Bool) {
+        guard enabled != monitorsApplicationTraffic else { return }
+        monitorsApplicationTraffic = enabled
+        if !enabled { stopWaitingForApplicationSamples() }
+    }
+
+    func setApplicationSourceAvailable(_ available: Bool) {
+        applicationSourceAvailable = available
+        if !available { stopWaitingForApplicationSamples() }
+    }
+
+    private func stopWaitingForApplicationSamples() {
+        waitingForApplicationSamples = false
+        finishMeasurementIfReady()
     }
 
     func setAdapterSampling(_ active: Bool) {
@@ -218,14 +238,14 @@ final class HistoryModel: ObservableObject {
             }
         }
         if let end = measurementEnding, frame.date >= end {
-            if frame.measuresApplications { appSamplesReachedEnd = true }
+            if frame.measuresApplications { waitingForApplicationSamples = false }
             else { adapterSamplesReachedEnd = true }
             finishMeasurementIfReady()
         }
     }
 
     private func finishMeasurementIfReady() {
-        guard let end = measurementEnding, appSamplesReachedEnd,
+        guard let end = measurementEnding, !waitingForApplicationSamples,
               !adapterSampling || adapterSamplesReachedEnd else { return }
         finishMeasurement(at: end)
     }
@@ -274,7 +294,7 @@ final class HistoryModel: ObservableObject {
         measured = [:]
         covered = 0
         omittedBoundarySamples = false
-        appSamplesReachedEnd = false
+        waitingForApplicationSamples = false
         adapterSamplesReachedEnd = false
         measurementTarget = target
         measurementStart = start
@@ -282,7 +302,10 @@ final class HistoryModel: ObservableObject {
 
     func endMeasurement(at end: Date = .now) {
         guard measurementStart != nil, measurementEnding == nil else { return }
+        waitingForApplicationSamples = monitorsApplicationTraffic && applicationSourceAvailable
         measurementEnding = end
+        finishMeasurementIfReady()
+        guard measurementEnding != nil else { return }
         // nettop emits each interval one header later. Include those in-flight samples.
         finishTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))

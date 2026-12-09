@@ -49,6 +49,16 @@ final class AppearanceSettings: ObservableObject {
     @Published var animatesPanel: Bool {
         didSet { defaults.set(animatesPanel, forKey: "appearance.animatesPanel") }
     }
+    @Published var panelLayout: FlowPanelLayout {
+        didSet {
+            defaults.set(panelLayout.order.map(\.rawValue), forKey: "appearance.panelOrder")
+            defaults.set(panelLayout.order.filter { panelLayout.hidden.contains($0) }.map(\.rawValue),
+                         forKey: "appearance.hiddenPanelSections")
+        }
+    }
+    @Published var monitorsApplicationTraffic: Bool {
+        didSet { defaults.set(monitorsApplicationTraffic, forKey: "traffic.monitorsApplications") }
+    }
     @Published var language: FlowLanguage {
         didSet {
             defaults.set(language.rawValue, forKey: FlowLanguage.defaultsKey)
@@ -62,6 +72,12 @@ final class AppearanceSettings: ObservableObject {
         transparency = defaults.string(forKey: "appearance.panelTransparency")
             .flatMap(PanelTransparency.init(rawValue:)) ?? .system
         animatesPanel = defaults.object(forKey: "appearance.animatesPanel") as? Bool ?? true
+        panelLayout = FlowPanelLayout(
+            order: (defaults.stringArray(forKey: "appearance.panelOrder") ?? []).compactMap(FlowPanelSection.init(rawValue:)),
+            hidden: Set((defaults.stringArray(forKey: "appearance.hiddenPanelSections") ?? [])
+                .compactMap(FlowPanelSection.init(rawValue:)))
+        )
+        monitorsApplicationTraffic = defaults.object(forKey: "traffic.monitorsApplications") as? Bool ?? true
         language = defaults.string(forKey: FlowLanguage.defaultsKey)
             .flatMap(FlowLanguage.init(rawValue:)) ?? .russian
     }
@@ -78,6 +94,15 @@ struct AppearanceSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ScrollView {
+            contents
+                .padding(20)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .environment(\.locale, settings.language.locale)
+    }
+
+    private var contents: some View {
         VStack(alignment: .leading, spacing: 18) {
             settingsSection(tr("Общие")) {
                 LabeledContent(tr("Язык")) {
@@ -89,6 +114,15 @@ struct AppearanceSettingsView: View {
                     .flowHoverHelp(tr("Язык интерфейса и встроенной справки."))
                 }
                 .padding(.vertical, 8)
+            }
+            settingsSection(tr("Мониторинг")) {
+                Toggle(isOn: $settings.monitorsApplicationTraffic) {
+                    Text(tr("Собирать трафик по приложениям"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .toggleStyle(.switch)
+                .padding(.vertical, 8)
+                accessibilityNote(tr("При выключении новые данные по приложениям не записываются. Накопленная история и статистика сетевых интерфейсов остаются доступны."))
             }
             settingsSection(tr("Оформление")) {
                 LabeledContent(tr("Тема")) {
@@ -130,6 +164,8 @@ struct AppearanceSettingsView: View {
                 if reduceMotion {
                     accessibilityNote(tr("В macOS включено уменьшение движения."))
                 }
+                Divider()
+                panelSectionSettings
             }
             settingsSection(tr("Справка")) {
                 LabeledContent {
@@ -155,10 +191,47 @@ struct AppearanceSettingsView: View {
             }
         }
         .labeledContentStyle(SettingsRowStyle())
-        .padding(20)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(width: 480)
-        .environment(\.locale, settings.language.locale)
+    }
+
+    private var panelSectionSettings: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(tr("Разделы панели"))
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Text(tr("Отметьте нужные разделы. Стрелки меняют их порядок сверху вниз."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            ForEach(settings.panelLayout.order) { section in
+                let order = settings.panelLayout.order
+                let index = order.firstIndex(of: section) ?? 0
+                HStack(spacing: 8) {
+                    Toggle(section.title, isOn: Binding(
+                        get: { !settings.panelLayout.hidden.contains(section) },
+                        set: { settings.panelLayout.setVisible($0, for: section) }
+                    ))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    moveButton(section, symbol: "chevron.up", label: tr("Переместить «\(section.title)» выше"), offset: -1)
+                        .disabled(index == order.startIndex)
+                    moveButton(section, symbol: "chevron.down", label: tr("Переместить «\(section.title)» ниже"), offset: 1)
+                        .disabled(index == order.count - 1)
+                }
+            }
+            Button(tr("Восстановить порядок и видимость")) { settings.panelLayout = FlowPanelLayout() }
+                .disabled(settings.panelLayout == FlowPanelLayout())
+                .padding(.top, 4)
+        }
+        .padding(.vertical, 10)
+    }
+
+    private func moveButton(_ section: FlowPanelSection, symbol: String, label: String, offset: Int) -> some View {
+        Button {
+            guard let index = settings.panelLayout.order.firstIndex(of: section) else { return }
+            settings.panelLayout.move(from: index, by: offset)
+        } label: {
+            Image(systemName: symbol).frame(width: 20, height: 20)
+        }
+        .accessibilityLabel(label)
+        .flowHoverHelp(label)
     }
 
     private func settingsSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

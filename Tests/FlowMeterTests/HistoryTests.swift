@@ -481,6 +481,46 @@ struct HistoryTests {
         #expect(later.adapters.first?.amount.received == 200 && later.covered == 0)
     }
 
+    @Test(arguments: [true, false]) @MainActor
+    func pausingApplicationsStillLetsAdaptersFinishTheMeasurement(disableBeforeEnding: Bool) throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        let end = base.addingTimeInterval(3)
+        model.setAdapterSampling(true)
+        model.beginMeasurement(at: base)
+        model.record(.init(date: base.addingTimeInterval(1), interval: 1, processes: []),
+                     deltas: [app: .init(received: 40)])
+        if disableBeforeEnding { model.setApplicationSamplingEnabled(false) }
+        model.endMeasurement(at: end)
+        model.setApplicationSamplingEnabled(false)
+        model.record(.init(date: end, interval: 1, processes: []), deltas: [app: .init(received: 800)])
+        #expect(model.measurementEnding == end && model.measurement == nil)
+        #expect(!model.monitorsApplicationTraffic)
+
+        model.setApplicationSamplingEnabled(true)
+        model.recordAdapters(HistoryFrame(date: end, seconds: 1, values: [adapter: .init(received: 300)],
+                                          measuresApplications: false))
+        let result = try #require(model.measurement)
+        #expect(result.covered == 1)
+        #expect(result.rows.first { $0.owner == app }?.amount.received == 40)
+        #expect(result.rows.first { $0.owner == adapter }?.amount.received == 300)
+    }
+
+    @Test @MainActor func unavailableApplicationSourceDoesNotChangeTheSettingOrBlockAdapters() throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        let end = base.addingTimeInterval(2)
+        model.setAdapterSampling(true)
+        model.setApplicationSourceAvailable(false)
+        model.beginMeasurement(at: base)
+        model.endMeasurement(at: end)
+        #expect(model.monitorsApplicationTraffic && model.measurementEnding == end)
+        model.recordAdapters(HistoryFrame(date: end, seconds: 1, values: [adapter: .init(received: 300)],
+                                          measuresApplications: false))
+        let result = try #require(model.measurement)
+        #expect(result.covered == 0 && result.rows.first?.amount.received == 300)
+    }
+
     @Test func legacyApplicationRemainsInHistoryWithoutProvidingARuleTarget() throws {
         let start = atMinute(.now).addingTimeInterval(-60)
         let store = try HistoryStore(url: archiveURL())

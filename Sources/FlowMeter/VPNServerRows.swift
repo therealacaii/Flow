@@ -19,21 +19,25 @@ struct VPNServerRows: View {
     let profile: VPNProfile
     var maxListHeight: CGFloat?
     let onSelection: (VPNServerChoice) -> Void
-    @State private var search = ""
+    private let externalSearch: Binding<String>?
+    @State private var localSearch = ""
     @State private var keyboard = VPNServerKeyboard()
 
     init(model: VPNModel, profile: VPNProfile, maxListHeight: CGFloat? = nil,
-         onSelection: @escaping (VPNServerChoice) -> Void) {
+         search: Binding<String>? = nil, onSelection: @escaping (VPNServerChoice) -> Void) {
         self.model = model
         self.tunnel = model.tunnel
         self.engine = model.engine
         self.profile = profile
         self.maxListHeight = maxListHeight
+        self.externalSearch = search
         self.onSelection = onSelection
     }
 
     var body: some View {
-        let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let search = externalSearch ?? $localSearch
+        let showsSearch = profile.nodes.count > 6
+        let term = showsSearch ? search.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines) : ""
         let nodes = term.isEmpty ? profile.nodes : profile.nodes.filter {
             model.serverLabel(for: $0, in: profile.id).localizedStandardContains(term) ||
                 $0.protocolName.localizedStandardContains(term)
@@ -43,8 +47,8 @@ struct VPNServerRows: View {
         let choices: [VPNServerChoice] = (showAuto ? [.automatic] : []) + nodes.map { .node($0.id) }
         return ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 5) {
-                if profile.nodes.count > 6 {
-                    ServerSearchField(text: $search) {
+                if showsSearch {
+                    ServerSearchField(text: search) {
                         guard model.canChooseServer, let first = choices.first else { return false }
                         keyboard.focus(first) { proxy.scrollTo(first) }
                         return true
@@ -76,7 +80,7 @@ struct VPNServerRows: View {
                 if let pending = keyboard.pending, !choices.contains(pending) { keyboard.pending = nil }
             }
             .onChange(of: profile.id) {
-                search = ""
+                if externalSearch == nil { localSearch = "" }
                 keyboard.pending = nil
             }
         }

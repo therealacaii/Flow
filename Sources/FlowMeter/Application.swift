@@ -92,6 +92,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     private var localClickMonitor: Any?
     private var shortcutMonitor: Any?
     private var languageObservation: AnyCancellable?
+    private var trafficMonitoringObservation: AnyCancellable?
     private var tunnelObservation: AnyCancellable?
     private var systemIsAsleep = false
     private var screensAreAsleep = false
@@ -151,7 +152,11 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             self?.handleShortcut(event) == true ? nil : event
         }
         offerWelcome()
-        monitor = FlowMonitor(model: model, archive: archive)
+        monitor = FlowMonitor(model: model, archive: archive,
+                              monitorsApplicationTraffic: appearance.monitorsApplicationTraffic)
+        trafficMonitoringObservation = appearance.$monitorsApplicationTraffic.dropFirst().sink { [weak self] enabled in
+            self?.monitor?.setApplicationTrafficMonitoring(enabled)
+        }
         monitor?.start()
     }
 
@@ -215,9 +220,9 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             anchorX = screen.visibleFrame.maxX - FlowPanel.width / 2
         }
         lastAnchor = (screen, anchorX)
-        let frame = panelFrame(on: screen, anchorX: anchorX)
         // Use the samples gathered while the panel was closed in the first layout pass.
         monitor?.setPanelVisible(!systemIsAsleep && !screensAreAsleep)
+        let frame = panelFrame(on: screen, anchorX: anchorX)
         if host == nil {
             let view = FlowPanel(
                 model: model, vpn: vpn, appearance: appearance,
@@ -249,7 +254,9 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             visible: screen.visibleFrame,
             menuBottom: screen.frame.maxY - max(screen.safeAreaInsets.top, NSStatusBar.system.thickness),
             anchorX: anchorX,
-            preferred: CGSize(width: FlowPanel.width, height: model.preferredHeight(hasServerList: vpn.selectedProfile != nil))
+            preferred: CGSize(width: FlowPanel.width, height: model.preferredHeight(
+                sections: appearance.panelLayout.visibleSections, hasServerList: vpn.selectedProfile != nil
+            ))
         )
     }
 
@@ -370,15 +377,18 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         if settingsWindow == nil {
             let root = AppearanceSettingsView(settings: appearance) { [weak self] in self?.showHelp() }
             let controller = NSHostingController(rootView: root)
+            controller.sizingOptions = []
             let window = NSWindow(contentViewController: controller)
             window.title = tr("Настройки Flow")
             window.styleMask = [.titled, .closable]
+            window.delegate = self
             window.isReleasedWhenClosed = false
-            window.setContentSize(controller.view.fittingSize)
+            window.setContentSize(NSSize(width: 480, height: 720))
             window.center()
             FlowHoverHelp.shared.register(window)
             settingsWindow = window
         }
+        fitSettingsToScreen()
         NSApp.activate()
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
@@ -522,6 +532,11 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         scheduleDisplayRefresh()
     }
 
+    func windowDidChangeScreen(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        fitSettingsToScreen()
+    }
+
     private func scheduleDisplayRefresh() {
         displayRefresh?.cancel()
         displayRefresh = nil
@@ -534,8 +549,19 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             if dismissPanelAfterSleep { dismissPanel() }
             else if panel.isVisible { showPanel(fromMenu: false) }
             fitWorkspaceToScreen()
+            fitSettingsToScreen()
             fitHelpToScreen()
         }
+    }
+
+    private func fitSettingsToScreen() {
+        guard let window = settingsWindow, let screen = window.screen ?? NSScreen.main else { return }
+        let size = window.frameRect(forContentRect: CGRect(x: 0, y: 0, width: 480, height: 720)).size
+        let fitted = PanelPlacement.workspaceFrame(
+            CGRect(x: window.frame.minX, y: window.frame.maxY - size.height, width: size.width, height: size.height),
+            on: screen.visibleFrame
+        )
+        if fitted != window.frame { window.setFrame(fitted, display: window.isVisible) }
     }
 
     private func fitHelpToScreen() {
