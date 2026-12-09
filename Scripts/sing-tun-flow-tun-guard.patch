@@ -1,0 +1,104 @@
+--- a/tun_darwin.go
++++ b/tun_darwin.go
+@@ -43,6 +43,8 @@
+ 	inet4Address        [4]byte
+ 	inet6Address        [16]byte
+ 	routeSet            bool
++	flowRetainRoutes    bool
++	flowReadGate        func() error
+ 	sendMsgX            bool
+ }
+ 
+@@ -157,8 +159,15 @@
+ 	return t.setRoutes()
+ }
+ 
++// FlowFileDescriptor is borrowed for SCM_RIGHTS. The caller must not close it.
++func (t *NativeTun) FlowFileDescriptor() int { return t.tunFd }
++
++// FlowRetainRoutesOnClose is called only after handing the interface to its owner.
++// Routes stay attached to the interface until that owner closes its descriptor.
++func (t *NativeTun) FlowRetainRoutesOnClose() { t.flowRetainRoutes = true }
++
+ func (t *NativeTun) Close() error {
+-	if t.options.EXP_ExternalConfiguration {
++	if t.options.EXP_ExternalConfiguration || t.flowRetainRoutes {
+ 		t.stopFd.Stop()
+ 		err := t.tunFile.Close()
+ 		t.closePollers()
+@@ -179,7 +188,16 @@
+ 	}
+ }
+ 
++// FlowSetReadGate is installed before constructing the stack. All readers
++// share the result, including the direct fd reader used by gVisor.
++func (t *NativeTun) FlowSetReadGate(gate func() error) { t.flowReadGate = sync.OnceValue(gate) }
++
+ func (t *NativeTun) Read(p []byte) (n int, err error) {
++	if t.flowReadGate != nil {
++		if err := t.flowReadGate(); err != nil {
++			return 0, err
++		}
++	}
+ 	return t.tunFile.Read(p)
+ }
+ 
+@@ -357,6 +375,11 @@
+ }
+ 
+ func (t *NativeTun) BatchRead() ([]*buf.Buffer, error) {
++	if t.flowReadGate != nil {
++		if err := t.flowReadGate(); err != nil {
++			return nil, err
++		}
++	}
+ 	for i := 0; i < t.batchSize; i++ {
+ 		iovecs := t.iovecs[i].nextIovecs()
+ 		// Cannot clear only the length field. Older versions of the darwin kernel will check whether other data is empty.
+--- a/tun_darwin_gvisor.go
++++ b/tun_darwin_gvisor.go
+@@ -44,6 +44,7 @@
+ func (t *NativeTun) NewEndpoint() (stack.LinkEndpoint, stack.NICOptions, error) {
+ 	ep, err := fdbased.New(&fdbased.Options{
+ 		FDs:                  []int{t.tunFd},
++		BeforeRead:           t.flowReadGate,
+ 		MTU:                  t.options.MTU,
+ 		ProcessorsPerChannel: 1,
+ 		RXChecksumOffload:    true,
+--- a/internal/fdbased_darwin/endpoint.go
++++ b/internal/fdbased_darwin/endpoint.go
+@@ -117,6 +117,7 @@
+ 
+ // +stateify savable
+ type endpoint struct {
++	beforeRead func() error
+ 	// fds is the set of file descriptors each identifying one inbound/outbound
+ 	// channel. The endpoint will dispatch from all inbound channels as well as
+ 	// hash outbound packets to specific channels based on the packet hash.
+@@ -177,6 +178,7 @@
+ //
+ // +stateify savable
+ type Options struct {
++	BeforeRead func() error
+ 	// FDs is a set of FDs used to read/write packets.
+ 	FDs []int
+ 
+@@ -267,6 +269,7 @@
+ 	}
+ 
+ 	e := &endpoint{
++		beforeRead:            opts.BeforeRead,
+ 		mtu:                   opts.MTU,
+ 		caps:                  caps,
+ 		closed:                opts.ClosedFunc,
+@@ -625,6 +628,10 @@
+ // dispatchLoop reads packets from the file descriptor in a loop and dispatches
+ // them to the network stack.
+ func (e *endpoint) dispatchLoop(inboundDispatcher linkDispatcher) tcpip.Error {
++	if e.beforeRead != nil && e.beforeRead() != nil {
++		inboundDispatcher.release()
++		return nil
++	}
+ 	for {
+ 		cont, err := inboundDispatcher.dispatch()
+ 		if err != nil || !cont {

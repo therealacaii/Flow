@@ -1,0 +1,455 @@
+import Foundation
+import SQLite3
+import Testing
+@testable import FlowMeter
+
+struct HistoryTests {
+    private let app = HistoryOwner(key: "app:test", name: "Fixture", path: "/Applications/Fixture.app")
+    private let adapter = HistoryOwner(key: "interface:test", name: "Test channel", path: nil)
+    private func archiveURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("PotokTests-" + UUID().uuidString).appendingPathComponent("archive.sqlite")
+    }
+    private func interval(_ start: Date, _ seconds: Double) -> DateInterval { DateInterval(start: start, duration: seconds) }
+    private func atMinute(_ date: Date) -> Date { Date(timeIntervalSince1970: floor(date.timeIntervalSince1970 / 60) * 60) }
+
+    @Test func yesterdayUsesLocalMidnightsDuringClockChanges() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        for (month, day, hours) in [(3, 9, 23), (11, 2, 25)] {
+            let today = try #require(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)))
+            let yesterday = HistoryPeriod.yesterday.range(endingAt: today, calendar: calendar)
+            #expect(yesterday.end == calendar.startOfDay(for: today))
+            #expect(calendar.component(.hour, from: yesterday.start) == 0)
+            #expect(yesterday.duration == Double(hours * 3600))
+        }
+    }
+
+    @Test func physicalTotalsSpanAdaptersAndUntimedBytesOnlyContributeToVolume() {
+        let second = HistoryOwner(key: "interface:test2", name: "Test channel 2", path: nil)
+        let rows = [HistoryRow(owner: adapter, amount: .init(received: 40, sent: 15)),
+                    HistoryRow(owner: second, amount: .init(received: 70, sent: 30),
+                               measuredAmount: .init(received: 50, sent: 20))]
+        let all = HistoryChartMetric.volume.total(in: rows)
+        let measured = HistoryChartMetric.rate.total(in: rows)
+        #expect(all.received == 110 && all.sent == 45)
+        #expect(measured.received == 90 && measured.sent == 35)
+        let untimed = HistoryRow(owner: app, amount: .init(received: 12), measuredAmount: .init())
+        #expect(HistoryFormat.coverage(0, of: 60, rows: [untimed]) == tr("Байты учтены. Длительность измерения неизвестна."))
+        #expect(HistoryFormat.coverage(0, of: 60, rows: []) == tr("Нет измерений"))
+    }
+
+    @Test func chartTimestampsUsePadded24HourTime() throws {
+        for (hour, minute, expected) in [(0, 0, "00:00"), (9, 3, "09:03"), (14, 8, "14:08"), (23, 59, "23:59")] {
+            let time = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 26,
+                                                                               hour: hour, minute: minute, second: 5)))
+            #expect(HistoryFormat.timestamp(time) == expected)
+            #expect(HistoryFormat.timestamp(time, seconds: true) == expected + ":05")
+            #expect(HistoryFormat.timestamp(time, withDate: true, withYear: true).hasSuffix(", " + expected))
+        }
+    }
+
+    @Test func chartZoomKeepsTheGestureAnchorAndBounds() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let limits = interval(start, 1200)
+        let visible = interval(start.addingTimeInterval(240), 480)
+        #expect(HistoryZoom.range(from: visible, scale: 2, anchor: 0.75, within: limits, resolution: 1)
+                == interval(start.addingTimeInterval(420), 240))
+        #expect(HistoryZoom.range(from: visible, scale: 0.1, anchor: 0.75, within: limits, resolution: 1) == limits)
+        #expect(HistoryZoom.range(from: visible, scale: .nan, anchor: 0.5, within: limits, resolution: 1) == visible)
+    }
+
+    @Test func chartZoomRespectsArchiveMinuteGrid() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let limits = interval(start, 900)
+        let visible = interval(start.addingTimeInterval(240), 120)
+        #expect(HistoryZoom.range(from: visible, scale: 2, anchor: 0.5, within: limits, resolution: 60)
+                == interval(start.addingTimeInterval(300), 60))
+    }
+
+    @Test func chartZoomPreviewTracksSmallPinchChangesWithoutRounding() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let limits = interval(start, 1200)
+        let visible = interval(start.addingTimeInterval(240), 120)
+        let anchor = 0.75
+        let inward = HistoryZoom.range(from: visible, scale: 1.08, anchor: anchor,
+                                       within: limits, resolution: 60, snap: false)
+        let outward = HistoryZoom.range(from: visible, scale: 0.96, anchor: anchor,
+                                        within: limits, resolution: 60, snap: false)
+        #expect(inward.duration < visible.duration && outward.duration > visible.duration)
+        #expect(abs(inward.start.addingTimeInterval(inward.duration * anchor)
+            .timeIntervalSince(visible.start.addingTimeInterval(visible.duration * anchor))) < 0.000_001)
+        #expect(HistoryZoom.range(from: visible, scale: 1.08, anchor: anchor, within: limits, resolution: 60) == visible)
+    }
+
+    @Test func trackpadZoomUsesTheSameGainInBothDirections() {
+        #expect(HistoryZoom.trackpadScale(1.2) > 1.7)
+        #expect(abs(HistoryZoom.trackpadScale(1.2) * HistoryZoom.trackpadScale(1.0 / 1.2) - 1) < 0.000_001)
+    }
+
+    @Test func horizontalPanKeepsTheZoomAndStopsAtArchiveEdges() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let limits = interval(start, 900)
+        let visible = interval(start.addingTimeInterval(240), 120)
+        #expect(HistoryZoom.shifted(visible, by: -15, within: limits, resolution: 60, snap: false)
+                == interval(start.addingTimeInterval(225), 120))
+        #expect(HistoryZoom.shifted(visible, by: -360, within: limits, resolution: 60)
+                == interval(start, 120))
+        #expect(HistoryZoom.shifted(visible, by: 900, within: limits, resolution: 60)
+                == interval(start.addingTimeInterval(780), 120))
+    }
+
+    @Test func chartCursorFollowsTheVisibleTimeWithoutSnappingToData() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let visible = interval(start, 900)
+        #expect(HistoryChartCoordinates.time(at: 0, width: 500, in: visible) == visible.start)
+        #expect(HistoryChartCoordinates.time(at: 500, width: 500, in: visible) == visible.end)
+        #expect(HistoryChartCoordinates.time(at: 62.5, width: 500, in: visible) == start.addingTimeInterval(112.5))
+
+        let zoomed = HistoryZoom.range(from: visible, scale: 3, anchor: 0.5,
+                                       within: visible, resolution: 1)
+        #expect(HistoryChartCoordinates.time(at: 250, width: 500, in: zoomed) == start.addingTimeInterval(450))
+        let panned = HistoryZoom.shifted(zoomed, by: 123, within: visible, resolution: 1)
+        #expect(HistoryChartCoordinates.time(at: 250, width: 500, in: panned) == start.addingTimeInterval(573))
+        #expect(HistoryChartCoordinates.time(at: -1, width: 500, in: panned) == nil)
+        #expect(HistoryChartCoordinates.time(at: 0, width: 0, in: panned) == nil)
+    }
+
+    @Test func zoomAndPanClearPresetHighlightAndKeepTheSelectedRange() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let original = interval(start, 900)
+        let zoomed = interval(start.addingTimeInterval(100), 400)
+        let offscreen = interval(start.addingTimeInterval(600), 200)
+        let picked = interval(start.addingTimeInterval(250), 300)
+        #expect(HistoryWindow.live.showsPreset(duringAdjustment: false))
+        #expect(HistoryWindow.paused(original).showsPreset(duringAdjustment: false))
+        #expect(!HistoryWindow.live.showsPreset(duringAdjustment: true))
+        #expect(!HistoryWindow.paused(original).showsPreset(duringAdjustment: true))
+        #expect(!HistoryWindow.dates(original).showsPreset(duringAdjustment: false))
+        #expect(!HistoryWindow.adjusted(zoomed).showsPreset(duringAdjustment: false))
+        #expect(!HistoryWindow.adjusted(offscreen).showsPreset(duringAdjustment: false))
+        #expect(HistoryChartCoordinates.visibleSelection(picked, in: zoomed) == interval(picked.start, 250))
+        #expect(HistoryChartCoordinates.visibleSelection(picked, in: offscreen) == nil)
+        #expect(HistoryChartCoordinates.visibleSelection(picked, in: original) == picked)
+    }
+
+    @Test func gapsAreDifferentFromIdleAndChannelBytesStaySeparate() throws {
+        let start = atMinute(.now).addingTimeInterval(-60)
+        let store = try HistoryStore(url: archiveURL())
+        try store.write([
+            HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 40, sent: 10), adapter: .init(received: 45, sent: 15)]),
+            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [:]),
+            HistoryFrame(date: start.addingTimeInterval(4), seconds: 1, values: [app: .init(received: 90, sent: 5)])
+        ], now: .now)
+        let result = try store.report(interval(start, 5), now: .now)
+        #expect(result.resolution == 1 && result.covered == 3)
+        #expect(result.points.map { Int($0.time - start.timeIntervalSince1970) } == [0, 1, 4])
+        #expect(result.gaps == [interval(start.addingTimeInterval(2), 2)])
+        #expect(result.points.first?.amount.received == 40)
+        #expect(result.apps.first?.amount.received == 130)
+        #expect(result.adapters.first?.amount.received == 45)
+        let selected = try store.report(interval(start.addingTimeInterval(2), 2), now: .now)
+        #expect(selected.rows.isEmpty && selected.covered == 0)
+    }
+
+    @Test func durableArchiveRetainsMinutesWithoutCountingDetailedRowsTwice() throws {
+        let file = archiveURL()
+        let start = atMinute(.now).addingTimeInterval(-1800)
+        do {
+            let store = try HistoryStore(url: file)
+            try store.write([
+                HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 7, sent: 2)]),
+                HistoryFrame(date: start.addingTimeInterval(4), seconds: 1, values: [app: .init(received: 11, sent: 3)]),
+                HistoryFrame(date: start.addingTimeInterval(62), seconds: 1, values: [app: .init(received: 19, sent: 4)])
+            ], now: .now)
+        }
+        let reopened = try HistoryStore(url: file)
+        let first = try reopened.report(interval(start.addingTimeInterval(2), 4), now: .now)
+        #expect(first.resolution == 60 && first.range.duration == 60)
+        #expect(first.apps.first?.amount.received == 18 && first.covered == 2)
+        let whole = try reopened.report(interval(start, 120), now: .now)
+        #expect(whole.apps.first?.amount.received == 37)
+        let expired = try reopened.report(interval(start, 120), now: start.addingTimeInterval(HistoryStore.archiveAge + 300))
+        #expect(expired.rows.isEmpty && expired.points.isEmpty)
+    }
+
+    @Test func appHistoryUsesTheExactOwnerAndKeepsCoverageAtBothResolutions() throws {
+        let start = atMinute(.now).addingTimeInterval(-60)
+        let store = try HistoryStore(url: archiveURL())
+        let sameName = HistoryOwner(key: "app:other", name: app.name, path: nil)
+        try store.write([
+            HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 12), sameName: .init(received: 100)]),
+            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [sameName: .init(sent: 23)]),
+            HistoryFrame(date: start.addingTimeInterval(3), seconds: 1, values: [app: .init(sent: 7), adapter: .init(sent: 50)])
+        ], now: start.addingTimeInterval(4))
+
+        let range = interval(start, 4)
+        let detailed = try store.report(range, now: start.addingTimeInterval(5), appID: app.key)
+        #expect(detailed.covered == 3 && detailed.gaps == [interval(start.addingTimeInterval(2), 1)])
+        #expect(detailed.points.map(\.amount.received) == [12, 0, 0])
+        #expect(detailed.points.map(\.amount.sent) == [0, 0, 7])
+        #expect(detailed.rows.map(\.id) == [app.key])
+
+        let archived = try store.report(range, now: start.addingTimeInterval(1800), appID: app.key)
+        #expect(archived.resolution == 60 && archived.covered == 3)
+        #expect(archived.points.first?.amount.received == 12 && archived.points.first?.amount.sent == 7)
+        #expect(archived.rows.first?.amount.received == 12 && archived.rows.first?.amount.sent == 7)
+
+        let idle = try store.report(range, now: start.addingTimeInterval(1800), appID: "app:absent")
+        #expect(idle.rows.isEmpty && idle.covered == archived.covered && idle.gaps == archived.gaps)
+        #expect(idle.points.allSatisfy { $0.amount.received == 0 && $0.amount.sent == 0 })
+    }
+
+    @Test func partialIdleAndUnmeasuredMinutesRemainDistinct() throws {
+        let start = atMinute(.now).addingTimeInterval(-1800)
+        let now = start.addingTimeInterval(1800)
+        let store = try HistoryStore(url: archiveURL())
+        let active = (0..<6).map { second in
+            HistoryFrame(date: start.addingTimeInterval(Double(second)), seconds: 1,
+                         values: [app: .init(received: 2_000_000)])
+        }
+        let idle = (60..<120).map { second in
+            HistoryFrame(date: start.addingTimeInterval(Double(second)), seconds: 1, values: [:])
+        }
+        try store.write(active + idle, now: now)
+        let dashboard = try store.dashboard(interval(start, 180),
+                                             selection: interval(start.addingTimeInterval(5), 1), now: now)
+        #expect(dashboard.chart.binWidth == 60)
+        #expect(dashboard.chart.points.map(\.covered) == [6, 60])
+        #expect(dashboard.chart.points.map(\.amount.received) == [12_000_000, 0])
+        #expect(dashboard.chart.covered == 66)
+        #expect(dashboard.chart.gaps == [interval(start.addingTimeInterval(120), 60)])
+        #expect(dashboard.detail.range == interval(start, 60))
+        #expect(dashboard.detail.apps.first?.amount.received == 12_000_000)
+        #expect(dashboard.detail.covered == 6)
+    }
+
+    @Test func selectionUsesChartsResolutionEvenWhenRecentSecondsAreAvailable() throws {
+        let minute = atMinute(.now).addingTimeInterval(-60)
+        let now = minute.addingTimeInterval(61)
+        let store = try HistoryStore(url: archiveURL())
+        try store.write([
+            .init(date: minute.addingTimeInterval(8), seconds: 1, values: [app: .init(received: 7)]),
+            .init(date: minute.addingTimeInterval(41), seconds: 1, values: [app: .init(received: 11)]),
+            .init(date: minute.addingTimeInterval(60), seconds: 1, values: [app: .init(received: 100)])
+        ], now: now)
+        let selection = interval(minute.addingTimeInterval(8), 1)
+        #expect(try store.report(selection, now: now).apps.first?.amount.received == 7)
+        let dashboard = try store.dashboard(interval(minute.addingTimeInterval(-1740), 1800),
+                                             selection: selection, now: now)
+        #expect(dashboard.chart.resolution == 60 && dashboard.detail.resolution == dashboard.chart.resolution)
+        #expect(dashboard.detail.range == interval(minute, 60))
+        #expect(dashboard.detail.apps.first?.amount.received == 18)
+        #expect(dashboard.detail.points.first?.amount.received == 18)
+        #expect(dashboard.chart.range.end == dashboard.detail.range.end)
+    }
+
+    @Test func reportSelectionIsClippedToTheChartsHalfOpenBounds() throws {
+        let start = atMinute(.now).addingTimeInterval(-60)
+        let now = start.addingTimeInterval(61)
+        let store = try HistoryStore(url: archiveURL())
+        try store.write([
+            .init(date: start.addingTimeInterval(-1), seconds: 1, values: [app: .init(received: 99)]),
+            .init(date: start, seconds: 1, values: [app: .init(received: 4)]),
+            .init(date: start.addingTimeInterval(2), seconds: 1, values: [app: .init(received: 12)]),
+            .init(date: start.addingTimeInterval(4), seconds: 1, values: [app: .init(received: 100)])
+        ], now: now)
+        let requested = interval(start, 4)
+        let left = try store.dashboard(requested, selection: interval(start.addingTimeInterval(-2), 3.5), now: now)
+        let right = try store.dashboard(requested, selection: interval(start.addingTimeInterval(2.5), 4), now: now)
+        let outside = try store.dashboard(requested, selection: interval(start.addingTimeInterval(4), 1), now: now)
+        #expect(left.detail.range == interval(start, 2))
+        #expect(left.detail.apps.first?.amount.received == 4)
+        #expect(right.detail.range == interval(start.addingTimeInterval(2), 2))
+        #expect(right.detail.apps.first?.amount.received == 12)
+        #expect(left.chart.apps.first?.amount.received == 16)
+        #expect(outside.detail.range == outside.chart.range)
+        #expect(outside.detail.apps.first?.amount.received == 16)
+    }
+
+    @Test func fractionalRollingWindowKeepsFiveSecondBins() throws {
+        let start = atMinute(.now).addingTimeInterval(-15 * 60 + 0.25)
+        let now = start.addingTimeInterval(900)
+        let store = try HistoryStore(url: archiveURL())
+        let report = try store.report(interval(start, 900), now: now)
+        #expect(report.resolution == 1 && report.range.duration == 901)
+        #expect(report.binWidth == 5)
+    }
+
+    @Test func frozenChartKeepsItsResolutionUntilTheDetailedArchiveExpires() throws {
+        let start = atMinute(.now).addingTimeInterval(-15 * 60)
+        let now = start.addingTimeInterval(900.25)
+        let store = try HistoryStore(url: archiveURL())
+        try store.write([
+            .init(date: start.addingTimeInterval(2), seconds: 1, values: [app: .init(received: 12)]),
+            .init(date: start.addingTimeInterval(7), seconds: 1, values: [app: .init(received: 30)]),
+            .init(date: start.addingTimeInterval(42), seconds: 1, values: [app: .init(received: 100)])
+        ], now: now)
+        let requested = interval(start.addingTimeInterval(0.25), 900)
+        let first = try store.dashboard(requested, selection: interval(start.addingTimeInterval(5), 5), now: now)
+        #expect(first.chart.resolution == 1 && first.chart.binWidth == 5)
+        #expect(first.detail.apps.first?.amount.received == 30)
+
+        let selection = interval(start.addingTimeInterval(40), 5)
+        let later = now.addingTimeInterval(120)
+        #expect(try store.report(requested, now: later).resolution == 60)
+        let frozen = try store.dashboard(first.chart.range, selection: selection, now: later,
+                                         preferredResolution: first.chart.resolution)
+        #expect(frozen.chart.range == first.chart.range)
+        #expect(frozen.chart.resolution == 1 && frozen.chart.binWidth == 5 && frozen.detail.resolution == 1)
+        #expect(frozen.detail.range == selection && frozen.detail.apps.first?.amount.received == 100)
+
+        let expired = try store.dashboard(first.chart.range, selection: selection, now: now.addingTimeInterval(303),
+                                           preferredResolution: frozen.chart.resolution)
+        #expect(expired.chart.resolution == 60 && expired.detail.resolution == 60)
+        #expect(expired.detail.range == interval(start, 60))
+        #expect(expired.chart.points.first?.amount.received == 142)
+        #expect(expired.detail.apps.first?.amount.received == 142)
+    }
+
+    @Test func detailedChartUsesReadableBinsAndNeverClaimsCoverageBeyondABin() throws {
+        let start = atMinute(.now).addingTimeInterval(-15 * 60)
+        let now = start.addingTimeInterval(901.25)
+        let store = try HistoryStore(url: archiveURL())
+        try store.write([
+            .init(date: start, seconds: 0.75, values: [app: .init(received: 6)]),
+            .init(date: start.addingTimeInterval(0.5), seconds: 0.75, values: [app: .init(received: 8)]),
+            .init(date: start.addingTimeInterval(1), seconds: 1, values: [:]),
+            .init(date: start.addingTimeInterval(2), seconds: 0, values: [app: .init(received: 99)])
+        ], now: now)
+        let report = try store.report(interval(start, 900), now: now)
+        #expect(report.resolution == 1 && report.binWidth == 5)
+        #expect(report.covered == 2 && report.points.first?.covered == 2)
+        #expect(report.points.first?.amount.received == 14 && report.apps.first?.amount.received == 14)
+        #expect(report.gaps == [interval(start.addingTimeInterval(2), 898)])
+    }
+
+    @Test @MainActor func ledgerDeltasPersistAcrossGapsAndMeasurementIncludesDelayedSamples() async throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        var ledger = TrafficLedger()
+        let owner = "process:history-fixture"
+        func sample(_ offset: Double, _ incoming: UInt64) {
+            let frame = TrafficSample(date: base.addingTimeInterval(offset), interval: 1,
+                                      processes: [.init(pid: -1, name: "history-fixture", received: incoming, sent: 0)])
+            model.record(frame, deltas: ledger.ingest(frame))
+        }
+        sample(0, 100)
+        model.beginMeasurement(at: base.addingTimeInterval(0.5))
+        sample(1, 20)
+        model.gap()
+        model.endMeasurement(at: base.addingTimeInterval(3.5))
+        // nettop supplies the sample ending at t=3 after the user presses Stop.
+        sample(3, 30)
+        sample(3, 30)
+        sample(4, 7)
+        sample(5, 0)
+        #expect(model.measurementStart == nil)
+        #expect(model.measurement?.rows.first(where: { $0.id == owner })?.amount.received == 30)
+        #expect(model.measurement?.covered == 1)
+        #expect(model.measurement?.omittedBoundarySamples == true)
+        model.flush()
+        let result = try await model.report(interval(base, 6), appID: owner)
+        #expect(result.resolution == 1 && result.covered == 5)
+        #expect(result.points.map(\.amount.received) == [100, 20, 30, 7, 0])
+        #expect(result.gaps == [interval(base.addingTimeInterval(2), 1)])
+        #expect(result.apps.first?.amount.received == 157)
+    }
+
+    @Test @MainActor func measurementBetweenTwoSamplesDoesNotReportBoundaryTrafficAsIdle() async throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        model.beginMeasurement(at: base.addingTimeInterval(0.7))
+        model.endMeasurement(at: base.addingTimeInterval(0.9))
+        model.record(.init(date: base.addingTimeInterval(1), interval: 1, processes: []),
+                     deltas: [app: .init(received: 42)])
+        let measurement = try #require(model.measurement)
+        #expect(measurement.rows.isEmpty && measurement.covered == 0 && measurement.omittedBoundarySamples)
+        let history = try await model.report(interval(base, 2))
+        #expect(history.apps.first?.amount.received == 42)
+    }
+
+    @Test @MainActor func aFullyMeasuredIdleIntervalIsReportedAsIdle() throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        model.beginMeasurement(at: base)
+        model.endMeasurement(at: base.addingTimeInterval(1))
+        model.record(.init(date: base.addingTimeInterval(1), interval: 1, processes: []), deltas: [:])
+        let measurement = try #require(model.measurement)
+        #expect(measurement.rows.isEmpty && measurement.covered == 1 && !measurement.omittedBoundarySamples)
+    }
+
+    @Test @MainActor func measurementRemembersTheSelectedApplicationWithoutFilteringSamples() throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        model.beginMeasurement(at: base, target: app)
+        model.beginMeasurement(at: base)
+        #expect(model.measurementTarget == app)
+        model.endMeasurement(at: base.addingTimeInterval(1))
+        let other = HistoryOwner(key: "app:other", name: "Other", path: nil)
+        model.record(.init(date: base.addingTimeInterval(1), interval: 1, processes: []),
+                     deltas: [other: .init(received: 12)])
+        #expect(model.measurementTarget == app)
+        #expect(model.measurement?.rows.first?.owner.key == "app:other")
+        model.beginMeasurement(at: base.addingTimeInterval(2))
+        #expect(model.measurementTarget == nil)
+    }
+
+    @Test @MainActor func physicalInterfaceUsesItsOwnTimestampWithoutClaimingAppCoverage() async throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        model.setAdapterSampling(true)
+        model.beginMeasurement(at: base)
+        model.endMeasurement(at: base.addingTimeInterval(4))
+        for second in [1.0, 2, 3, 4] {
+            model.record(.init(date: base.addingTimeInterval(second), interval: 1, processes: []), deltas: [:])
+        }
+        #expect(model.measurement == nil)
+        model.recordAdapters(HistoryFrame(date: base.addingTimeInterval(4), seconds: 1,
+                                          values: [adapter: .init(received: 300)], measuresApplications: false))
+        model.recordAdapters(HistoryFrame(date: base.addingTimeInterval(5), seconds: 1,
+                                          values: [adapter: .init(received: 200)], measuresApplications: false))
+        #expect(model.measurement?.covered == 4 && model.measurement?.rows.first?.amount.received == 300)
+        let early = try await model.report(interval(base, 4))
+        #expect(early.adapters.isEmpty && early.covered == 3)
+        let later = try await model.report(interval(base.addingTimeInterval(4), 2))
+        #expect(later.adapters.first?.amount.received == 500 && later.covered == 1)
+    }
+
+    @Test func legacyApplicationRemainsInHistoryWithoutProvidingARuleTarget() throws {
+        let start = atMinute(.now).addingTimeInterval(-60)
+        let store = try HistoryStore(url: archiveURL())
+        let current = HistoryOwner(key: "app-path:/Applications/Fixture.app", name: app.name, path: app.path)
+        try store.write([
+            HistoryFrame(date: start, seconds: 1, values: [app: .init(received: 42)]),
+            HistoryFrame(date: start.addingTimeInterval(1), seconds: 1, values: [current: .init(received: 10)])
+        ], now: start.addingTimeInterval(3))
+        let report = try store.report(interval(start, 3), now: start.addingTimeInterval(3))
+        #expect(report.apps.map(\.amount.received) == [42, 10])
+        #expect(report.apps.first?.owner.combinesApplicationCopies == true)
+        #expect(report.apps.first?.owner.trafficEntry.bundleURL == nil)
+        #expect(report.apps.last?.owner.trafficEntry.bundleURL?.path == current.path)
+    }
+
+    @Test @MainActor func gapReturnsWhileSQLiteIsLockedAndKeepsPendingSamples() async throws {
+        let file = archiveURL()
+        let store = try HistoryStore(url: file)
+        var database: OpaquePointer?
+        try #require(sqlite3_open_v2(file.path, &database, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        defer { sqlite3_close(database) }
+        try #require(sqlite3_exec(database, "BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK)
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: file)
+        model.record(.init(date: base, interval: 1, processes: []),
+                     deltas: [app: .init(received: 42)])
+
+        let started = ContinuousClock.now
+        model.gap()
+        let elapsed = started.duration(to: .now)
+        #expect(elapsed < .seconds(2))
+        try #require(sqlite3_exec(database, "ROLLBACK", nil, nil, nil) == SQLITE_OK)
+
+        let result = try await model.report(interval(base, 3))
+        #expect(result.apps.first?.amount.received == 42)
+        withExtendedLifetime(store) {}
+    }
+}

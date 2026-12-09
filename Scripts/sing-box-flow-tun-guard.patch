@@ -1,0 +1,49 @@
+--- a/protocol/tun/inbound.go
++++ b/protocol/tun/inbound.go
+@@ -12,6 +12,7 @@
+ 
+ 	"github.com/sagernet/sing-box/adapter"
+ 	"github.com/sagernet/sing-box/adapter/inbound"
++	"github.com/sagernet/sing-box/common/flowtun"
+ 	"github.com/sagernet/sing-box/common/taskmonitor"
+ 	C "github.com/sagernet/sing-box/constant"
+ 	"github.com/sagernet/sing-box/log"
+@@ -47,6 +48,7 @@
+ 	dnsHijackAddress       []netip.Addr
+ 	stack                  string
+ 	tunIf                  tun.Tun
++	flowGuard              flowtun.Guard
+ 	tunStack               tun.Stack
+ 	platformInterface      adapter.PlatformInterface
+ 	usePlatformInterface   bool
+@@ -438,6 +440,10 @@
+ 				}
+ 			}
+ 		}
++		t.flowGuard, err = flowtun.Prepare(&tunOptions, !t.usePlatformInterface && t.tag == "tun-in")
++		if err != nil {
++			return err
++		}
+ 		monitor.Start("open interface")
+ 		if t.usePlatformInterface {
+ 			tunInterface, err = t.platformInterface.OpenInterface(&tunOptions, t.platformOptions)
+@@ -450,6 +456,9 @@
+ 			return E.Cause(err, "configure tun interface")
+ 		}
+ 		scope.Add(tunInterface.Close)
++		if err := t.flowGuard.Handoff(tunInterface); err != nil {
++			return err
++		}
+ 		t.logger.Trace("creating stack")
+ 		t.tunIf = tunInterface
+ 		if t.platformInterface != nil {
+@@ -506,6 +515,9 @@
+ 				return E.Cause(err, "auto-redirect")
+ 			}
+ 		}
++		if err := t.flowGuard.Ready(); err != nil {
++			return err
++		}
+ 		t.routeAddressSet = nil
+ 		t.routeExcludeAddressSet = nil
+ 	}

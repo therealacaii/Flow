@@ -1,0 +1,301 @@
+--- a/monitor_darwin.go
++++ b/monitor_darwin.go
+@@ -90,20 +90,28 @@
+ 		case <-done:
+ 		}
+ 	}()
+-	n, err := routeSocketFile.Read(buffer.FreeBytes())
+-	close(done)
+-	if err != nil {
+-		return
+-	}
+-	buffer.Truncate(n)
+-	messages, err := route.ParseRIB(route.RIBTypeRoute, buffer.Bytes())
+-	if err != nil {
+-		return
+-	}
+-	for _, message := range messages {
+-		if _, isRouteMessage := message.(*route.RouteMessage); isRouteMessage {
++	defer close(done)
++	for {
++		buffer.Reset()
++		n, err := routeSocketFile.Read(buffer.FreeBytes())
++		if err != nil {
++			return
++		}
++		buffer.Truncate(n)
++		messages, err := route.ParseRIB(route.RIBTypeRoute, buffer.Bytes())
++		if err != nil {
++			// A partial notification still means the routing table may have changed.
+ 			m.emit()
+-			return
++			continue
++		}
++		for _, message := range messages {
++			switch message.(type) {
++			case *route.RouteMessage, *route.InterfaceMessage, *route.InterfaceAddrMessage:
++				m.emit()
++			default:
++				continue
++			}
++			break
+ 		}
+ 	}
+ }
+@@ -137,42 +145,7 @@
+ 		if err != nil {
+ 			return err
+ 		}
+-		for _, rawRouteMessage := range routeMessages {
+-			routeMessage := rawRouteMessage.(*route.RouteMessage)
+-			if len(routeMessage.Addrs) <= unix.RTAX_NETMASK {
+-				continue
+-			}
+-			destination, isIPv4Destination := routeMessage.Addrs[unix.RTAX_DST].(*route.Inet4Addr)
+-			if !isIPv4Destination {
+-				continue
+-			}
+-			if destination.IP != netip.IPv4Unspecified().As4() {
+-				continue
+-			}
+-			mask, isIPv4Mask := routeMessage.Addrs[unix.RTAX_NETMASK].(*route.Inet4Addr)
+-			if !isIPv4Mask {
+-				continue
+-			}
+-			ones, _ := net.IPMask(mask.IP[:]).Size()
+-			if ones != 0 {
+-				continue
+-			}
+-			routeInterface, err := m.interfaceFinder.ByIndex(routeMessage.Index)
+-			if err != nil {
+-				return err
+-			}
+-			if routeMessage.Flags&unix.RTF_UP == 0 {
+-				continue
+-			}
+-			if routeMessage.Flags&unix.RTF_GATEWAY == 0 {
+-				continue
+-			}
+-			// if routeMessage.Flags&unix.RTF_IFSCOPE != 0 {
+-			//continue
+-			//}
+-			defaultInterface = routeInterface
+-			break
+-		}
++		defaultInterface = darwinDefaultInterface(routeMessages, m.interfaceFinder.Interfaces(), m.MyInterfaces())
+ 	}
+ 	if defaultInterface == nil {
+ 		return ErrNoRoute
+@@ -194,6 +167,55 @@
+ 	}
+ 	m.emit(newInterface, 0)
+ 	return nil
++}
++
++// macOS can keep a scoped default for Wi-Fi alongside the global Ethernet
++// default. Only an unscoped /0 is eligible for general outbound sockets.
++func darwinDefaultInterface(messages []route.Message, interfaces []control.Interface, own []string) *control.Interface {
++	var ipv6 *control.Interface
++	for _, message := range messages {
++		r, ok := message.(*route.RouteMessage)
++		if !ok || len(r.Addrs) <= unix.RTAX_NETMASK || r.Flags&unix.RTF_UP == 0 ||
++			r.Flags&(unix.RTF_IFSCOPE|unix.RTF_REJECT|unix.RTF_BLACKHOLE|unix.RTF_HOST) != 0 {
++			continue
++		}
++		if r.Flags&unix.RTF_GATEWAY == 0 {
++			// A direct-link default (for example a virtual NIC or another
++			// VPN) specifies its interface as a link-layer next hop.
++			link, ok := r.Addrs[unix.RTAX_GATEWAY].(*route.LinkAddr)
++			if !ok || link.Index != r.Index {
++				continue
++			}
++		}
++		switch dst := r.Addrs[unix.RTAX_DST].(type) {
++		case *route.Inet4Addr:
++			mask, ok := r.Addrs[unix.RTAX_NETMASK].(*route.Inet4Addr)
++			if !ok || dst.IP != [4]byte{} || mask.IP != [4]byte{} {
++				continue
++			}
++		case *route.Inet6Addr:
++			mask, ok := r.Addrs[unix.RTAX_NETMASK].(*route.Inet6Addr)
++			if !ok || dst.IP != [16]byte{} || mask.IP != [16]byte{} {
++				continue
++			}
++		default:
++			continue
++		}
++		for i := range interfaces {
++			iface := &interfaces[i]
++			if iface.Index != r.Index || iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 || slices.Contains(own, iface.Name) {
++				continue
++			}
++			if r.Addrs[unix.RTAX_DST].Family() == unix.AF_INET {
++				return iface
++			}
++			if ipv6 == nil {
++				ipv6 = iface
++			}
++			break
++		}
++	}
++	return ipv6
+ }
+ 
+ func (m *defaultInterfaceMonitor) getDefaultInterfaceBySocket() (*control.Interface, error) {
+--- a/monitor_shared.go
++++ b/monitor_shared.go
+@@ -49,6 +49,7 @@
+ 	logger                logger.Logger
+ 	checkAccess           sync.Mutex
+ 	checkUpdateTimer      *time.Timer
++	closed                bool
+ 	element               *list.Element[NetworkUpdateCallback]
+ 	access                sync.Mutex
+ 	callbacks             list.List[DefaultInterfaceUpdateCallback]
+@@ -74,11 +75,20 @@
+ func (m *defaultInterfaceMonitor) delayCheckUpdate() {
+ 	m.access.Lock()
+ 	defer m.access.Unlock()
+-	if m.checkUpdateTimer == nil {
+-		m.checkUpdateTimer = time.AfterFunc(time.Second, m.postCheckUpdate)
+-	} else {
+-		m.checkUpdateTimer.Reset(time.Second)
+-	}
++	if m.closed || m.checkUpdateTimer != nil {
++		return
++	}
++	// Anchor the refresh to the first event. A busy LAN can generate route
++	// notifications faster than the delay for as long as it is connected.
++	m.checkUpdateTimer = time.AfterFunc(time.Second, func() {
++		m.access.Lock()
++		m.checkUpdateTimer = nil
++		closed := m.closed
++		m.access.Unlock()
++		if !closed {
++			m.postCheckUpdate()
++		}
++	})
+ }
+ 
+ func (m *defaultInterfaceMonitor) postCheckUpdate() {
+@@ -106,6 +116,12 @@
+ }
+ 
+ func (m *defaultInterfaceMonitor) Close() error {
++	m.access.Lock()
++	m.closed = true
++	if m.checkUpdateTimer != nil {
++		m.checkUpdateTimer.Stop()
++	}
++	m.access.Unlock()
+ 	if m.element != nil {
+ 		m.networkMonitor.UnregisterCallback(m.element)
+ 	}
+--- /dev/null
++++ b/flow_monitor_darwin_test.go
+@@ -0,0 +1,105 @@
++package tun
++
++import (
++	"net"
++	"os"
++	"testing"
++	"testing/synctest"
++	"time"
++
++	"github.com/sagernet/sing/common/control"
++	"github.com/sagernet/sing/common/logger"
++	"golang.org/x/net/route"
++	"golang.org/x/sys/unix"
++)
++
++func TestFlowDarwinDefaultInterface(t *testing.T) {
++	interfaces := []control.Interface{
++		{Name: "en0", Index: 14, Flags: net.FlagUp},
++		{Name: "en13", Index: 35, Flags: net.FlagUp},
++		{Name: "utun22", Index: 37, Flags: net.FlagUp},
++		{Name: "utun23", Index: 38, Flags: net.FlagUp},
++		{Name: "lo0", Index: 1, Flags: net.FlagUp | net.FlagLoopback},
++	}
++	gateway := func(index, extraFlags int, dst, mask route.Addr) *route.RouteMessage {
++		return &route.RouteMessage{Index: index, Flags: unix.RTF_UP | unix.RTF_GATEWAY | extraFlags,
++			Addrs: []route.Addr{unix.RTAX_DST: dst, unix.RTAX_NETMASK: mask}}
++	}
++	direct := func(index, extraFlags int, dst, mask route.Addr, nextHop route.Addr) *route.RouteMessage {
++		return &route.RouteMessage{Index: index, Flags: unix.RTF_UP | extraFlags,
++			Addrs: []route.Addr{unix.RTAX_DST: dst, unix.RTAX_GATEWAY: nextHop, unix.RTAX_NETMASK: mask}}
++	}
++	v4, v6 := &route.Inet4Addr{}, &route.Inet6Addr{}
++	lan := gateway(35, 0, v4, v4)
++	wifi := gateway(14, 0, v4, v4)
++	scopedWiFi := gateway(14, unix.RTF_IFSCOPE, v4, v4)
++	scopedLAN := gateway(35, unix.RTF_IFSCOPE, v4, v4)
++	lan6 := gateway(35, 0, v6, v6)
++	for _, test := range []struct {
++		name   string
++		routes []route.Message
++		want   string
++	}{
++		{"Ethernet only", []route.Message{lan}, "en13"},
++		{"Wi-Fi before primary LAN", []route.Message{scopedWiFi, lan}, "en13"},
++		{"LAN before secondary Wi-Fi", []route.Message{lan, scopedWiFi}, "en13"},
++		{"switch back to Wi-Fi", []route.Message{scopedLAN, wifi}, "en0"},
++		{"adapter disappeared during DHCP", []route.Message{gateway(99, 0, v4, v4), wifi}, "en0"},
++		{"IPv6 only LAN", []route.Message{scopedWiFi, lan6}, "en13"},
++		{"prefer IPv4 when both exist", []route.Message{lan6, wifi}, "en0"},
++		{"only scoped routes", []route.Message{scopedWiFi, scopedLAN, gateway(37, unix.RTF_IFSCOPE, v6, v6)}, ""},
++		{"only own TUN", []route.Message{gateway(37, 0, v4, v4)}, ""},
++		{"direct-link VM default", []route.Message{direct(14, 0, v4, v4, &route.LinkAddr{Index: 14})}, "en0"},
++		{"direct-link foreign VPN default", []route.Message{direct(38, 0, v4, v4, &route.LinkAddr{Index: 38}), scopedWiFi}, "utun23"},
++		{"IPv6 direct-link default", []route.Message{direct(35, 0, v6, v6, &route.LinkAddr{Index: 35})}, "en13"},
++		{"scoped direct-link", []route.Message{direct(14, unix.RTF_IFSCOPE, v4, v4, &route.LinkAddr{Index: 14})}, ""},
++		{"own direct-link TUN", []route.Message{direct(37, 0, v4, v4, &route.LinkAddr{Index: 37}), lan}, "en13"},
++		{"loopback direct-link", []route.Message{direct(1, 0, v4, v4, &route.LinkAddr{Index: 1})}, ""},
++		{"wrong direct-link interface", []route.Message{direct(14, 0, v4, v4, &route.LinkAddr{Index: 35})}, ""},
++		{"missing direct-link next hop", []route.Message{direct(14, 0, v4, v4, nil)}, ""},
++		{"rejected direct-link", []route.Message{direct(14, unix.RTF_BLACKHOLE, v4, v4, &route.LinkAddr{Index: 14})}, ""},
++		{"no usable default", []route.Message{&route.InterfaceMessage{}, gateway(35, unix.RTF_REJECT, v4, v4),
++			gateway(35, 0, v4, &route.Inet4Addr{IP: [4]byte{128, 0, 0, 0}})}, ""},
++	} {
++		t.Run(test.name, func(t *testing.T) {
++			got := darwinDefaultInterface(test.routes, interfaces, []string{"utun22"})
++			if got == nil && test.want == "" {
++				return
++			}
++			if got == nil || got.Name != test.want {
++				t.Fatalf("got %v, want %q", got, test.want)
++			}
++		})
++	}
++}
++
++type flowCountingFinder struct {
++	control.InterfaceFinder
++	updates int
++}
++
++func (f *flowCountingFinder) Update() error {
++	f.updates++
++	return os.ErrNotExist // Stop before any system lookup, as during USB removal.
++}
++
++func TestFlowRefreshDuringRouteChurn(t *testing.T) {
++	synctest.Test(t, func(t *testing.T) {
++		finder := &flowCountingFinder{}
++		m := &defaultInterfaceMonitor{interfaceFinder: finder, logger: logger.NOP()}
++		for range 12 {
++			m.delayCheckUpdate()
++			time.Sleep(100 * time.Millisecond)
++		}
++		synctest.Wait()
++		if finder.updates != 1 {
++			t.Errorf("got %d refreshes during a burst, want 1", finder.updates)
++		}
++		m.Close()
++		time.Sleep(2 * time.Second)
++		synctest.Wait()
++		if finder.updates != 1 {
++			t.Errorf("unexpected refresh count after closing: %d", finder.updates)
++		}
++	})
++}
