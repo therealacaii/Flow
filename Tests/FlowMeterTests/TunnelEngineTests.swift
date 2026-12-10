@@ -86,6 +86,71 @@ struct TunnelEngineTests {
         #expect(window.permitsProbe(at: now + .seconds(111)))
     }
 
+    @Test func ordinaryTunnelToleratesABurstOfMissesAndResetsAfterRecovery() {
+        let now = SuspendingClock.now
+        var loss = TunnelReadinessLoss()
+        for milliseconds in [0, 250, 500, 750, 1000] {
+            let shouldStop = loss.recordMiss(guardRetained: false, at: now + .milliseconds(milliseconds))
+            #expect(!shouldStop)
+        }
+
+        loss.reset()
+        for milliseconds in [10000, 13000, 14999] {
+            let shouldStop = loss.recordMiss(guardRetained: false, at: now + .milliseconds(milliseconds))
+            #expect(!shouldStop)
+        }
+        let shouldStop = loss.recordMiss(guardRetained: false, at: now + .seconds(15))
+        #expect(shouldStop)
+    }
+
+    @Test func retainedGuardCanRecoverAfterThreeRapidMisses() {
+        let now = SuspendingClock.now
+        var loss = TunnelReadinessLoss()
+        let first = loss.recordMiss(guardRetained: true, at: now)
+        let second = loss.recordMiss(guardRetained: true, at: now + .milliseconds(250))
+        let third = loss.recordMiss(guardRetained: true, at: now + .milliseconds(500))
+        #expect(!first)
+        #expect(!second)
+        #expect(third)
+    }
+
+    @Test @MainActor
+    func interfaceLossWithdrawsConfirmationUntilThereIsAValidatedProof() {
+        let engine = TunnelEngine()
+        engine.didConnect(protected: false)
+
+        engine.observeOrdinaryTunnelReadiness(.init(proofResponded: false, interfaceIsUp: true))
+        #expect(engine.ordinaryTunnelReadiness == .unverified && engine.routingConfirmed)
+        engine.observeOrdinaryTunnelReadiness(.init(proofResponded: true, interfaceIsUp: nil))
+        #expect(engine.ordinaryTunnelReadiness == .unverified && engine.routingConfirmed)
+        engine.observeOrdinaryTunnelReadiness(.init(proofResponded: true, interfaceIsUp: false))
+        #expect(engine.ordinaryTunnelReadiness == .interfaceMissing)
+        #expect(engine.state == .connected && engine.ordinaryRoutingNeedsReconfirmation)
+        #expect(!engine.routingConfirmed && !engine.protectionActive)
+
+        engine.observeOrdinaryTunnelReadiness(.init(proofResponded: false, interfaceIsUp: true))
+        #expect(engine.ordinaryTunnelReadiness == .unverified && engine.ordinaryRoutingNeedsReconfirmation)
+        #expect(!engine.routingConfirmed)
+        engine.observeOrdinaryTunnelReadiness(.init(proofResponded: true, interfaceIsUp: true))
+        #expect(engine.ordinaryTunnelReadiness == .ready && engine.routingConfirmed)
+        #expect(!engine.ordinaryRoutingNeedsReconfirmation)
+
+        engine.observeOrdinaryTunnelReadiness(.interfaceMissing)
+        engine.stop()
+        engine.observeOrdinaryTunnelReadiness(.ready)
+        #expect(engine.state == .stopping && !engine.routingConfirmed)
+        #expect(engine.ordinaryTunnelReadiness == .ready)
+    }
+
+    @Test @MainActor
+    func ordinaryReadinessTransitionsDoNotAlterGuardedTunnelState() {
+        let engine = TunnelEngine()
+        engine.didConnect(protected: true)
+        engine.observeOrdinaryTunnelReadiness(.interfaceMissing)
+        #expect(engine.ordinaryTunnelReadiness == .ready && engine.routingConfirmed)
+        #expect(engine.protectionActive && !engine.ordinaryRoutingNeedsReconfirmation)
+    }
+
     @Test func privilegedTunnelAcceptsOnlyItsOwnSocketFormatAndExactDigests() throws {
         let listener = try TunnelControl()
         #expect(FlowVPNIPC.validControlPath(listener.path))

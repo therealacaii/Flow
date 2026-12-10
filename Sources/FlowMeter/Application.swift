@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import Observation
 import SwiftUI
 
 @main
@@ -71,6 +72,11 @@ final class VPNStatusDot: NSView {
 }
 
 @MainActor
+private final class FlowUpdateBadge: NSImageView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+@MainActor
 private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let model = FlowPanelModel()
     private let archive = HistoryModel()
@@ -78,6 +84,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     private let rules = RulesModel()
     private let vpn = VPNModel()
     private let appearance = AppearanceSettings()
+    private let updates = FlowUpdates()
     private let navigation = WorkspaceNavigation()
     private var workspace: NSWindow?
     private var settingsWindow: NSWindow?
@@ -87,6 +94,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     private var host: NSHostingView<FlowPanel>?
     private var statusItem: NSStatusItem?
     private let statusDot = VPNStatusDot()
+    private let updateBadge = FlowUpdateBadge()
     private var monitor: FlowMonitor?
     private var outsideClickMonitor: Any?
     private var localClickMonitor: Any?
@@ -114,11 +122,20 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             statusDot.translatesAutoresizingMaskIntoConstraints = false
             statusDot.setAccessibilityElement(false)
             button.addSubview(statusDot)
+            updateBadge.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+            updateBadge.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)
+            updateBadge.translatesAutoresizingMaskIntoConstraints = false
+            updateBadge.setAccessibilityElement(false)
+            button.addSubview(updateBadge)
             NSLayoutConstraint.activate([
                 statusDot.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 12),
                 statusDot.centerYAnchor.constraint(equalTo: button.centerYAnchor),
                 statusDot.widthAnchor.constraint(equalToConstant: 6),
-                statusDot.heightAnchor.constraint(equalTo: statusDot.widthAnchor)
+                statusDot.heightAnchor.constraint(equalTo: statusDot.widthAnchor),
+                updateBadge.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: -12),
+                updateBadge.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+                updateBadge.widthAnchor.constraint(equalToConstant: 10),
+                updateBadge.heightAnchor.constraint(equalToConstant: 10)
             ])
         }
         let tunnel = vpn.tunnel
@@ -158,6 +175,8 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             self?.monitor?.setApplicationTrafficMonitoring(enabled)
         }
         monitor?.start()
+        observeUpdateOffer()
+        updates.start()
     }
 
     private func offerWelcome() {
@@ -225,7 +244,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         let frame = panelFrame(on: screen, anchorX: anchorX)
         if host == nil {
             let view = FlowPanel(
-                model: model, vpn: vpn, appearance: appearance,
+                model: model, vpn: vpn, appearance: appearance, updates: updates,
                 onSettings: { [weak self] in self?.showSettings() },
                 onQuit: { NSApp.terminate(nil) },
                 onRoutes: { [weak self] in self?.showWorkspace(.routes) },
@@ -375,7 +394,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     @objc private func showSettings() {
         dismissPanel()
         if settingsWindow == nil {
-            let root = AppearanceSettingsView(settings: appearance) { [weak self] in self?.showHelp() }
+            let root = AppearanceSettingsView(settings: appearance, updates: updates) { [weak self] in self?.showHelp() }
             let controller = NSHostingController(rootView: root)
             controller.sizingOptions = []
             let window = NSWindow(contentViewController: controller)
@@ -428,11 +447,22 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         installMainMenu()
     }
 
+    private func observeUpdateOffer() {
+        withObservationTracking {
+            _ = updates.update
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.observeUpdateOffer()
+                self?.updateStatusItem()
+            }
+        }
+    }
+
     private func updateStatusItem() {
         let tunnel = vpn.tunnel
         let indicator = VPNMenuBarIndicator(state: tunnel.state, protectionActive: tunnel.protectionActive,
                                             relayUnavailable: tunnel.relayUnavailable, routerUnavailable: tunnel.routerUnavailable,
-                                            upstreamVerified: tunnel.upstreamHealth == .reachable)
+                                            upstreamVerified: tunnel.upstreamHealth == .reachable && tunnel.ordinaryTunnelReadiness == .ready)
         statusDot.indicator = indicator
         let status: String?
         switch indicator {
@@ -447,19 +477,28 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             case .preparing: tr("Подключение VPN")
             case .authorizing: tr("Ожидание разрешения")
             case .connected:
-                switch tunnel.upstreamHealth {
-                case .checking: tr("Туннель запущен · проверяем выход")
-                case .unreachable: tr("Туннель запущен · проверка выхода не прошла")
-                default: tr("Туннель запущен")
+                if let title = tunnel.ordinaryTunnelReadiness.statusTitle {
+                    title
+                } else {
+                    switch tunnel.upstreamHealth {
+                    case .checking: tr("Туннель запущен · проверяем выход")
+                    case .unreachable: tr("Туннель запущен · проверка выхода не прошла")
+                    default: tr("Туннель запущен")
+                    }
                 }
             case .stopping: tr("Отключение VPN")
             case .failed: tr("Ошибка VPN")
             }
             }
         }
+        let availableUpdate = updates.update.map { tr("Доступен Flow \($0.version)") }
+        updateBadge.isHidden = availableUpdate == nil
+        let details = [status, availableUpdate].compactMap { $0 }
         statusItem?.button?.setAccessibilityLabel("Flow")
-        statusItem?.button?.setAccessibilityValue(status)
-        statusItem?.button?.toolTip = status.map { "Flow · \($0)" } ?? tr("Flow — сетевой трафик приложений")
+        statusItem?.button?.setAccessibilityValue(details.isEmpty ? nil : details.joined(separator: " · "))
+        statusItem?.button?.toolTip = details.isEmpty
+            ? tr("Flow — сетевой трафик приложений")
+            : (["Flow"] + details).joined(separator: " · ")
     }
 
     private func installMainMenu() {
@@ -678,6 +717,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        updates.stop()
         FlowHoverHelp.shared.stop()
         displayRefresh?.cancel()
         monitorResume?.cancel()

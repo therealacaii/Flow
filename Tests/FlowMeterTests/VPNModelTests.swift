@@ -575,6 +575,42 @@ struct VPNModelTests {
         #expect(reopened.routes == [old, additional])
     }
 
+    @Test func lostOrdinaryInterfaceHidesScopeAndDefersApplyingSavedRoutesUntilProofRecovers() async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let tunnel = RecordingTunnel()
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: nil), makeTunnel: { tunnel })
+        let controls = VPNTunnelControls(model: model, tunnel: tunnel)
+        model.load()
+        await model.preview("socks5://192.0.2.7:1080", name: "", subscription: false)
+        try #require(await model.commitPreview())
+        model.toggleTunnel()
+        try await waitForTunnel { controls.activeScope != nil }
+
+        tunnel.observeOrdinaryTunnelReadiness(.unverified)
+        #expect(controls.statusTitle == tr("Проверяем состояние туннеля VPN"))
+        #expect(controls.activeScope != nil)
+        tunnel.observeOrdinaryTunnelReadiness(.interfaceMissing)
+        #expect(controls.statusTitle == tr("Интерфейс VPN недоступен · проверяем снова"))
+        #expect(controls.activeScope == nil)
+        #expect(tunnel.state == .connected)
+
+        let rule = VPNRouteRule(field: .domainSuffix, value: "site.invalid", action: .block)
+        try #require(await model.updateSettings(port: model.port, routes: [rule]))
+        tunnel.observeOrdinaryTunnelReadiness(.unverified)
+        try await Task.sleep(for: .milliseconds(350))
+        #expect(controls.activeScope == nil && tunnel.state == .connected)
+        #expect(tunnel.preparations.isEmpty && tunnel.stops == 0)
+
+        tunnel.observeOrdinaryTunnelReadiness(.ready)
+        #expect(controls.activeScope != nil)
+        try await waitForTunnel { tunnel.state == .stopping && model.applyingTunnelConfiguration }
+        #expect(tunnel.preparations.count == 1)
+        model.prepareToQuit()
+        tunnel.off()
+        try await waitForTunnel { !model.applyingTunnelConfiguration }
+    }
+
     @Test func retainedInterfaceDoesNotDescribePreviousRulesAsCurrentDuringRecovery() async throws {
         let vault = try Vault()
         defer { try? FileManager.default.removeItem(at: vault.folder) }

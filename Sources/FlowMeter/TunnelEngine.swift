@@ -12,6 +12,16 @@ enum TunnelUpstreamHealth: Equatable {
     case unknown, checking, reachable, unreachable
 }
 
+enum TunnelLocalReadiness: Equatable, Sendable {
+    case ready, interfaceMissing, unverified
+
+    init(proofResponded: Bool, interfaceIsUp: Bool?) {
+        if interfaceIsUp == false { self = .interfaceMissing }
+        else if interfaceIsUp == true && proofResponded { self = .ready }
+        else { self = .unverified }
+    }
+}
+
 struct TunnelObservationWindow {
     enum PowerEvent: String {
         case systemWillSleep, systemDidWake, screensDidSleep, screensDidWake
@@ -48,6 +58,22 @@ struct TunnelObservationWindow {
     private mutating func deferProbes(until deadline: ContinuousClock.Instant) {
         probeNotBefore = max(probeNotBefore ?? deadline, deadline)
     }
+}
+
+struct TunnelReadinessLoss {
+    private var firstMiss: SuspendingClock.Instant?
+    private var consecutiveMisses = 0
+
+    mutating func recordMiss(guardRetained: Bool, at now: SuspendingClock.Instant = .now) -> Bool {
+        let start = firstMiss ?? now
+        firstMiss = start
+        consecutiveMisses += 1
+        // A guarded router can be restarted with its network block still in place.
+        // Closing an ordinary tunnel instead drops its routes, so require a sustained loss.
+        return consecutiveMisses >= 3 && (guardRetained || now - start >= .seconds(5))
+    }
+
+    mutating func reset() { self = Self() }
 }
 
 struct TunnelServices: Sendable {
@@ -107,6 +133,7 @@ class TunnelEngine: ObservableObject {
     @Published private(set) var upstreamHealth: TunnelUpstreamHealth = .unknown
     @Published private(set) var upstreamCheckedAt: Date?
     @Published private(set) var routingConfirmed = false
+    @Published private(set) var ordinaryTunnelReadiness: TunnelLocalReadiness = .ready
     @Published private(set) var strictGuardNeedsRecovery = false
     @Published private(set) var strictGuardRetryInFlight = false
     @Published private(set) var retainedGuardWithoutPeer = false
@@ -133,6 +160,7 @@ class TunnelEngine: ObservableObject {
     private var bootstrapAddresses: [String] = []
     private var observationWindow = TunnelObservationWindow()
     private let powerLog = Logger(subsystem: "io.github.therealacaii.Flow", category: "VPNPower")
+    private let sessionLog = Logger(subsystem: FlowVPNIPC.appID, category: "VPNSession")
 
     init() {
         refreshRetainedGuard(waitingForHandoff: true)
@@ -601,6 +629,10 @@ class TunnelEngine: ObservableObject {
             try Self.confirmStop(sentPayload: sentPayload, protected: protected, status: stoppedPeer?.exitStatus())
             return
         }
+        if state == .connected {
+            let status = stoppedPeer?.exitStatus() ?? launch.status
+            sessionLog.notice("VPN session ended without a stop request; helper status: \(status.map(String.init) ?? "unavailable", privacy: .public)")
+        }
         switch launch.status {
         case -128, -60006: throw VPNIssue("Запрос прав администратора отменён.")
         case 23: throw TunnelOwnerBusy()
@@ -638,7 +670,7 @@ class TunnelEngine: ObservableObject {
         let proof = prepared.proof, relayProof = prepared.relayProof, bridge = prepared.xray
         let upstreamProbe = prepared.upstreamProbe, primary = current.primary
         var nextXrayRetry = ContinuousClock.now
-        var misses = 0
+        var readinessLoss = TunnelReadinessLoss()
         var nextServiceCheck = ContinuousClock.now
         var nextUpstreamCheck = ContinuousClock.now
         var upstreamTask: Task<Void, Never>?
@@ -654,6 +686,7 @@ class TunnelEngine: ObservableObject {
         var observedRecovery = peer.guardRecoveryCount()
         while policy === current, launch.isRunning, peer.exitStatus() == nil, state != .stopping {
             if updatingPolicy {
+                readinessLoss.reset()
                 invalidateUpstreamCheck()
                 try await Task.sleep(for: .milliseconds(150))
                 continue
@@ -678,14 +711,14 @@ class TunnelEngine: ObservableObject {
                 routingConfirmed = false
                 invalidateUpstreamCheck()
                 if state != .connected { didConnect(protected: true, confirmsRouting: false) }
-                misses = 0
+                readinessLoss.reset()
                 try await Task.sleep(for: .milliseconds(250))
                 continue
             }
             let revision = observationWindow.revision
             let exitRevision = primaryRevision
             if revision != observedRevision || exitRevision != observedPrimary {
-                misses = 0
+                readinessLoss.reset()
                 observedRevision = revision
                 observedPrimary = exitRevision
                 invalidateUpstreamCheck()
@@ -701,13 +734,15 @@ class TunnelEngine: ObservableObject {
                 if updatingPolicy { continue }
                 if state == .connected && revision != observationWindow.revision { continue }
                 if services.otherActive && !retained {
+                    sessionLog.notice("Stopping the tunnel because macOS reported another active VPN")
                     throw VPNIssue("Включился другой системный VPN. Flow остановил свой туннель.")
                 }
             }
             let primaryProof = primary?.servingCommitted == true ? primary?.committed.proof : nil
-            let (ready, relayReady, primaryReady) = await Task.detached(priority: .utility) {
-                let ready = proof.responds() && Self.interfaceIsUp()
-                return (ready, !ready || relayProof?.responds() != false, primaryProof?.responds() == true)
+            let (readiness, relayReady, primaryReady) = await Task.detached(priority: .utility) {
+                let proofResponded = proof.responds()
+                let readiness = TunnelLocalReadiness(proofResponded: proofResponded, interfaceIsUp: Self.interfaceIsUp())
+                return (readiness, readiness != .ready || relayProof?.responds() != false, primaryProof?.responds() == true)
             }.value
             if state == .stopping || !launch.isRunning || policy !== current { return }
             if updatingPolicy { continue }
@@ -725,8 +760,9 @@ class TunnelEngine: ObservableObject {
             let xrayFailure = bridge != nil && current.xray?.isRunning != true
                 ? (current.xrayIssue ?? XrayProcess.exited).message : nil
             if xrayFailureMessage != xrayFailure { xrayFailureMessage = xrayFailure }
+            let ready = readiness == .ready
             if ready && (!protected || retained) {
-                misses = 0
+                readinessLoss.reset()
                 if routerUnavailable { routerUnavailable = false }
                 let unavailable = !relayReady || (protected && !xrayReady) ||
                     (primary != nil && (!primaryReady || primary?.servingCommitted != true))
@@ -736,6 +772,7 @@ class TunnelEngine: ObservableObject {
                 }
                 if xrayReady {
                     if state != .connected { didConnect(protected: retained) }
+                    else if !protected { observeOrdinaryTunnelReadiness(.ready) }
                     else if !routingConfirmed { routingConfirmed = true }
                 }
                 if !unavailable && ContinuousClock.now >= nextUpstreamCheck {
@@ -754,10 +791,14 @@ class TunnelEngine: ObservableObject {
                 }
             } else if state == .connected {
                 invalidateUpstreamCheck()
-                misses += 1
-                if misses >= 3 {
-                    if !retained { throw VPNIssue("Системный туннель перестал отвечать. Подключитесь снова.") }
+                if !protected { observeOrdinaryTunnelReadiness(readiness) }
+                if readinessLoss.recordMiss(guardRetained: retained) {
+                    if !retained {
+                        sessionLog.notice("Stopping the tunnel after a sustained loss of local readiness")
+                        throw VPNIssue("Системный туннель перестал отвечать. Подключитесь снова.")
+                    }
                     if !routerUnavailable {
+                        sessionLog.notice("Requesting a guarded router restart after failed local readiness checks")
                         primary?.cancelSwitch()
                         primaryRevision &+= 1
                         _ = peer.requestRouterRestart()
@@ -780,9 +821,9 @@ class TunnelEngine: ObservableObject {
         }
     }
 
-    nonisolated private static func interfaceIsUp() -> Bool {
+    nonisolated private static func interfaceIsUp() -> Bool? {
         var head: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&head) == 0, let head else { return false }
+        guard getifaddrs(&head) == 0, let head else { return nil }
         defer { freeifaddrs(head) }
         var current: UnsafeMutablePointer<ifaddrs>? = head
         let expected = [VPNTunnelConfig.ipv4Address, VPNTunnelConfig.ipv6Address].map { $0.split(separator: "/")[0] }
@@ -801,6 +842,30 @@ class TunnelEngine: ObservableObject {
         return false
     }
 
+    func observeOrdinaryTunnelReadiness(_ readiness: TunnelLocalReadiness) {
+        guard state == .connected, !protectionActive else { return }
+        let previous = ordinaryTunnelReadiness
+        if readiness != previous { ordinaryTunnelReadiness = readiness }
+        switch readiness {
+        case .interfaceMissing:
+            if previous == .ready || routingConfirmed {
+                sessionLog.notice("Flow tunnel interface is no longer up; waiting for local readiness to recover")
+            }
+            if routingConfirmed { routingConfirmed = false }
+        case .unverified:
+            if previous == .ready {
+                sessionLog.notice("Local readiness check could not confirm the Flow tunnel; checking again")
+            }
+        case .ready:
+            if previous != .ready { sessionLog.notice("Local Flow tunnel readiness recovered") }
+            if !routingConfirmed { routingConfirmed = true }
+        }
+    }
+
+    var ordinaryRoutingNeedsReconfirmation: Bool {
+        ordinaryTunnelReadiness != .ready && !routingConfirmed
+    }
+
     private func resetUpstreamCheck() {
         if upstreamCheckedAt != nil { upstreamCheckedAt = nil }
         if upstreamHealth != .unknown { upstreamHealth = .unknown }
@@ -813,6 +878,7 @@ class TunnelEngine: ObservableObject {
     }
 
     func didConnect(protected: Bool, confirmsRouting: Bool = true) {
+        ordinaryTunnelReadiness = .ready
         protectionActive = protected
         message = "Системный туннель Flow включён."
         state = .connected
@@ -825,6 +891,7 @@ class TunnelEngine: ObservableObject {
         resetUpstreamCheck()
         routingConfirmed = false
         state = .stopping
+        ordinaryTunnelReadiness = .ready
     }
 
     func off() {
@@ -840,6 +907,7 @@ class TunnelEngine: ObservableObject {
         retainedGuardWithoutPeer = false
         resetUpstreamCheck()
         routingConfirmed = false
+        ordinaryTunnelReadiness = .ready
         state = .off
         message = "Системный VPN выключен."
     }
@@ -856,6 +924,7 @@ class TunnelEngine: ObservableObject {
         retainedGuardWithoutPeer = false
         resetUpstreamCheck()
         routingConfirmed = false
+        ordinaryTunnelReadiness = .ready
         state = .failed
         message = reason
     }
