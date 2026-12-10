@@ -1,5 +1,15 @@
 import SwiftUI
 
+extension TunnelLocalReadiness {
+    var statusTitle: String? {
+        switch self {
+        case .interfaceMissing: tr("Интерфейс VPN недоступен · проверяем снова")
+        case .unverified: tr("Проверяем состояние туннеля VPN")
+        case .ready: nil
+        }
+    }
+}
+
 /// Shares the same live model in the VPN window and the menu-bar panel.
 struct VPNTunnelControls: View {
     @ObservedObject var model: VPNModel
@@ -38,6 +48,7 @@ struct VPNTunnelControls: View {
             if tunnel.strictGuardNeedsRecovery || tunnel.strictGuardBackupLost {
                 return tr("VPN остановлен · трафик по правилам заблокирован")
             }
+            if let localStatus = tunnel.ordinaryTunnelReadiness.statusTitle { return localStatus }
         }
         if model.applyingTunnelConfiguration { return tr("Обновляем настройки VPN…") }
         if model.switchingTunnelServer { return tr("Переключаем сервер VPN…") }
@@ -68,6 +79,7 @@ struct VPNTunnelControls: View {
 
     var upstreamProbeStatus: String? {
         guard tunnel.state == .connected, !tunnel.routerUnavailable, !tunnel.relayUnavailable,
+              tunnel.ordinaryTunnelReadiness == .ready,
               !model.switchingTunnelServer, !model.applyingTunnelConfiguration else { return nil }
         switch tunnel.upstreamHealth {
         case .unknown: return nil

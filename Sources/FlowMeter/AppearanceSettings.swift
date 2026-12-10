@@ -89,6 +89,7 @@ final class AppearanceSettings: ObservableObject {
 
 struct AppearanceSettingsView: View {
     @ObservedObject var settings: AppearanceSettings
+    let updates: FlowUpdates
     let onHelp: () -> Void
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -114,6 +115,11 @@ struct AppearanceSettingsView: View {
                     .flowHoverHelp(tr("Язык интерфейса и встроенной справки."))
                 }
                 .padding(.vertical, 8)
+            }
+            if let installedVersion = updates.installedVersion {
+                settingsSection(tr("Обновления")) {
+                    FlowUpdateSettings(updates: updates, installedVersion: installedVersion)
+                }
             }
             settingsSection(tr("Мониторинг")) {
                 Toggle(isOn: $settings.monitorsApplicationTraffic) {
@@ -249,6 +255,59 @@ struct AppearanceSettingsView: View {
     private func accessibilityNote(_ note: String) -> some View {
         Text(note).font(.callout).foregroundStyle(.secondary)
             .padding(.bottom, 8)
+    }
+}
+
+private struct FlowUpdateSettings: View {
+    @Bindable var updates: FlowUpdates
+    let installedVersion: String
+
+    var body: some View {
+        Toggle(isOn: $updates.checksAutomatically) {
+            Text(tr("Проверять обновления автоматически"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch)
+        .padding(.vertical, 8)
+        Divider()
+        LabeledContent {
+            Button(tr("Проверить обновления")) { updates.check() }
+                .disabled(updates.isChecking)
+                .accessibilityLabel(tr("Проверить обновления"))
+        } label: {
+            Text(tr("Установлен Flow \(installedVersion)"))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 8)
+        if updates.isChecking {
+            HStack {
+                ProgressView().controlSize(.small).accessibilityHidden(true)
+                Text(tr("Проверяем GitHub Releases…"))
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        } else if updates.result == .failed {
+            Text(tr("Не удалось проверить GitHub Releases. Повторите попытку."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        } else if updates.result == .checked && updates.update == nil {
+            Text(tr("Доступных обновлений нет."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        if let update = updates.update {
+            let title = updates.result == .failed ? tr("Последний найденный релиз: Flow \(update.version)") : tr("Доступен Flow \(update.version)")
+            LabeledContent(title) {
+                HStack(spacing: 8) {
+                    Link(tr("Скачать обновление"), destination: update.downloadURL)
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel(tr("Скачать Flow \(update.version)"))
+                    Link(tr("О релизе"), destination: update.releaseURL)
+                        .accessibilityLabel(tr("Описание релиза Flow \(update.version) на GitHub"))
+                }
+            }
+            .padding(.vertical, 8)
+        }
     }
 }
 

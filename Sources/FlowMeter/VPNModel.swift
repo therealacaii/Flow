@@ -136,14 +136,18 @@ final class VPNModel: ObservableObject {
                 }
             }
         }
-        tunnelRoutingObservation = engine.$routingConfirmed.sink { [weak self] confirmed in
-            guard let self, confirmed, let configuration = pendingTunnelConfiguration else { return }
-            activeTunnelConfiguration = configuration
-            pendingTunnelConfiguration = nil
-            pendingRoutingConfirmation = nil
-            if let rejection = routingRejection, configuration.hasSameRulePolicy(as: rejection.configuration) {
-                if problem == rejection.failure.message { problem = nil }
-                routingRejection = nil
+        tunnelRoutingObservation = engine.$routingConfirmed.sink { [weak self, weak engine] confirmed in
+            guard let self, confirmed else { return }
+            if let configuration = pendingTunnelConfiguration {
+                activeTunnelConfiguration = configuration
+                pendingTunnelConfiguration = nil
+                pendingRoutingConfirmation = nil
+                if let rejection = routingRejection, configuration.hasSameRulePolicy(as: rejection.configuration) {
+                    if problem == rejection.failure.message { problem = nil }
+                    routingRejection = nil
+                }
+            } else if engine?.protectionActive != false {
+                return
             }
             Task { @MainActor in self.scheduleTunnelConfigurationUpdate() }
         }
@@ -472,6 +476,7 @@ final class VPNModel: ObservableObject {
             return id == proxyRoutingSessionID && runningPort != nil && !tunnelUsesRoutingSettings
         case .tunnel(let id):
             return id == tunnelRoutingSessionID && !switchingTunnelServer &&
+                !tunnel.ordinaryRoutingNeedsReconfirmation &&
                 (tunnelUsesRoutingSettings || engine.state != .connected)
         }
     }
@@ -1383,7 +1388,8 @@ final class VPNModel: ObservableObject {
     }
 
     private func scheduleTunnelConfigurationUpdate() {
-        guard !preparingToQuit, tunnel.state == .connected, !defersTunnelProfileChanges, hasPendingPolicyUpdate,
+        guard !preparingToQuit, tunnel.state == .connected, !tunnel.ordinaryRoutingNeedsReconfirmation,
+              !defersTunnelProfileChanges, hasPendingPolicyUpdate,
               tunnelAction == nil else { return }
         tunnelConfigurationUpdate?.cancel()
         tunnelConfigurationUpdate = Task { [weak self] in
@@ -1395,7 +1401,7 @@ final class VPNModel: ObservableObject {
     }
 
     private func applyTunnelConfiguration() {
-        guard tunnel.state == .connected, !defersTunnelProfileChanges, tunnelAction == nil,
+        guard tunnel.state == .connected, !tunnel.ordinaryRoutingNeedsReconfirmation, !defersTunnelProfileChanges, tunnelAction == nil,
               let node = tunnelNode, let saved = savedTunnelConfiguration, let active = activeTunnelConfiguration else { return }
         let requested = applicableConfiguration(saved)
         guard requested != active else { return }

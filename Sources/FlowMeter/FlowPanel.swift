@@ -154,6 +154,7 @@ struct FlowPanel: View {
     @ObservedObject private var tunnel: TunnelEngine
     @ObservedObject private var proxy: VPNEngine
     @ObservedObject private var appearance: AppearanceSettings
+    private let updates: FlowUpdates
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let onSettings: () -> Void
     let onQuit: () -> Void
@@ -166,7 +167,7 @@ struct FlowPanel: View {
     @State private var applicationListWidth: CGFloat?
     @State private var vpnServerSearch = ""
 
-    init(model: FlowPanelModel, vpn: VPNModel, appearance: AppearanceSettings,
+    init(model: FlowPanelModel, vpn: VPNModel, appearance: AppearanceSettings, updates: FlowUpdates,
          onSettings: @escaping () -> Void, onQuit: @escaping () -> Void, onRoutes: @escaping () -> Void,
          onHistory: @escaping (HistoryFocus.Target) -> Void,
          onVPN: @escaping () -> Void, onRules: @escaping () -> Void,
@@ -176,6 +177,7 @@ struct FlowPanel: View {
         self.tunnel = vpn.tunnel
         self.proxy = vpn.engine
         self.appearance = appearance
+        self.updates = updates
         self.onSettings = onSettings
         self.onQuit = onQuit
         self.onRoutes = onRoutes
@@ -406,6 +408,17 @@ struct FlowPanel: View {
                 .font(.system(size: 19, weight: .semibold, design: .rounded))
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            if let update = updates.update {
+                Link(destination: update.downloadURL) {
+                    Label(tr("Обновление"), systemImage: "arrow.down.circle")
+                        .fixedSize()
+                        .frame(minHeight: 22)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .accessibilityLabel(tr("Доступен Flow \(update.version). Скачать DMG с GitHub."))
+                .flowHoverHelp(tr("Доступен Flow \(update.version). Скачать DMG с GitHub."))
+            }
             if !visibleSections.contains(.shortcuts) {
                 Button { onHistory(.overview) } label: {
                     Image(systemName: "macwindow").frame(width: 20, height: 22)
