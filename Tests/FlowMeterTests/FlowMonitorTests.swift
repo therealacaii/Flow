@@ -153,6 +153,73 @@ struct FlowMonitorTests {
         #expect(report.covered == 2)
     }
 
+    @Test @MainActor func independentReadersDiscardInFlightAdapterSamplesAcrossRestarts() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = FlowPanelModel()
+        let archive = HistoryModel(url: directory.appending(path: "history.sqlite"))
+        let start = Date(timeIntervalSince1970: floor(Date.now.timeIntervalSince1970) - 30)
+        let range = DateInterval(start: start, duration: 10)
+        let adapter = HistoryOwner(key: "interface:test", name: "Adapter fixture", path: nil)
+        let calls = Mutex(0)
+        let releaseFirst = DispatchSemaphore(value: 0)
+        var readers: [AsyncStream<TrafficSourceEvent>.Continuation] = []
+        let monitor = FlowMonitor(model: model, archive: archive, monitorsApplicationTraffic: false,
+                                  monitorsAdapterTraffic: false, applicationTrafficSource: {
+            let (events, continuation) = AsyncStream<TrafficSourceEvent>.makeStream()
+            readers.append(continuation)
+            return TrafficSource(events: events, stop: { continuation.finish() })
+        }, sampleAdapters: { _ in
+            let index = calls.withLock { $0 += 1; return $0 }
+            if index == 1 { _ = releaseFirst.wait(timeout: .now() + 5) }
+            guard index <= 2 else { return nil }
+            return HistoryFrame(date: start.addingTimeInterval(Double(index)), seconds: 1,
+                                values: [adapter: .init(received: index == 1 ? 9999 : 100)],
+                                measuresApplications: false)
+        })
+        defer {
+            releaseFirst.signal()
+            monitor.suspend()
+            archive.flush()
+        }
+        monitor.setPanelVisible(true)
+        monitor.start()
+        monitor.start()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(readers.isEmpty && calls.withLock { $0 } == 0)
+        #expect(!archive.monitorsAdapterTraffic && !archive.monitorsApplicationTraffic)
+
+        monitor.setApplicationTrafficMonitoring(true)
+        try await requireEventually { readers.count == 1 }
+        let reader = try #require(readers.first)
+        reader.yield(sample(at: start.addingTimeInterval(1), received: 10))
+        try await requireEventually { model.snapshot.rows.first?.received == 10 }
+        monitor.setAdapterTrafficMonitoring(true)
+        try await requireEventually { calls.withLock { $0 } == 1 }
+        monitor.setAdapterTrafficMonitoring(false)
+        monitor.setAdapterTrafficMonitoring(true)
+        releaseFirst.signal()
+        try await requireEventually { try await archive.report(range).adapters.first?.amount.received == 100 }
+        reader.yield(sample(at: start.addingTimeInterval(2), received: 20))
+        try await requireEventually { model.snapshot.rows.first?.received == 30 }
+        #expect(model.snapshot.history.map(\.startsNewRun) == [true, false])
+        #expect(readers.count == 1)
+
+        monitor.suspend()
+        #expect(archive.monitorsAdapterTraffic && archive.monitorsApplicationTraffic)
+        monitor.setAdapterTrafficMonitoring(false)
+        monitor.setAdapterTrafficMonitoring(true)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(calls.withLock { $0 } == 2)
+        monitor.setAdapterTrafficMonitoring(false)
+        monitor.start()
+        try await requireEventually { readers.count == 2 }
+        #expect(!archive.monitorsAdapterTraffic && calls.withLock { $0 } == 2)
+        let report = try await archive.report(range)
+        #expect(report.adapters.first?.amount.received == 100)
+        #expect(report.covered == 2 && report.apps.first?.amount.received == 30)
+    }
+
     @MainActor
     private func requireEventually(_ condition: () async throws -> Bool) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(3))

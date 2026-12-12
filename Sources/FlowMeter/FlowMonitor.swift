@@ -12,11 +12,13 @@ final class FlowMonitor {
     private var status: FlowPanelStatus
     private var ratesKnown = false
     private var panelIsVisible = false
+    private var isRunning = false
     private var monitorsApplicationTraffic: Bool
     private var reader: Task<Void, Never>?
     private var adapterReader: Task<Void, Never>?
 
     init(model: FlowPanelModel, archive: HistoryModel, monitorsApplicationTraffic: Bool = true,
+         monitorsAdapterTraffic: Bool = true,
          applicationTrafficSource: @escaping @MainActor () -> TrafficSource = TrafficSource.netTop,
          sampleAdapters: @escaping @Sendable (inout HistoryAdapterCounter) -> HistoryFrame? = { $0.sample() }) {
         self.model = model
@@ -26,6 +28,7 @@ final class FlowMonitor {
         self.sampleAdapters = sampleAdapters
         status = monitorsApplicationTraffic ? .starting : .paused
         archive.setApplicationSamplingEnabled(monitorsApplicationTraffic)
+        archive.setAdapterSamplingEnabled(monitorsAdapterTraffic)
         archive.setApplicationSourceAvailable(false)
     }
 
@@ -35,7 +38,20 @@ final class FlowMonitor {
     }
 
     func start() {
-        guard adapterReader == nil else { return }
+        guard !isRunning else { return }
+        isRunning = true
+        if archive.monitorsAdapterTraffic { startAdapterReader() }
+        if monitorsApplicationTraffic { startApplicationReader() }
+    }
+
+    func setAdapterTrafficMonitoring(_ enabled: Bool) {
+        guard enabled != archive.monitorsAdapterTraffic else { return }
+        archive.setAdapterSamplingEnabled(enabled)
+        guard isRunning else { return }
+        if enabled { startAdapterReader() } else { stopAdapterReader() }
+    }
+
+    private func startAdapterReader() {
         archive.setAdapterSampling(true)
         adapterReader = Task.detached(priority: .utility) { [weak archive, sampleAdapters] in
             var counter = HistoryAdapterCounter()
@@ -44,13 +60,17 @@ final class FlowMonitor {
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
             }
         }
-        if monitorsApplicationTraffic { startApplicationReader() }
+    }
+
+    private func stopAdapterReader() {
+        adapterReader?.cancel()
+        adapterReader = nil
     }
 
     func suspend() {
+        isRunning = false
         stopApplicationReader()
-        adapterReader?.cancel()
-        adapterReader = nil
+        stopAdapterReader()
         archive.setAdapterSampling(false)
         archive.setApplicationSourceAvailable(false)
         archive.gap()
@@ -64,7 +84,7 @@ final class FlowMonitor {
         archive.setApplicationSamplingEnabled(enabled)
         if enabled {
             clearRates(status: .starting)
-            if adapterReader != nil { startApplicationReader() }
+            if isRunning { startApplicationReader() }
         } else {
             stopApplicationReader()
             clearRates(status: .paused)

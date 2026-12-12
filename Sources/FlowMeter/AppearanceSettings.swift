@@ -59,6 +59,9 @@ final class AppearanceSettings: ObservableObject {
     @Published var monitorsApplicationTraffic: Bool {
         didSet { defaults.set(monitorsApplicationTraffic, forKey: "traffic.monitorsApplications") }
     }
+    @Published var monitorsAdapterTraffic: Bool {
+        didSet { defaults.set(monitorsAdapterTraffic, forKey: "traffic.monitorsAdapters") }
+    }
     @Published var language: FlowLanguage {
         didSet {
             defaults.set(language.rawValue, forKey: FlowLanguage.defaultsKey)
@@ -78,6 +81,7 @@ final class AppearanceSettings: ObservableObject {
                 .compactMap(FlowPanelSection.init(rawValue:)))
         )
         monitorsApplicationTraffic = defaults.object(forKey: "traffic.monitorsApplications") as? Bool ?? true
+        monitorsAdapterTraffic = defaults.object(forKey: "traffic.monitorsAdapters") as? Bool ?? true
         language = defaults.string(forKey: FlowLanguage.defaultsKey)
             .flatMap(FlowLanguage.init(rawValue:)) ?? .russian
     }
@@ -128,7 +132,14 @@ struct AppearanceSettingsView: View {
                 }
                 .toggleStyle(.switch)
                 .padding(.vertical, 8)
-                accessibilityNote(tr("При выключении новые данные по приложениям не записываются. Накопленная история и статистика сетевых интерфейсов остаются доступны."))
+                Divider()
+                Toggle(isOn: $settings.monitorsAdapterTraffic) {
+                    Text(tr("Собирать трафик Wi‑Fi и Ethernet"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .toggleStyle(.switch)
+                .padding(.vertical, 8)
+                accessibilityNote(tr("Чтобы остановить сбор трафика в фоне, выключите оба переключателя. История сохранится, VPN продолжит работать."))
             }
             settingsSection(tr("Оформление")) {
                 LabeledContent(tr("Тема")) {
@@ -204,7 +215,7 @@ struct AppearanceSettingsView: View {
             Text(tr("Разделы панели"))
                 .font(.subheadline.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
-            Text(tr("Отметьте нужные разделы. Стрелки меняют их порядок сверху вниз."))
+            Text(tr("Скрытие разделов не останавливает сбор трафика. Отключить его можно в разделе «Мониторинг»."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             ForEach(settings.panelLayout.order) { section in

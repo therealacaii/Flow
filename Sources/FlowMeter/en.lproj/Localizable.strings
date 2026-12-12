@@ -365,11 +365,13 @@
 "Панель в строке меню" = "Menu Bar Panel";
 "Мониторинг" = "Monitoring";
 "Собирать трафик по приложениям" = "Monitor App Traffic";
-"При выключении новые данные по приложениям не записываются. Накопленная история и статистика сетевых интерфейсов остаются доступны." = "Turning this off stops recording new app traffic. Existing history and network interface statistics remain available.";
+"Собирать трафик Wi‑Fi и Ethernet" = "Monitor Wi-Fi and Ethernet Traffic";
+"Чтобы остановить сбор трафика в фоне, выключите оба переключателя. История сохранится, VPN продолжит работать." = "Turn off both switches to stop background traffic monitoring. Your history stays available and your VPN stays connected.";
+"Сеть Mac · мониторинг выключен" = "Mac network · monitoring is off";
 "Мониторинг приложений выключен" = "App traffic monitoring is off";
 "Включите мониторинг приложений в настройках Flow, чтобы собрать новые данные." = "Turn on app traffic monitoring in Flow settings to collect new data.";
 "Разделы панели" = "Panel Sections";
-"Отметьте нужные разделы. Стрелки меняют их порядок сверху вниз." = "Select the sections to show. Use the arrows to change their order from top to bottom.";
+"Скрытие разделов не останавливает сбор трафика. Отключить его можно в разделе «Мониторинг»." = "Hiding sections doesn’t stop traffic monitoring. Use the Monitoring section to turn it off.";
 "Скорость и график" = "Speed and Graph";
 "Итоги сеанса" = "Session Totals";
 "Кнопки разделов" = "Section Shortcuts";

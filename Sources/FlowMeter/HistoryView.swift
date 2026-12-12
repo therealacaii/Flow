@@ -194,6 +194,7 @@ struct HistoryView: View {
     private struct Reload: Equatable {
         let request: UUID
         let active: Bool
+        let monitoring: Bool
     }
 
     var body: some View {
@@ -221,7 +222,8 @@ struct HistoryView: View {
                 showsDates = false
             }
         }
-        .task(id: Reload(request: request, active: shouldLoad)) {
+        .task(id: Reload(request: request, active: shouldLoad,
+                         monitoring: model.monitorsApplicationTraffic || model.monitorsAdapterTraffic)) {
             if shouldLoad { await loadHistory(request: request) }
         }
         .fileImporter(isPresented: $choosingRuleApp, allowedContentTypes: [.applicationBundle]) { result in
@@ -575,7 +577,7 @@ struct HistoryView: View {
                 guard !Task.isCancelled, current == request, shouldLoad else { return }
                 dataError = error.localizedDescription
             }
-            if fixedRange != nil { return }
+            if fixedRange != nil || !(model.monitorsApplicationTraffic || model.monitorsAdapterTraffic) { return }
             do { try await Task.sleep(for: .seconds(range.duration <= HistoryStore.detailAge ? 5 : 30)) }
             catch { return }
         }
@@ -587,7 +589,8 @@ struct HistoryView: View {
     }
 
     @ViewBuilder private func network(_ adapters: [HistoryRow]) -> some View {
-        HistoryNetworkSection(adapters: adapters, expanded: $networkExpanded, selectedID: $selectedAdapter)
+        HistoryNetworkSection(adapters: adapters, monitoring: model.monitorsAdapterTraffic,
+                              expanded: $networkExpanded, selectedID: $selectedAdapter)
     }
 
     private var measurementChoices: [HistoryOwner] {
@@ -965,6 +968,7 @@ private struct HistoryAppLocation: View {
 
 private struct HistoryNetworkSection: View {
     let adapters: [HistoryRow]
+    let monitoring: Bool
     @Binding var expanded: Bool
     @Binding var selectedID: String?
 
@@ -984,7 +988,8 @@ private struct HistoryNetworkSection: View {
             }
             .padding(.top, 7)
         } label: {
-            Label(tr("Сеть Mac"), systemImage: "network").font(.callout.weight(.medium))
+            Label(monitoring ? tr("Сеть Mac") : tr("Сеть Mac · мониторинг выключен"), systemImage: "network")
+                .font(.callout.weight(.medium))
         }
         .disclosureGroupStyle(FlowDisclosureStyle(inset: 9))
         .background(.primary.opacity(0.045), in: .rect(cornerRadius: 8))
