@@ -22,6 +22,10 @@ Find the section you need and put the panel away while staying connected.
 **Limits** (⌘3, sliders) opens the rules for apps. **VPN** (⌘4, network) opens servers and connection settings.
 4. You can also switch sections in the main window’s sidebar. Click ↑↓ again to return to the panel.
 
+**Reduce background activity.** Click the gear and find Monitoring. App traffic powers the graph, rates and session totals. Wi-Fi and Ethernet counters power Mac network in History. Turn both switches off to stop traffic collection entirely. Existing history stays available. Hiding sections only changes the panel layout.
+
+**Updating Flow.** Quit the old version before replacing the app. Your settings and limits stay available under the same user account on the same Mac. When upgrading from 2.5.x, Flow imports diagnostic settings and loads your previous subscriptions and VPN rules when you open VPN, provided there is no newer vault. macOS may ask for Keychain access. Connect the VPN and start limits manually.
+
 Expand the VPN row to see the server list. The power button beside the status starts or disconnects the system VPN. When an error appears, click Details… to read the message in the main window.
 
 Expand VPN and use Server list to switch between lists if you have more than one. Click Check latency to see response times. Cancel check stops the test. The circular arrow beside the status refreshes the selected subscription.

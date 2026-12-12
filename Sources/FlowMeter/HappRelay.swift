@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 extension VPNNode {
-    var usesHapp: Bool { id == HappRelay.nodeID }
+    var usesHapp: Bool { id == HappRelay.nodeID || id == "local.potok.happ-relay" }
 }
 
 enum HappRelay {

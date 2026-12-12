@@ -13,6 +13,7 @@ enum FlowApplication {
             return
         }
         #endif
+        FlowUpgrade.restorePreferences()
         let application = NSApplication.shared
         let delegate = FlowDelegate()
         application.delegate = delegate
@@ -80,7 +81,7 @@ private final class FlowUpdateBadge: NSImageView {
 private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let model = FlowPanelModel()
     private let archive = HistoryModel()
-    private let routes = RouteModel()
+    private let routes = RouteModel(legacyFile: FlowUpgrade.legacySupport?.appending(path: "routes.json"))
     private let rules = RulesModel()
     private let vpn = VPNModel()
     private let appearance = AppearanceSettings()
@@ -101,6 +102,8 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     private var shortcutMonitor: Any?
     private var languageObservation: AnyCancellable?
     private var trafficMonitoringObservation: AnyCancellable?
+    private var adapterMonitoringObservation: AnyCancellable?
+    private var panelTrafficObservation: AnyCancellable?
     private var tunnelObservation: AnyCancellable?
     private var systemIsAsleep = false
     private var screensAreAsleep = false
@@ -170,10 +173,19 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         offerWelcome()
         monitor = FlowMonitor(model: model, archive: archive,
-                              monitorsApplicationTraffic: appearance.monitorsApplicationTraffic)
+                              monitorsApplicationTraffic: appearance.monitorsApplicationTraffic,
+                              monitorsAdapterTraffic: appearance.monitorsAdapterTraffic)
         trafficMonitoringObservation = appearance.$monitorsApplicationTraffic.dropFirst().sink { [weak self] enabled in
             self?.monitor?.setApplicationTrafficMonitoring(enabled)
         }
+        adapterMonitoringObservation = appearance.$monitorsAdapterTraffic.dropFirst().sink { [weak self] enabled in
+            self?.monitor?.setAdapterTrafficMonitoring(enabled)
+        }
+        panelTrafficObservation = appearance.$panelLayout.map(\.showsTraffic).removeDuplicates().dropFirst()
+            .sink { [weak self] showsTraffic in
+                guard let self, panel.isVisible else { return }
+                monitor?.setPanelVisible(showsTraffic && !systemIsAsleep && !screensAreAsleep)
+            }
         monitor?.start()
         observeUpdateOffer()
         updates.start()
@@ -186,7 +198,10 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         let hadHistory = FileManager.default.fileExists(atPath: folder.appending(path: "History.sqlite").path)
         let hadProfiles = FileManager.default.fileExists(atPath: folder.appending(path: "VPN/profiles.sealed").path)
         UserDefaults.standard.set(true, forKey: key)
-        guard !hadHistory && !hadProfiles else { return }
+        let hadLegacyProfiles = FlowUpgrade.legacySupport.map {
+            FileManager.default.fileExists(atPath: $0.appending(path: "VPN/profiles.sealed").path)
+        } ?? false
+        guard !hadHistory && !hadProfiles && !hadLegacyProfiles else { return }
         Task { @MainActor [weak self] in
             guard let self else { return }
             let welcome = NSAlert()
@@ -240,7 +255,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         lastAnchor = (screen, anchorX)
         // Use the samples gathered while the panel was closed in the first layout pass.
-        monitor?.setPanelVisible(!systemIsAsleep && !screensAreAsleep)
+        monitor?.setPanelVisible(appearance.panelLayout.showsTraffic && !systemIsAsleep && !screensAreAsleep)
         let frame = panelFrame(on: screen, anchorX: anchorX)
         if host == nil {
             let view = FlowPanel(

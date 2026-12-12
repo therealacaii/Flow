@@ -167,6 +167,7 @@ final class HistoryModel: ObservableObject {
     @Published private(set) var measurementTarget: HistoryOwner?
     @Published private(set) var errorMessage: String?
     @Published private(set) var monitorsApplicationTraffic = true
+    @Published private(set) var monitorsAdapterTraffic = true
     private let repository: HistoryRepository
     private var lastDate: Date?
     private var applicationSourceAvailable = true
@@ -175,7 +176,7 @@ final class HistoryModel: ObservableObject {
     private var covered = 0.0
     private var omittedBoundarySamples = false
     private var waitingForApplicationSamples = false
-    private var adapterSamplesReachedEnd = false
+    private var waitingForAdapterSamples = false
     private var finishTask: Task<Void, Never>?
 
     init(url: URL? = nil) {
@@ -198,7 +199,10 @@ final class HistoryModel: ObservableObject {
     func setApplicationSamplingEnabled(_ enabled: Bool) {
         guard enabled != monitorsApplicationTraffic else { return }
         monitorsApplicationTraffic = enabled
-        if !enabled { stopWaitingForApplicationSamples() }
+        if !enabled {
+            stopWaitingForApplicationSamples()
+            flushInBackground()
+        }
     }
 
     func setApplicationSourceAvailable(_ available: Bool) {
@@ -211,9 +215,21 @@ final class HistoryModel: ObservableObject {
         finishMeasurementIfReady()
     }
 
+    func setAdapterSamplingEnabled(_ enabled: Bool) {
+        guard enabled != monitorsAdapterTraffic else { return }
+        monitorsAdapterTraffic = enabled
+        if !enabled {
+            setAdapterSampling(false)
+            flushInBackground()
+        }
+    }
+
     func setAdapterSampling(_ active: Bool) {
-        adapterSampling = active
-        finishMeasurementIfReady()
+        adapterSampling = active && monitorsAdapterTraffic
+        if !adapterSampling {
+            waitingForAdapterSamples = false
+            finishMeasurementIfReady()
+        }
     }
 
     func recordAdapters(_ frame: HistoryFrame) {
@@ -239,14 +255,13 @@ final class HistoryModel: ObservableObject {
         }
         if let end = measurementEnding, frame.date >= end {
             if frame.measuresApplications { waitingForApplicationSamples = false }
-            else { adapterSamplesReachedEnd = true }
+            else { waitingForAdapterSamples = false }
             finishMeasurementIfReady()
         }
     }
 
     private func finishMeasurementIfReady() {
-        guard let end = measurementEnding, !waitingForApplicationSamples,
-              !adapterSampling || adapterSamplesReachedEnd else { return }
+        guard let end = measurementEnding, !waitingForApplicationSamples, !waitingForAdapterSamples else { return }
         finishMeasurement(at: end)
     }
 
@@ -266,6 +281,10 @@ final class HistoryModel: ObservableObject {
 
     func gap() {
         if let end = measurementEnding { finishMeasurement(at: end) }
+        flushInBackground()
+    }
+
+    private func flushInBackground() {
         // A pending transaction must not hold the main thread during system sleep.
         repository.flushInBackground { [weak self] message in
             Task { @MainActor in self?.errorMessage = message }
@@ -295,7 +314,7 @@ final class HistoryModel: ObservableObject {
         covered = 0
         omittedBoundarySamples = false
         waitingForApplicationSamples = false
-        adapterSamplesReachedEnd = false
+        waitingForAdapterSamples = false
         measurementTarget = target
         measurementStart = start
     }
@@ -303,6 +322,7 @@ final class HistoryModel: ObservableObject {
     func endMeasurement(at end: Date = .now) {
         guard measurementStart != nil, measurementEnding == nil else { return }
         waitingForApplicationSamples = monitorsApplicationTraffic && applicationSourceAvailable
+        waitingForAdapterSamples = adapterSampling
         measurementEnding = end
         finishMeasurementIfReady()
         guard measurementEnding != nil else { return }

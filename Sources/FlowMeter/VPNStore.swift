@@ -260,7 +260,21 @@ private struct VPNVaultRecovery: Decodable {
 // The potentially large subscription is encrypted as a whole. Only its 256-bit
 // encryption key is stored in the user's login keychain.
 final class VPNStore: Sendable {
+    private static let currentID = "io.github.therealacaii.Flow"
+    private static let legacyID = "local.potok.FlowMeter"
+    struct LegacyVault: Sendable {
+        let directory: URL
+        let key: @Sendable () throws -> SymmetricKey
+        var file: URL { directory.appending(path: "profiles.sealed") }
+    }
+
+    private let legacy: LegacyVault?
     let file: URL
+    var recoveryFile: URL {
+        guard let legacy, !FlowUpgrade.imported(file), !FileManager.default.fileExists(atPath: file.path),
+              FileManager.default.fileExists(atPath: legacy.file.path) else { return file }
+        return legacy.file
+    }
     private let getKey: @Sendable (Bool) throws -> SymmetricKey
     private struct WriterState {
         var original: Data?
@@ -268,20 +282,37 @@ final class VPNStore: Sendable {
     }
     private let writer = OSAllocatedUnfairLock(initialState: WriterState())
 
-    init(directory: URL? = nil, key: (@Sendable (Bool) throws -> SymmetricKey)? = nil) {
-        let folder = directory ?? URL.applicationSupportDirectory.appending(path: "io.github.therealacaii.Flow/VPN")
-        file = folder.appending(path: "profiles.sealed")
-        getKey = key ?? Self.keychainKey
+    convenience init() {
+        let support = URL.applicationSupportDirectory
+        let id = Bundle.main.bundleIdentifier
+        let legacy = id == Self.currentID ? LegacyVault(
+            directory: support.appending(path: Self.legacyID + "/VPN"),
+            key: { try Self.keychainKey(domain: Self.legacyID, create: false) }
+        ) : nil
+        self.init(directory: support.appending(path: Self.currentID + "/VPN"), legacy: legacy,
+                  key: { try Self.keychainKey(domain: id ?? Self.currentID, create: $0) })
     }
 
-    private func ciphertext() throws -> Data? {
-        do {
-            let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= 32 * 1024 * 1024 else { throw VPNIssue("Хранилище VPN превышает 32 МБ.") }
-            return try Data(contentsOf: file)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
-            return nil
+    init(directory folder: URL, legacy: LegacyVault? = nil, key: @escaping @Sendable (Bool) throws -> SymmetricKey) {
+        file = folder.appending(path: "profiles.sealed")
+        getKey = key
+        self.legacy = legacy
+    }
+
+    private func ciphertext(at url: URL) throws -> Data? {
+        let fd = open(url.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        if fd < 0 && errno == ENOENT { return nil }
+        guard fd >= 0 else { throw VPNIssue("Не удалось открыть сохранённые профили. Исходный файл сохранён.") }
+        let input = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
+            throw VPNIssue("Не удалось открыть сохранённые профили. Исходный файл сохранён.")
         }
+        guard info.st_size <= 32 * 1024 * 1024 else { throw VPNIssue("Хранилище VPN превышает 32 МБ.") }
+        guard let data = try? input.readToEnd(), data.count == info.st_size else {
+            throw VPNIssue("Не удалось открыть сохранённые профили. Исходный файл сохранён.")
+        }
+        return data
     }
 
     func read() throws -> VPNConfiguration {
@@ -297,23 +328,42 @@ final class VPNStore: Sendable {
 
     private func readSnapshot(state: inout WriterState) throws -> VPNVaultSnapshot {
         state.readyToWrite = false
-        let current = try ciphertext()
-        guard let current else {
+        let current = try ciphertext(at: file)
+        let source: Data
+        let key: SymmetricKey
+        if let current {
+            source = current
+            key = try getKey(false)
+        } else if let legacy, !FlowUpgrade.imported(file), let old = try ciphertext(at: legacy.file) {
+            source = old
+            do { key = try legacy.key() }
+            catch { throw VPNIssue("Ключ профилей недоступен. Разблокируйте Связку ключей и повторите попытку.") }
+        } else {
             state.original = nil
             state.readyToWrite = true
             return .editable(VPNConfiguration())
         }
-        let key = try getKey(false)
         let data: Data
         do {
-            let box = try AES.GCM.SealedBox(combined: current)
+            let box = try AES.GCM.SealedBox(combined: source)
             data = try AES.GCM.open(box, using: key)
         } catch { throw VPNIssue("Не удалось открыть сохранённые профили. Исходный файл сохранён.") }
 
         let decoder = JSONDecoder()
         if let configuration = try? decoder.decode(VPNConfiguration.self, from: data) {
             guard configuration.version == 1 else { throw VPNIssue("Для этого формата профилей нужна более новая версия Flow.") }
-            state.original = current
+            if let current {
+                state.original = current
+            } else {
+                // Publish only fully decoded snapshots. Preserve unknown fields and leave
+                // the old ciphertext and key usable by the previous version.
+                state.original = nil
+                do {
+                    _ = try publish(data, state: &state, legacySource: source)
+                } catch let issue as VPNIssue { throw issue }
+                catch { throw VPNIssue("Не удалось открыть хранилище VPN для записи.") }
+            }
+            if legacy != nil { FlowUpgrade.markImported(file) }
             state.readyToWrite = true
             return .editable(configuration)
         }
@@ -331,20 +381,42 @@ final class VPNStore: Sendable {
 
     private func write(_ config: VPNConfiguration, state: inout WriterState) throws -> Bool {
         guard state.readyToWrite else { throw VPNIssue("Откройте сохранённые профили перед записью. Исходный файл сохранён.") }
+        return try publish(JSONEncoder().encode(config), state: &state, legacySource: nil)
+    }
+
+    private func lockWriter(in folder: URL) throws -> Int32 {
+        let fd = open(folder.appending(path: "writer.lock").path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { throw VPNIssue("Не удалось открыть хранилище VPN для записи.") }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            close(fd)
+            throw VPNIssue("Хранилище занято. Повторите сохранение.")
+        }
+        return fd
+    }
+
+    private func publish(_ bytes: Data, state: inout WriterState, legacySource: Data?) throws -> Bool {
+        guard bytes.count < 32 * 1024 * 1024 - 64 else { throw VPNIssue("Для хранения профилей отведено 32 МБ.") }
         let folder = file.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
         let directoryFD = open(folder.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
         guard directoryFD >= 0 else { throw POSIXError(.EIO) }
         defer { close(directoryFD) }
-        let fd = open(folder.appending(path: "writer.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw VPNIssue("Не удалось открыть хранилище VPN для записи.") }
+        let fd = try lockWriter(in: folder)
         defer { close(fd) }
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw VPNIssue("Хранилище занято. Повторите сохранение.") }
-        guard try ciphertext() == state.original else { throw VPNIssue("Профили были изменены другой копией Flow. Откройте приложение заново.") }
+        let stale = VPNIssue("Профили были изменены другой копией Flow. Откройте приложение заново.")
+        guard try ciphertext(at: file) == state.original else { throw stale }
+        var legacyFD: Int32?
+        defer { if let legacyFD { close(legacyFD) } }
+        if state.original == nil, let legacy {
+            if FlowUpgrade.imported(file) {
+                guard legacySource == nil else { throw stale }
+            } else {
+                if legacySource != nil { legacyFD = try lockWriter(in: legacy.directory) }
+                guard try ciphertext(at: legacy.file) == legacySource else { throw stale }
+            }
+        }
         let key = try getKey(state.original == nil)
-        let bytes = try JSONEncoder().encode(config)
-        guard bytes.count < 32 * 1024 * 1024 - 64 else { throw VPNIssue("Для хранения профилей отведено 32 МБ.") }
         guard let sealed = try AES.GCM.seal(bytes, using: key).combined else { throw VPNIssue("Не удалось зашифровать профили.") }
         let temporary = folder.appending(path: ".profiles-" + UUID().uuidString)
         let outputFD = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
@@ -354,7 +426,14 @@ final class VPNStore: Sendable {
         try output.write(contentsOf: sealed)
         try output.synchronize()
         try output.close()
-        guard rename(temporary.path, file.path) == 0 else { throw POSIXError(.EIO) }
+        if state.original == nil {
+            guard renamex_np(temporary.path, file.path, UInt32(RENAME_EXCL)) == 0 else {
+                if errno == EEXIST { throw stale }
+                throw POSIXError(.EIO)
+            }
+        } else {
+            guard rename(temporary.path, file.path) == 0 else { throw POSIXError(.EIO) }
+        }
         state.original = sealed
         // Rename has published the new file. A subsequent directory sync
         // failure affects durability, but cannot undo the published update.
@@ -402,8 +481,8 @@ final class VPNStore: Sendable {
         try? sealed.write(to: probeCache, options: .atomic)
     }
 
-    private static func keychainKey(create: Bool) throws -> SymmetricKey {
-        let service = (Bundle.main.bundleIdentifier ?? "io.github.therealacaii.Flow") + ".vpn-vault"
+    private static func keychainKey(domain: String, create: Bool) throws -> SymmetricKey {
+        let service = domain + ".vpn-vault"
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                    kSecAttrService as String: service, kSecAttrAccount as String: "profiles-v1"]
         var lookup = base
@@ -420,7 +499,7 @@ final class VPNStore: Sendable {
         record[kSecAttrLabel as String] = tr("Flow · ключ профилей VPN")
         record[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         let added = SecItemAdd(record as CFDictionary, nil)
-        if added == errSecDuplicateItem { return try keychainKey(create: false) }
+        if added == errSecDuplicateItem { return try keychainKey(domain: domain, create: false) }
         guard added == errSecSuccess else { throw VPNIssue("Связка ключей не разрешила сохранить ключ профилей.") }
         return key
     }

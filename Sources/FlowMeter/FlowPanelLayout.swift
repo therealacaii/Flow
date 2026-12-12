@@ -28,6 +28,10 @@ struct FlowPanelLayout: Equatable {
 
     var visibleSections: [FlowPanelSection] { order.filter { !hidden.contains($0) } }
 
+    var showsTraffic: Bool {
+        visibleSections.contains { $0 == .overview || $0 == .applications || $0 == .session }
+    }
+
     mutating func setVisible(_ visible: Bool, for section: FlowPanelSection) {
         if visible {
             hidden.remove(section)

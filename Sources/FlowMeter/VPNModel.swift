@@ -798,7 +798,7 @@ final class VPNModel: ObservableObject {
         }
     }
 
-    var profileVaultFile: URL { store.file }
+    var profileVaultFile: URL { store.recoveryFile }
 
     func load() {
         guard !loaded, !loadingVault else { return }

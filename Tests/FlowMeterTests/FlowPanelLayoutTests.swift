@@ -10,6 +10,7 @@ struct FlowPanelLayoutTests {
 
         let settings = AppearanceSettings(defaults: defaults)
         #expect(settings.monitorsApplicationTraffic)
+        #expect(settings.monitorsAdapterTraffic)
         #expect(settings.panelLayout.visibleSections == [.overview, .applications, .vpn, .session, .shortcuts])
 
         settings.panelLayout.move(from: 2, by: -1)
@@ -19,6 +20,8 @@ struct FlowPanelLayoutTests {
 
         let restored = AppearanceSettings(defaults: defaults)
         #expect(!restored.monitorsApplicationTraffic)
+        #expect(restored.monitorsAdapterTraffic)
+        restored.monitorsAdapterTraffic = false
         #expect(restored.panelLayout.visibleSections == [.overview, .vpn, .session, .shortcuts])
         restored.panelLayout.setVisible(true, for: .applications)
         #expect(restored.panelLayout.visibleSections == [.overview, .vpn, .applications, .session, .shortcuts])
@@ -27,6 +30,17 @@ struct FlowPanelLayoutTests {
         let reset = AppearanceSettings(defaults: defaults)
         #expect(reset.panelLayout.visibleSections == FlowPanelSection.allCases)
         #expect(!reset.monitorsApplicationTraffic)
+        #expect(!reset.monitorsAdapterTraffic)
+    }
+
+    @Test func panelNeedsLiveUpdatesOnlyForTrafficSections() {
+        var layout = FlowPanelLayout(hidden: [.overview, .applications, .session])
+        #expect(!layout.showsTraffic)
+        for section in [FlowPanelSection.overview, .applications, .session] {
+            layout.setVisible(true, for: section)
+            #expect(layout.showsTraffic)
+            layout.setVisible(false, for: section)
+        }
     }
 
     @Test func oldOrDuplicateSectionsDoNotLoseNewSections() {

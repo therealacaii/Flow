@@ -506,6 +506,44 @@ struct HistoryTests {
         #expect(result.rows.first { $0.owner == adapter }?.amount.received == 300)
     }
 
+    @Test(arguments: [true, false]) @MainActor
+    func pausingAdaptersPreservesDelayedApplicationSamples(disableBeforeEnding: Bool) throws {
+        let base = atMinute(.now).addingTimeInterval(-30)
+        let model = HistoryModel(url: archiveURL())
+        defer { model.flush() }
+        let end = base.addingTimeInterval(3)
+        model.setAdapterSampling(true)
+        model.beginMeasurement(at: base)
+        model.recordAdapters(HistoryFrame(date: base.addingTimeInterval(1), seconds: 1,
+                                          values: [adapter: .init(received: 40)], measuresApplications: false))
+        if disableBeforeEnding { model.setAdapterSamplingEnabled(false) }
+        model.endMeasurement(at: end)
+        model.setAdapterSamplingEnabled(false)
+        model.recordAdapters(HistoryFrame(date: end, seconds: 1, values: [adapter: .init(received: 800)],
+                                          measuresApplications: false))
+        #expect(model.measurementEnding == end && model.measurement == nil)
+        #expect(!model.monitorsAdapterTraffic)
+
+        model.setAdapterSamplingEnabled(true)
+        model.setAdapterSampling(true)
+        model.record(.init(date: end, interval: 1, processes: []), deltas: [app: .init(received: 300)])
+        let result = try #require(model.measurement)
+        #expect(result.covered == 1)
+        #expect(result.rows.first { $0.owner == adapter }?.amount.received == 40)
+        #expect(result.rows.first { $0.owner == app }?.amount.received == 300)
+    }
+
+    @Test @MainActor func disablingLastSourceCompletesPendingMeasurement() throws {
+        let model = HistoryModel(url: archiveURL())
+        model.setApplicationSamplingEnabled(false)
+        model.setAdapterSampling(true)
+        model.beginMeasurement()
+        model.endMeasurement()
+        #expect(model.measurementEnding != nil)
+        model.setAdapterSamplingEnabled(false)
+        #expect(model.measurementEnding == nil && model.measurement?.covered == 0)
+    }
+
     @Test @MainActor func unavailableApplicationSourceDoesNotChangeTheSettingOrBlockAdapters() throws {
         let base = atMinute(.now).addingTimeInterval(-30)
         let model = HistoryModel(url: archiveURL())

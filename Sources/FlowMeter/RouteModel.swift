@@ -80,24 +80,36 @@ final class RouteModel: ObservableObject {
         return [temporaryTarget] + newestFirst
     }
 
-    init(file: URL? = nil, probe: @escaping @Sendable (String, RouteService) async -> RouteReport = {
+    init(file: URL? = nil, legacyFile: URL? = nil, probe: @escaping @Sendable (String, RouteService) async -> RouteReport = {
         await RouteProbe.run($0, service: $1)
     }) {
         self.probe = probe
         let url = file ?? URL.applicationSupportDirectory.appending(path: "io.github.therealacaii.Flow/routes.json")
         self.file = RulesJSONFile(url)
         do {
-            guard let config = try self.file.read(RouteConfiguration.self) else { return }
+            let config: RouteConfiguration
+            if let current = try self.file.read(RouteConfiguration.self) {
+                config = current
+            } else if let legacyFile, !FlowUpgrade.imported(url) {
+                var previous = RulesJSONFile(legacyFile)
+                guard let legacy = try previous.read(RouteConfiguration.self) else { return }
+                if !legacy.skippedEntries { try self.file.write(legacy) }
+                config = legacy
+            } else {
+                return
+            }
             targets = config.targets
             preferredService = config.preferredService ?? .https
             if config.skippedEntries {
                 self.file.preserveOriginal()
                 message = tr("Часть проверок не прочитана. Исходный файл сохранён.")
             } else {
+                if legacyFile != nil { FlowUpgrade.markImported(url) }
                 automatic = config.automatic
                 if automatic { watchChanges() }
             }
         } catch {
+            self.file.preserveOriginal()
             message = tr("Не удалось прочитать список доменов. Исходный файл сохранён.")
         }
     }
