@@ -926,10 +926,20 @@ static int run_host(int argc, char **argv, bool tunnel) {
     return result;
 }
 
+// A background shell still shares authtrampoline's process group. Leave it
+// before accepting the GUI connection so the core and its reapers inherit
+// a separate session. The private control socket still owns the lifetime.
+static bool isolate_temporary_session(void) {
+    const char *temporary = getenv("FLOW_VPN_TEMPORARY");
+    if (!temporary) return true;
+    return strcmp(temporary, "1") == 0 && unsetenv("FLOW_VPN_TEMPORARY") == 0 && setsid() >= 0;
+}
+
 int main(int argc, char **argv) {
     if (argc == 5 && strcmp(argv[2], "guard-backup") == 0) return supervisor_backup(argv);
     bool tunnel = argc == 6 && strcmp(argv[2], "tunnel") == 0;
     if (!tunnel) return run_host(argc, argv, false);
+    if (!isolate_temporary_session()) return 21;
     int result = connect_tunnel(argv[3], argv[4], argv[5]);
     if (result) return result;
     signal(SIGPIPE, SIG_IGN);

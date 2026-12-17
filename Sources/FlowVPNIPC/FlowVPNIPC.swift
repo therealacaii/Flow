@@ -86,7 +86,11 @@ public enum FlowVPNIPC {
         # Release the interactive authorization process. Only this worker owns
         # the staged binaries after handoff, including during relay restarts.
         (
+            # Keep the cleanup waiter alive if Authorization Services stops
+            # its process group. The host installs its own stop handlers.
+            trap '' HUP INT TERM
             trap clean_stage EXIT
+            export FLOW_VPN_TEMPORARY=1
             run_host "$@"
         ) </dev/null >/dev/null 2>&1 &
         trap - EXIT
