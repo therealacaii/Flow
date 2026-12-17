@@ -790,6 +790,13 @@ class TunnelEngine: ObservableObject {
                     invalidateUpstreamCheck()
                 }
             } else if state == .connected {
+                // Сброс флагов недоступности, когда локальная готовность восстановлена.
+                // Без этого Kill switch продолжает блокировать трафик даже после
+                // того, как интерфейс utun снова стал доступен.
+                if ready {
+                    if routerUnavailable { routerUnavailable = false }
+                    if relayUnavailable { relayUnavailable = false }
+                }
                 invalidateUpstreamCheck()
                 if !protected { observeOrdinaryTunnelReadiness(readiness) }
                 if readinessLoss.recordMiss(guardRetained: retained) {
