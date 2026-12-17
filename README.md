@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src="Docs/images/flow-banner.png" width="100%" alt="Flow — раздельное туннелирование, мониторинг трафика и лимиты скорости на Mac">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="Docs/images/flow-banner.png">
+    <img src="Docs/images/flow-banner.gif" width="100%" alt="Flow — раздельное туннелирование, мониторинг трафика и лимиты скорости на Mac">
+  </picture>
 </h1>
 
 <p align="center">
