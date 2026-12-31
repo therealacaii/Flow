@@ -127,10 +127,16 @@ fn permission_denial_needs_positive_evidence_of_exit() -> io::Result<()> {
         .spawn()?;
     let path = PathBuf::from(format!("/proc/{}", child.id()));
     let e = io::Error::from_raw_os_error(libc::EACCES);
-    assert!(!departed(&path, &e, &mut Budget::new()));
+    for errno in [libc::EACCES, libc::ESRCH, libc::ENOENT] {
+        let error = io::Error::from_raw_os_error(errno);
+        assert!(!departed(&path, &error, &mut Budget::new()));
+    }
     drop(child.stdin.take());
     assert!(child.wait()?.success());
-    assert!(departed(&path, &e, &mut Budget::new()));
+    for errno in [libc::EACCES, libc::ESRCH, libc::ENOENT] {
+        let error = io::Error::from_raw_os_error(errno);
+        assert!(departed(&path, &error, &mut Budget::new()));
+    }
     assert!(!departed(
         &path,
         &io::Error::from_raw_os_error(libc::EPERM),
@@ -157,6 +163,12 @@ fn permission_denial_never_skips_an_unverified_process() {
         &mut Budget::new()
     ));
     assert!(reads.next().is_none());
+    let reaped = std::cell::Cell::new(false);
+    assert!(confirm_exit(
+        || Err(io::Error::from_raw_os_error(libc::ESRCH)),
+        || reaped.replace(true),
+        &mut Budget::new()
+    ));
     for (state, threads) in [('Z', 2), ('R', 1), ('S', 3)] {
         assert!(!confirm_exit(
             || Ok(stat(state, threads)),

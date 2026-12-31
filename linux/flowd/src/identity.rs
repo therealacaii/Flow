@@ -328,8 +328,12 @@ fn exited_without_threads(stat: &[u8]) -> bool {
 // Linux may close /proc/PID/fd to readers before it publishes Z. A process
 // can also be reaped between those observations. Never treat EACCES itself
 // as evidence of exit, or allow an unreadable live process to be skipped.
+// A procfs lookup can also return ESRCH or ENOENT before reaping finishes.
 fn departed(process: &Path, error: &io::Error, budget: &mut Budget) -> bool {
-    if error.raw_os_error() != Some(libc::EACCES) {
+    if !matches!(
+        error.raw_os_error(),
+        Some(libc::EACCES | libc::ESRCH | libc::ENOENT)
+    ) {
         return false;
     }
     let stat = process.join("stat");
@@ -360,7 +364,7 @@ fn confirm_exit(
     gone: impl Fn() -> bool,
     budget: &mut Budget,
 ) -> bool {
-    for micros in [0, 100, 400, 1000] {
+    for micros in [0, 100, 400, 1000, 2000, 4000] {
         if budget.step().is_err() {
             return false;
         }
@@ -378,7 +382,9 @@ fn confirm_exit(
             Ok(s) if exited_without_threads(&s) => return true,
             Ok(s) if parse_stamp(&s).is_ok() => continue,
             Err(e) if matches!(e.raw_os_error(), Some(libc::ENOENT | libc::ESRCH)) => {
-                return gone();
+                if gone() {
+                    return true;
+                }
             }
             _ => return false,
         }
@@ -504,7 +510,6 @@ fn executable(inode: u64, uid: u32) -> io::Result<Option<ProcessOwner>> {
         match holds(&process, uid, socket.as_ref(), &mut budget) {
             Ok(true) => {}
             Ok(false) => continue,
-            Err(e) if e.kind() == io::ErrorKind::NotFound && !process.try_exists()? => continue,
             Err(e) if departed(&process, &e, &mut budget) => continue,
             Err(e) => return Err(e),
         }

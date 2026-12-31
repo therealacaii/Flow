@@ -148,7 +148,6 @@ fn walk(requests: &[Arc<Request>], uid: u32, budget: &mut Budget) -> io::Result<
         let process = entry.path();
         match inspect(&process, uid, &mut candidates, budget) {
             Ok(()) => {}
-            Err(e) if e.kind() == io::ErrorKind::NotFound && !process.try_exists()? => {}
             Err(e) if departed(&process, &e, budget) => {}
             Err(e) => return Err(e),
         }
