@@ -99,7 +99,7 @@ struct FlowHelpArticle: Identifiable {
     }
 
     private static func load(_ language: FlowLanguage) -> [Self] {
-        guard let url = Bundle.module.url(forResource: "FlowHelp", withExtension: "md",
+        guard let url = Bundle.flowResources.url(forResource: "FlowHelp", withExtension: "md",
                                           subdirectory: nil, localization: language.rawValue),
               let guide = try? String(contentsOf: url, encoding: .utf8) else { return [] }
 

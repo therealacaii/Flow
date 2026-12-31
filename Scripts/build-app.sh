@@ -28,6 +28,7 @@ policy_digest=$(shasum -a 256 "$FLOW_POLICY_ARCHIVE" | cut -d' ' -f1)
 # Make SwiftPM invalidate the link step when an archive changes in place.
 export FLOW_POLICY_DIGEST="$policy_digest"
 xcrun swift build --force-resolved-versions -c release --arch "$FLOW_TARGET_ARCH" \
+    -Xswiftc -DFLOW_PACKAGED_APP -Xlinker -dead_strip \
     -Xcc "-ffile-prefix-map=$PWD=/src" \
     -Xswiftc -file-prefix-map -Xswiftc "$PWD=/src"
 bin_dir="$(xcrun swift build -c release --arch "$FLOW_TARGET_ARCH" --show-bin-path)"
@@ -60,6 +61,10 @@ for language in ru en; do
     install -m 644 "Packaging/$language.lproj/InfoPlist.strings" "$app/Contents/Resources/$language.lproj/"
 done
 /usr/bin/ditto "$bin_dir/FlowMeter_FlowMeter.bundle" "$app/Contents/Resources/FlowMeter_FlowMeter.bundle"
+resources="$app/Contents/Resources/FlowMeter_FlowMeter.bundle"
+for file in ru.lproj/FlowHelp.md en.lproj/FlowHelp.md en.lproj/Localizable.strings; do
+    [[ -s "$resources/$file" || -s "$resources/Contents/Resources/$file" ]]
+done
 install -m 644 Packaging/offline.sb Packaging/OfflineCompatibility.json "$app/Contents/Resources/"
 Backend/prepare-runtime.sh "$app/Contents/Resources/Backend"
 if [ "$identity" != "-" ]; then
