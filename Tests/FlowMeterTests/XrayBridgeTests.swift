@@ -213,8 +213,10 @@ struct XrayBridgeTests {
         let script = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Fixtures/loopback_http_origins.py")
         let origins = Process(), lifetime = Pipe()
-        origins.executableURL = URL(filePath: "/usr/bin/python3")
-        origins.arguments = ["-I", script.path, directory.path]
+        let runtime = helpers.deletingLastPathComponent().appending(path: "Resources/Backend/runtime/bin/python3")
+        origins.executableURL = FileManager.default.isExecutableFile(atPath: runtime.path)
+            ? runtime : URL(filePath: "/usr/bin/python3")
+        origins.arguments = ["-I", "-B", script.path, directory.path]
         origins.standardInput = lifetime
         try origins.run()
         defer {

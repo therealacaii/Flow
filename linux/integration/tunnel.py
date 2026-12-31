@@ -66,12 +66,21 @@ def restart(daemon, response, host):
 def recheck(previous, host):
     import proxy
 
+    observed = None
+
     def needs_check():
+        nonlocal observed
         s = proxy.control("status")
+        observed = dict(phase=s["phase"], error=s["error"], unchecked=s["last_check"] is None,
+                        new_generation=s["generation"] not in (0, previous["generation"]),
+                        same_session=s["session"] == previous["session"])
         return (s["phase"] == "unverified" and s["error"] == "verify_exit"
                 and s["generation"] not in (0, previous["generation"]) and s["last_check"] is None
                 and s["session"] == previous["session"])
-    wait_until(needs_check, 12)
+    try:
+        wait_until(needs_check, 12)
+    except TimeoutError as exc:
+        raise TimeoutError(f"waiting for unverified tunnel: {observed}") from exc
     current = proxy.control("diagnose", host)
     require(current["phase"] == "tunnel" and current["diagnostic"]["http"] == 503,
             "connectivity was not reconfirmed")
