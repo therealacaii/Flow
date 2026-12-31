@@ -1,0 +1,120 @@
+{
+  "runs": [
+    {
+      "connect_ns_at_refusal": [
+        605035,
+        406245,
+        782284,
+        731534,
+        500703,
+        478995,
+        524620,
+        453037,
+        203581
+      ],
+      "connected": 4087,
+      "exit": 1,
+      "expected_uid_on_readback_same_identity": null,
+      "instrumented": false,
+      "receiver": {
+        "accepted": 4087,
+        "handler_errors": 0,
+        "handshake_ok": 4087
+      },
+      "refused": 9,
+      "sha256": "91aefbe5ee1e648d4b0034f5c9c6b1b7bd8119a8b86bd47ae52c1a5146e4ca65",
+      "socks_rep": 1,
+      "stage": "CONNECT",
+      "started": "2026-12-30T23:40:27.692367+00:00",
+      "wall_s": 24.229982584000002
+    },
+    {
+      "connect_ns_at_refusal": [
+        707909,
+        553494,
+        380454,
+        589452,
+        479161,
+        782033,
+        543786,
+        666617,
+        907407,
+        532827
+      ],
+      "connected": 2253,
+      "exit": 1,
+      "expected_uid_on_readback_same_identity": null,
+      "instrumented": false,
+      "receiver": {
+        "accepted": 2253,
+        "handler_errors": 0,
+        "handshake_ok": 2253
+      },
+      "refused": 10,
+      "sha256": "79ee24c8d926cb1880c2f275608b979d66cc2adc5e820ada40320e5d0dbba581",
+      "socks_rep": 1,
+      "stage": "CONNECT",
+      "started": "2026-12-30T23:38:53.829485+00:00",
+      "wall_s": 13.406932625
+    },
+    {
+      "connect_ns_at_refusal": [
+        781908,
+        1001322,
+        704575,
+        644993,
+        686909,
+        707451,
+        718701,
+        684743,
+        865407,
+        740075
+      ],
+      "connected": 3093,
+      "exit": 1,
+      "expected_uid_on_readback_same_identity": null,
+      "instrumented": true,
+      "receiver": {
+        "accepted": 3093,
+        "handler_errors": 0,
+        "handshake_ok": 3093
+      },
+      "refused": 10,
+      "sha256": "8970eb7ba19f10ff9b6db4e1b1146bf433903ca6d2cda8eafdf49d96f9609846",
+      "socks_rep": 1,
+      "stage": "CONNECT",
+      "started": "2026-12-30T23:39:20.858043+00:00",
+      "wall_s": 20.261636875
+    },
+    {
+      "connect_ns_at_refusal": [
+        881491,
+        791659,
+        640119,
+        660576,
+        573703,
+        558036,
+        723034,
+        867408,
+        735826,
+        645076
+      ],
+      "connected": 2386,
+      "exit": 1,
+      "expected_uid_on_readback_same_identity": 10,
+      "instrumented": true,
+      "receiver": {
+        "accepted": 2386,
+        "handler_errors": 0,
+        "handshake_ok": 2386
+      },
+      "refused": 10,
+      "sha256": "5d2a37b08df289428bc229b14e4887e9a1541b945dff1ed7f2ca215ece422258",
+      "socks_rep": 1,
+      "stage": "CONNECT",
+      "started": "2026-12-30T23:40:56.807120+00:00",
+      "wall_s": 14.583117917
+    }
+  ],
+  "scope": "Pre-fix local diagnostic. First two runs used the original 0.1.0-1 and early 0.1.0-2 daemons. A and B used a separate diagnostic binary that counted error categories. Only B also observed a second lookup. Each run stopped at 4096 attempts or 10 failures."
+}

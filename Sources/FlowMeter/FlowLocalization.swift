@@ -2,6 +2,19 @@ import Foundation
 import Observation
 import os
 
+extension Bundle {
+    // SwiftPM's development accessor also embeds an absolute build directory.
+    static var flowResources: Bundle {
+        #if FLOW_PACKAGED_APP
+        guard let url = Bundle.main.url(forResource: "FlowMeter_FlowMeter", withExtension: "bundle"),
+              let resources = Bundle(url: url) else { return .main }
+        return resources
+        #else
+        return .module
+        #endif
+    }
+}
+
 enum FlowLanguage: String, CaseIterable, Sendable {
     case russian = "ru"
     case english = "en"
@@ -20,7 +33,7 @@ final class FlowLocalization: Sendable {
         initialState: UserDefaults.standard.string(forKey: FlowLanguage.defaultsKey).flatMap(FlowLanguage.init(rawValue:)) ?? .russian
     )
 
-    private static let english = Bundle.module.url(forResource: "en", withExtension: "lproj")
+    private static let english = Bundle.flowResources.url(forResource: "en", withExtension: "lproj")
         .flatMap { Bundle(url: $0) }
 
     var language: FlowLanguage {

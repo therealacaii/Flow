@@ -1,0 +1,80 @@
+{
+  "checks": [
+    {
+      "cases": [
+        "test_tap_fixture_cannot_pass_on_restoration_alone"
+      ],
+      "exit": 0,
+      "id": "report-tap",
+      "passed": 1,
+      "start": "2026-12-31T08:00:42.344815+00:00",
+      "test": "test_runner.NativeRunnerTests.test_tap_fixture_cannot_pass_on_restoration_alone"
+    },
+    {
+      "cases": [
+        "test_archived_failure_cannot_disappear_or_borrow_current_programs"
+      ],
+      "exit": 0,
+      "id": "report-archive",
+      "passed": 1,
+      "start": "2026-12-31T08:00:42.435744+00:00",
+      "test": "test_runner.NativeRunnerTests.test_archived_failure_cannot_disappear_or_borrow_current_programs"
+    },
+    {
+      "cases": [
+        "test_repeat_cannot_point_to_an_identical_scenario_from_another_build"
+      ],
+      "exit": 0,
+      "id": "report-repeat",
+      "passed": 1,
+      "start": "2026-12-31T08:00:42.525642+00:00",
+      "test": "test_runner.NativeRunnerTests.test_repeat_cannot_point_to_an_identical_scenario_from_another_build"
+    },
+    {
+      "cases": [
+        "test_verified_status_needs_a_successful_physical_observation"
+      ],
+      "exit": 0,
+      "id": "report-device",
+      "passed": 1,
+      "start": "2026-12-31T08:00:42.611451+00:00",
+      "test": "test_reports.ReportTests.test_verified_status_needs_a_successful_physical_observation"
+    },
+    {
+      "cases": [
+        "test_no_unsafe_text_or_script_interpolation"
+      ],
+      "exit": 0,
+      "id": "report-privacy",
+      "passed": 1,
+      "start": "2026-12-31T08:00:42.713932+00:00",
+      "test": "test_reports.ReportTests.test_no_unsafe_text_or_script_interpolation"
+    },
+    {
+      "cases": [
+        "test_resource_totals_need_matching_process_counters",
+        "test_idle_process_totals",
+        "test_relay_bulk_latency_and_standby",
+        "test_swift_selection_and_each_traffic_mode",
+        "test_tcp_aggregate_clock_resolution",
+        "test_udp_checks_each_process_clock_before_combining"
+      ],
+      "exit": 0,
+      "id": "report-resources",
+      "passed": 6,
+      "start": "2026-12-31T08:00:42.810773+00:00",
+      "test": "test_runner.NativeRunnerTests.test_resource_totals_need_matching_process_counters"
+    }
+  ],
+  "interpreter": "Python 3.9.6",
+  "scope": "Synthetic verification cases only. No live network or device evidence.",
+  "sources": {
+    "Scripts/reports/controls.py": "d1d33d2fd863ff4f90ed1a9cf58b120061f80dab483b003e7547d4e4622c90ab",
+    "Scripts/reports/generate.py": "674ccf7cf74bbfb01da57dbf8bc90e8c1ddadd56cea3e225cf8f91847c86b444",
+    "Scripts/reports/metrics.py": "f08370148b27393cd2efee5158d6a9ea9dd8f31956079f1c4380adc9ea6c5a80",
+    "Scripts/reports/network.py": "6ce27b25a078cd28b8ed83011e396c84ceff69203b3e5bd79ad5e6c82b8dc757",
+    "Scripts/reports/test_reports.py": "cc5087835190c663f16948ef608318c66fd6579a18329a6156cbd7be6035d162",
+    "Scripts/reports/test_resources.py": "20370eaed613b709d3ef6a5f72daf8422ac3b9bc1321ef65244af4a165e0ce12",
+    "Scripts/reports/test_runner.py": "5f5bb781e0d428a138be6fe78d3f76df6e2e69af900abaac18d6a55fb2f54bdf"
+  }
+}

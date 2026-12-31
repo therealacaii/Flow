@@ -1,6 +1,14 @@
 --- a/monitor_darwin.go
 +++ b/monitor_darwin.go
-@@ -90,20 +90,28 @@
+@@ -5,6 +5,7 @@
+ 	"net"
+ 	"net/netip"
+ 	"os"
++	"slices"
+ 	"sync"
+ 	"time"
+ 
+@@ -82,15 +83,23 @@
  		case <-done:
  		}
  	}()
@@ -10,12 +18,7 @@
 -		return
 -	}
 -	buffer.Truncate(n)
--	messages, err := route.ParseRIB(route.RIBTypeRoute, buffer.Bytes())
--	if err != nil {
--		return
--	}
--	for _, message := range messages {
--		if _, isRouteMessage := message.(*route.RouteMessage); isRouteMessage {
+-	data := buffer.Bytes()
 +	defer close(done)
 +	for {
 +		buffer.Reset()
@@ -24,25 +27,19 @@
 +			return
 +		}
 +		buffer.Truncate(n)
-+		messages, err := route.ParseRIB(route.RIBTypeRoute, buffer.Bytes())
-+		if err != nil {
-+			// A partial notification still means the routing table may have changed.
- 			m.emit()
--			return
-+			continue
-+		}
-+		for _, message := range messages {
-+			switch message.(type) {
-+			case *route.RouteMessage, *route.InterfaceMessage, *route.InterfaceAddrMessage:
-+				m.emit()
-+			default:
-+				continue
-+			}
-+			break
- 		}
++		m.handleRouteUpdate(buffer.Bytes())
++	}
++}
++
++func (m *networkUpdateMonitor) handleRouteUpdate(data []byte) {
+ 	messages, err := route.ParseRIB(route.RIBTypeRoute, data)
+ 	if err != nil {
++		// A partial notification still means the routing table may have changed.
++		m.emit()
+ 		return
  	}
- }
-@@ -137,42 +145,7 @@
+ 	for _, message := range messages {
+@@ -140,42 +149,7 @@
  		if err != nil {
  			return err
  		}
@@ -86,7 +83,7 @@
  	}
  	if defaultInterface == nil {
  		return ErrNoRoute
-@@ -194,6 +167,55 @@
+@@ -190,6 +164,55 @@
  	}
  	m.emit(newInterface, 0)
  	return nil
@@ -144,7 +141,7 @@
  func (m *defaultInterfaceMonitor) getDefaultInterfaceBySocket() (*control.Interface, error) {
 --- a/monitor_shared.go
 +++ b/monitor_shared.go
-@@ -49,6 +49,7 @@
+@@ -45,6 +45,7 @@
  	logger                logger.Logger
  	checkAccess           sync.Mutex
  	checkUpdateTimer      *time.Timer
@@ -152,7 +149,7 @@
  	element               *list.Element[NetworkUpdateCallback]
  	access                sync.Mutex
  	callbacks             list.List[DefaultInterfaceUpdateCallback]
-@@ -74,11 +75,20 @@
+@@ -70,11 +71,20 @@
  func (m *defaultInterfaceMonitor) delayCheckUpdate() {
  	m.access.Lock()
  	defer m.access.Unlock()
@@ -160,10 +157,9 @@
 -		m.checkUpdateTimer = time.AfterFunc(time.Second, m.postCheckUpdate)
 -	} else {
 -		m.checkUpdateTimer.Reset(time.Second)
--	}
 +	if m.closed || m.checkUpdateTimer != nil {
 +		return
-+	}
+ 	}
 +	// Anchor the refresh to the first event. A busy LAN can generate route
 +	// notifications faster than the delay for as long as it is connected.
 +	m.checkUpdateTimer = time.AfterFunc(time.Second, func() {
@@ -178,7 +174,7 @@
  }
  
  func (m *defaultInterfaceMonitor) postCheckUpdate() {
-@@ -106,6 +116,12 @@
+@@ -102,6 +112,12 @@
  }
  
  func (m *defaultInterfaceMonitor) Close() error {

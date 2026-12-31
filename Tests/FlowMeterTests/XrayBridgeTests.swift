@@ -43,6 +43,32 @@ struct XrayBridgeTests {
         #expect((transport["xmux"] as? [String: Int]) == (isolated ? ["cMaxReuseTimes": 1] : nil))
     }
 
+    @Test func legacyAndFlatXraySettingsBuildTheSameSingleDestination() throws {
+        let account: Object = ["id": user, "encryption": "none", "level": 1, "email": "test@example.invalid"]
+        var endpoint: Object = ["address": "edge.example", "port": 443]
+        var input: Object = ["protocol": "vless", "streamSettings": ["network": "xhttp"]]
+        input["settings"] = endpoint.merging(account) { _, value in value }
+        let flat = try VPNXrayImport.parse(input)
+        endpoint["users"] = [account]
+        input["settings"] = ["vnext": [endpoint]]
+        let old = try VPNXrayImport.parse(input)
+        #expect(flat.id == old.id)
+        let bridge = try XrayBridge(node: old, excluding: [])
+        let config = try #require(JSONSerialization.jsonObject(with: bridge.configuration) as? Object)
+        let outbounds = try #require(config["outbounds"] as? [Object])
+        let remote = try #require(outbounds[0]["settings"] as? Object)
+        let local = try #require(outbounds[1]["settings"] as? Object)
+        #expect(remote["id"] as? String == user && remote["address"] as? String == "edge.example")
+        #expect(remote["level"] == nil && remote["email"] == nil)
+        #expect(remote["vnext"] == nil && local["servers"] == nil && local["address"] as? String == "127.0.0.1")
+        input["settings"] = ["vnext": [endpoint], "address": "extra.example"] as Object
+        #expect(throws: VPNImportError.self) { try VPNXrayImport.parse(input) }
+        input["settings"] = endpoint
+        #expect(throws: VPNImportError.self) { try VPNXrayImport.parse(input) }
+        input["settings"] = ["address": "edge.example", "port": 443, "id": user, "level": true] as Object
+        #expect(throws: VPNImportError.self) { try VPNXrayImport.parse(input) }
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_HELPERS"] != nil))
     func acceptsXrayAndSingBoxConfigurations() throws {
         let helpers = try helpersURL()
@@ -187,8 +213,10 @@ struct XrayBridgeTests {
         let script = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Fixtures/loopback_http_origins.py")
         let origins = Process(), lifetime = Pipe()
-        origins.executableURL = URL(filePath: "/usr/bin/python3")
-        origins.arguments = ["-I", script.path, directory.path]
+        let runtime = helpers.deletingLastPathComponent().appending(path: "Resources/Backend/runtime/bin/python3")
+        origins.executableURL = FileManager.default.isExecutableFile(atPath: runtime.path)
+            ? runtime : URL(filePath: "/usr/bin/python3")
+        origins.arguments = ["-I", "-B", script.path, directory.path]
         origins.standardInput = lifetime
         try origins.run()
         defer {

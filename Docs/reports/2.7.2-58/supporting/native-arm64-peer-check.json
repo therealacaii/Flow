@@ -1,0 +1,1 @@
+{"ok":true,"stage":"done","connections":12288,"completed":12288,"payload_B":65536,"script_sha256":"b91c32970051becf7d605da0b726e0b46222f2ff191c51ff61b2fe7adc5fac49","generator_arch":"aarch64","version":"0.1.0-2","ipc":{"major":1,"minor":5},"attempt":12288,"receiver":{"accepted":12288,"handshake_ok":12288,"handler_errors":0}}

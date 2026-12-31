@@ -1,0 +1,19 @@
+{
+  "arch": "arm64",
+  "checks": [
+    "test identity::tests::child_accept_never_downgrades_or_rebinds_after_partial_identity ... ok",
+    "test identity::tests::child_accept_rechecks_zero_uid_once_on_the_same_socket ... ok",
+    "test identity::tests::confirmed_identity_cannot_disappear_change_or_downgrade ... ok",
+    "test identity::tests::diag_requires_exact_established_peer_and_owner ... ok",
+    "test identity::tests::verify_peer_waits_for_accept_and_checks_both_directions ... ok",
+    "test relay::tests::unverified_listener_receives_no_greeting_or_credentials ... ok",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.03s"
+  ],
+  "emulated": false,
+  "exit": 0,
+  "sources": {
+    "linux/flowd/src/engine.rs": "877f9931584f127ad17c20efe97f92eb6876125525ccdca5155c4fe99872e9e2",
+    "linux/flowd/src/identity.rs": "1c0393b5206d7ca4f7eb93fef123e51e786eee7f98177534ecd7e411e2c0e4b9",
+    "linux/flowd/src/relay.rs": "cac9a4dfc8cd82aa89ce4382218f2ed9f6951d0b7ac4c47a4625090e945720cd"
+  }
+}

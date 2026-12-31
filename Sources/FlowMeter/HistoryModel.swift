@@ -2,58 +2,182 @@ import AppKit
 import Darwin
 import Foundation
 import SystemConfiguration
+import Synchronization
 
+// SQLite connections never leave their respective queues.
+// Admission and retry state are shared with producers through the mutex only.
 private final class HistoryRepository: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "io.github.therealacaii.Flow.history", qos: .utility)
+    private let writer = DispatchQueue(label: "io.github.therealacaii.Flow.history.write", qos: .utility)
+    private let reader = DispatchQueue(label: "io.github.therealacaii.Flow.history.read", qos: .userInitiated)
     private let url: URL
+    private let now: @Sendable () -> Date
     private var database: HistoryStore?
-    private var pending: [HistoryFrame] = []
+    private var snapshot: HistoryStore?
+    private var retryMaintenanceAfter: ContinuousClock.Instant?
+    private struct Buffer {
+        var frames: [HistoryFrame] = []
+        var scheduled = false
+        var retryAt: ContinuousClock.Instant?
+        var delay = 1
+        var failure: String?
+        var notify: (@Sendable () -> Void)?
+        var dropped = 0
+        var firstDrop: Date?
+        var lastDrop: Date?
+    }
+    private let buffer = Mutex(Buffer())
 
-    init(url: URL) { self.url = url }
-
-    private func store() throws -> HistoryStore {
-        if let database { return database }
-        let opened = try HistoryStore(url: url)
-        database = opened
-        return opened
+    init(url: URL, now: @escaping @Sendable () -> Date) {
+        self.url = url
+        self.now = now
+        maintain(scheduled: true)
     }
 
-    private func commit() throws {
-        guard !pending.isEmpty else { return }
-        try store().write(pending, now: .now)
-        pending.removeAll(keepingCapacity: true)
-    }
-
-    func append(_ frame: HistoryFrame, onError: @escaping @Sendable (String) -> Void) {
-        queue.async {
-            // Keep at most five minutes in memory during persistent I/O failure.
-            if self.pending.count >= 300 { self.pending.removeFirst() }
-            self.pending.append(frame)
-            if self.pending.count >= 8 {
-                do { try self.commit() } catch { onError(error.localizedDescription) }
+    func maintain(scheduled: Bool = false) {
+        writer.async { [weak self] in
+            guard let self else { return }
+            if !scheduled, let deadline = self.retryMaintenanceAfter, deadline > .now { return }
+            guard self.database != nil || FileManager.default.fileExists(atPath: self.url.path) else { return }
+            do {
+                // Never create an archive just because Flow launched or a timer fired.
+                let store = try self.database ?? HistoryStore(url: self.url, createIfMissing: false)
+                self.database = store
+                try store.maintain(now: self.now(), scheduled: scheduled)
+                self.retryMaintenanceAfter = nil
+            } catch {
+                // Leave pending frames, write errors and their retry schedule untouched.
+                // A locked archive should not cause an attempt on every chart refresh.
+                self.retryMaintenanceAfter = .now.advanced(by: .seconds(60))
             }
+        }
+    }
+
+    func warning(saved: Date?) -> String? {
+        let (failure, count, first, last) = buffer.withLock { ($0.failure, $0.dropped, $0.firstDrop, $0.lastDrop) }
+        var messages: [String] = []
+        if let failure {
+            messages.append(failure)
+            if let saved { messages.append(tr("Последняя запись: \(saved.formatted(date: .abbreviated, time: .standard)).")) }
+        }
+        if let first, let last {
+            let start = first.formatted(date: .abbreviated, time: .standard)
+            let end = last.formatted(date: .abbreviated, time: .standard)
+            messages.append(tr("Пропущено отсчётов из-за переполнения очереди: \(count) (\(start) — \(end))."))
+        }
+        return messages.isEmpty ? nil : messages.joined(separator: " ")
+    }
+
+    private func commit(force: Bool = false, initialize: Bool = false) {
+        let batch = buffer.withLock { state -> [HistoryFrame]? in
+            if !force, let deadline = state.retryAt, deadline > .now { return nil }
+            return state.frames
+        }
+        guard let batch, !batch.isEmpty || initialize else { return }
+        do {
+            let store = try database ?? HistoryStore(url: url)
+            database = store
+            if !batch.isEmpty { try store.write(batch, now: now()) }
+            buffer.withLock {
+                $0.frames.removeFirst(batch.count)
+                $0.failure = nil
+                $0.retryAt = nil
+                $0.delay = 1
+            }
+        } catch {
+            let delay = buffer.withLock { state -> Int in
+                state.failure = tr("Не удалось записать историю. Flow повторит попытку.")
+                let delay = state.delay
+                state.retryAt = .now.advanced(by: .seconds(delay))
+                state.delay = min(30, delay * 2)
+                return delay
+            }
+            writer.asyncAfter(deadline: .now() + .seconds(delay)) { [weak self] in
+                guard let self, self.buffer.withLock({ $0.retryAt != nil }) else { return }
+                self.commit(initialize: true)
+                self.buffer.withLock { $0.notify }?()
+            }
+        }
+    }
+
+    func enqueue(_ frame: HistoryFrame?, notify: @escaping @Sendable () -> Void) {
+        let schedule = buffer.withLock { state -> Bool in
+            state.notify = notify
+            if let frame {
+                // In-flight frames remain in the buffer until COMMIT succeeds.
+                guard state.frames.count < 300 else {
+                    state.dropped += 1
+                    if state.firstDrop == nil { state.firstDrop = frame.date.addingTimeInterval(-frame.seconds) }
+                    state.lastDrop = frame.date
+                    return false
+                }
+                state.frames.append(frame)
+            }
+            guard !state.scheduled, state.retryAt == nil, !state.frames.isEmpty,
+                  frame == nil || state.frames.count >= 8 else { return false }
+            state.scheduled = true
+            return true
+        }
+        guard schedule else { return }
+        writer.async {
+            self.buffer.withLock { $0.scheduled = false }
+            self.commit()
+            notify()
+        }
+    }
+
+    // The writer removes a batch only after SQLite acknowledges COMMIT.
+    // This also covers a transaction already running when sampling stops.
+    var hasPendingWrites: Bool { buffer.withLock { !$0.frames.isEmpty } }
+
+    func requestQuitFlush() {
+        guard hasPendingWrites else { return }
+        writer.async {
+            guard self.hasPendingWrites else { return }
+            // A previous failure may have backed off for 30 seconds. Restart
+            // the normal retry sequence within the shorter termination window.
+            self.buffer.withLock { $0.delay = 1 }
+            self.commit(force: true)
+            self.buffer.withLock { $0.notify }?()
+        }
+    }
+
+    func flush() -> Bool {
+        writer.sync {
+            commit(force: true)
+            return !hasPendingWrites
         }
     }
 
     func dashboard(_ range: DateInterval, selection: DateInterval?, appID: String?,
-                   preferredResolution: Int?) async throws -> HistoryDashboard {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                do {
-                    try self.commit()
-                    let reports = try self.store().dashboard(range, selection: selection, now: .now,
-                                                             appID: appID, preferredResolution: preferredResolution)
-                    continuation.resume(returning: reports)
-                } catch { continuation.resume(throwing: error) }
+                   preferredResolution: Int?, comparePrevious: Bool) async throws -> HistoryDashboard {
+        let cancelled = Mutex(false)
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                // Give a normal flush a chance to include the newest samples.
+                // Long-running writes must not hold up the WAL reader.
+                let ready = DispatchGroup()
+                self.writer.async(group: ready) {
+                    if !cancelled.withLock({ $0 }) { self.commit(initialize: true) }
+                }
+                self.reader.async {
+                    do {
+                        guard !cancelled.withLock({ $0 }) else { throw CancellationError() }
+                        let delayed = ready.wait(timeout: .now() + .milliseconds(120)) == .timedOut
+                        guard !cancelled.withLock({ $0 }) else { throw CancellationError() }
+                        let store = try self.snapshot ?? HistoryStore(url: self.url, readOnly: true)
+                        self.snapshot = store
+                        var reports = try store.dashboard(range, selection: selection, now: self.now(),
+                                                          appID: appID, preferredResolution: preferredResolution,
+                                                          comparePrevious: comparePrevious)
+                        reports.writePending = delayed
+                        // Keep housekeeping outside the group awaited by the WAL reader.
+                        self.maintain()
+                        continuation.resume(returning: reports)
+                    } catch { continuation.resume(throwing: error) }
+                }
             }
-        }
-    }
-
-    func flush() throws { try queue.sync { try commit() } }
-
-    func flushInBackground(onError: @escaping @Sendable (String) -> Void) {
-        queue.async {
-            do { try self.commit() } catch { onError(error.localizedDescription) }
+        } onCancel: {
+            cancelled.withLock { $0 = true }
         }
     }
 }
@@ -93,25 +217,16 @@ struct HistoryAdapterCounter {
     mutating func sample() -> HistoryFrame? {
         let uptime = ProcessInfo.processInfo.systemUptime
         let date = Date.now
-        let values = deltas(now: uptime)
-        guard !previous.isEmpty else { reset(); return nil }
-        let start = previousUptime
-        previousUptime = uptime
-        guard let start, uptime > start else { return nil }
-        return HistoryFrame(date: date, seconds: uptime - start, values: values, measuresApplications: false)
-    }
-
-    private mutating func deltas(now: TimeInterval) -> [HistoryOwner: HistoryAmount] {
-        if now - lastChecked >= 60 {
+        if uptime - lastChecked >= 60 {
             names = Self.interfaceNames()
-            lastChecked = now
+            lastChecked = uptime
         }
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
         var length = 0
-        guard sysctl(&mib, 6, nil, &length, nil, 0) == 0, length > 0 else { reset(); return [:] }
+        guard sysctl(&mib, 6, nil, &length, nil, 0) == 0, length > 0 else { reset(); return nil }
         var storage = [UInt8](repeating: 0, count: length)
         let result = storage.withUnsafeMutableBytes { sysctl(&mib, 6, $0.baseAddress, &length, nil, 0) }
-        guard result == 0 else { reset(); return [:] }
+        guard result == 0 else { reset(); return nil }
         var current: [UInt16: Reading] = [:]
         storage.withUnsafeBytes { bytes in
             var offset = 0
@@ -126,18 +241,24 @@ struct HistoryAdapterCounter {
                 current[info.ifm_index] = Reading(name: String(cString: namePointer), received: info.ifm_data.ifi_ibytes, sent: info.ifm_data.ifi_obytes)
             }
         }
-        defer { previous = current }
+        return sample(current, names: names, uptime: uptime, date: date)
+    }
+
+    mutating func sample(_ current: [UInt16: Reading], names: [String: String], uptime: TimeInterval, date: Date) -> HistoryFrame? {
+        guard !current.isEmpty else { reset(); return nil }
+        defer { previous = current; previousUptime = uptime }
+        guard let start = previousUptime, uptime > start else { return nil }
         var values: [HistoryOwner: HistoryAmount] = [:]
         for (index, now) in current {
             guard let before = previous[index], before.name == now.name,
                   now.received >= before.received, now.sent >= before.sent else { continue }
             let amount = HistoryAmount(received: Int64(clamping: now.received - before.received), sent: Int64(clamping: now.sent - before.sent))
-            guard amount.received > 0 || amount.sent > 0 else { continue }
             guard let display = names[now.name] else { continue }
             let label = "\(display) · \(now.name)"
             values[HistoryOwner(key: "interface:" + now.name, name: label, path: nil)] = amount
         }
-        return values
+        guard !values.isEmpty else { return nil }
+        return HistoryFrame(date: date, seconds: uptime - start, values: values, measuresApplications: false)
     }
 }
 
@@ -156,6 +277,7 @@ struct HistoryMeasurement {
     let rows: [HistoryRow]
     let covered: Double
     let omittedBoundarySamples: Bool
+    var adapterCovered: Double = 0
 }
 
 @MainActor
@@ -169,20 +291,37 @@ final class HistoryModel: ObservableObject {
     @Published private(set) var monitorsApplicationTraffic = true
     @Published private(set) var monitorsAdapterTraffic = true
     private let repository: HistoryRepository
+    private let maintenance: Task<Void, Never>
     private var lastDate: Date?
     private var applicationSourceAvailable = true
     private var adapterSampling = false
     private var measured: [HistoryOwner: HistoryAmount] = [:]
     private var covered = 0.0
+    private var adapterCovered = 0.0
+    private var adapterDurations: [String: Double] = [:]
+    private var saved: Date?
     private var omittedBoundarySamples = false
     private var waitingForApplicationSamples = false
     private var waitingForAdapterSamples = false
     private var finishTask: Task<Void, Never>?
 
-    init(url: URL? = nil) {
+    init(url: URL? = nil, maintenanceInterval: Duration = .seconds(3600),
+         now: @escaping @Sendable () -> Date = { .now }) {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        repository = HistoryRepository(url: url ?? support.appendingPathComponent("io.github.therealacaii.Flow/History.sqlite"))
+        let repository = HistoryRepository(url: url ?? support.appendingPathComponent("io.github.therealacaii.Flow/History.sqlite"),
+                                           now: now)
+        self.repository = repository
+        maintenance = Task { [weak repository] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: maintenanceInterval, tolerance: maintenanceInterval / 60) }
+                catch { return }
+                guard !Task.isCancelled else { return }
+                repository?.maintain(scheduled: true)
+            }
+        }
     }
+
+    deinit { maintenance.cancel() }
 
     func record(_ sample: TrafficSample, deltas: [HistoryOwner: HistoryAmount]) {
         guard monitorsApplicationTraffic else { return }
@@ -235,7 +374,7 @@ final class HistoryModel: ObservableObject {
     func recordAdapters(_ frame: HistoryFrame) {
         guard adapterSampling, !Task.isCancelled else { return }
         measure(frame, interval: frame.seconds)
-        if !frame.values.isEmpty { append(frame) }
+        if frame.seconds.isFinite && frame.seconds > 0 || !frame.values.isEmpty { append(frame) }
     }
 
     private func measure(_ frame: HistoryFrame, interval: TimeInterval) {
@@ -249,6 +388,10 @@ final class HistoryModel: ObservableObject {
             if sampleStart >= start, measurementEnding.map({ frame.date <= $0 }) ?? true {
                 for (owner, amount) in frame.values { measured[owner, default: HistoryAmount()].add(amount) }
                 if frame.measuresApplications { covered += frame.seconds }
+                else {
+                    adapterCovered += frame.seconds
+                    for owner in frame.values.keys { adapterDurations[owner.key, default: 0] += frame.seconds }
+                }
             } else if measurementEnding.map({ sampleStart < $0 }) ?? true {
                 omittedBoundarySamples = true
             }
@@ -265,13 +408,21 @@ final class HistoryModel: ObservableObject {
         finishMeasurement(at: end)
     }
 
-    private func append(_ frame: HistoryFrame) {
-        repository.append(frame) { [weak self] message in
-            Task { @MainActor in self?.errorMessage = message }
+    private func append(_ frame: HistoryFrame?) {
+        repository.enqueue(frame) { [weak self] in
+            Task { @MainActor in self?.updateWarning() }
         }
     }
 
-    func openHistory(_ target: HistoryFocus.Target) { focus = HistoryFocus(target: target) }
+    private func updateWarning() {
+        let warning = repository.warning(saved: saved)
+        if errorMessage != warning { errorMessage = warning }
+    }
+
+    func openHistory(_ target: HistoryFocus.Target) {
+        repository.maintain()
+        focus = HistoryFocus(target: target)
+    }
 
     func consumeFocus() -> HistoryFocus? {
         guard let request = focus else { return nil }
@@ -286,13 +437,18 @@ final class HistoryModel: ObservableObject {
 
     private func flushInBackground() {
         // A pending transaction must not hold the main thread during system sleep.
-        repository.flushInBackground { [weak self] message in
-            Task { @MainActor in self?.errorMessage = message }
-        }
+        append(nil)
     }
 
-    func flush() {
-        do { try repository.flush() } catch { errorMessage = error.localizedDescription }
+    var hasPendingWrites: Bool { repository.hasPendingWrites }
+
+    func requestQuitFlush() { repository.requestQuitFlush() }
+
+    @discardableResult
+    func flush() -> Bool {
+        let saved = repository.flush()
+        updateWarning()
+        return saved
     }
 
     func report(_ range: DateInterval, appID: String? = nil) async throws -> HistoryReport {
@@ -300,10 +456,16 @@ final class HistoryModel: ObservableObject {
     }
 
     func dashboard(_ range: DateInterval, selection: DateInterval? = nil, appID: String? = nil,
-                   preferredResolution: Int? = nil) async throws -> HistoryDashboard {
+                   preferredResolution: Int? = nil, comparePrevious: Bool = false) async throws -> HistoryDashboard {
         let reports = try await repository.dashboard(range, selection: selection, appID: appID,
-                                                     preferredResolution: preferredResolution)
-        errorMessage = nil
+                                                     preferredResolution: preferredResolution,
+                                                     comparePrevious: comparePrevious)
+        saved = reports.saved
+        updateWarning()
+        if reports.writePending, errorMessage == nil {
+            errorMessage = saved.map { tr("Последняя запись: \($0.formatted(date: .abbreviated, time: .standard)).") }
+                ?? tr("Нет измерений")
+        }
         return reports
     }
 
@@ -312,6 +474,8 @@ final class HistoryModel: ObservableObject {
         measurement = nil
         measured = [:]
         covered = 0
+        adapterCovered = 0
+        adapterDurations = [:]
         omittedBoundarySamples = false
         waitingForApplicationSamples = false
         waitingForAdapterSamples = false
@@ -339,11 +503,13 @@ final class HistoryModel: ObservableObject {
         finishTask?.cancel()
         finishTask = nil
         measurementEnding = nil
-        let rows = measured.map { HistoryRow(owner: $0.key, amount: $0.value) }.sorted { $0.order > $1.order }
+        let rows = measured.map { HistoryRow(owner: $0.key, amount: $0.value, adapterCovered: adapterDurations[$0.key.key] ?? 0) }
+            .sorted { $0.order > $1.order }
         let finish = max(start, end)
         measurement = HistoryMeasurement(start: start, end: finish, rows: rows,
                                          covered: min(covered, finish.timeIntervalSince(start)),
-                                         omittedBoundarySamples: omittedBoundarySamples)
+                                         omittedBoundarySamples: omittedBoundarySamples,
+                                         adapterCovered: min(adapterCovered, finish.timeIntervalSince(start)))
         measurementStart = nil
         measured.removeAll()
     }

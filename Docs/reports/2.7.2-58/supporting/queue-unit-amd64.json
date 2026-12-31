@@ -1,0 +1,52 @@
+{
+  "arch": "amd64",
+  "emulated": true,
+  "exit": 0,
+  "repeats": 20,
+  "results": [
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.08s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.08s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.08s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.10s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.08s",
+    "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.09s"
+  ],
+  "sources": {
+    "linux/flowd/src/identity.rs": "1c0393b5206d7ca4f7eb93fef123e51e786eee7f98177534ecd7e411e2c0e4b9",
+    "linux/flowd/src/identity/association.rs": "680a973fd35b27804d06c5b1ea10b544741b3657e448bcb9693a4daefe087954",
+    "linux/flowd/src/identity/association/tests.rs": "a73ffcae168f78abe60b6a97c3472bc71371d1fad29a013db47df074d1f08cde",
+    "linux/flowd/src/relay.rs": "cac9a4dfc8cd82aa89ce4382218f2ed9f6951d0b7ac4c47a4625090e945720cd",
+    "linux/flowd/src/relay/datagram.rs": "027316690cf409f196741c08ecddbeda80d4dd346d3cc18751bf514a8bd6587c"
+  },
+  "tests": [
+    "a_second_process_invalidates_only_the_socket_it_shares",
+    "delayed_follower_cannot_replenish_the_entry_budget",
+    "delayed_follower_rescans_new_holder_with_the_original_budget",
+    "expired_waiters_are_removed_and_short_deadlines_do_not_shorten_newer_ones",
+    "failure_unwinds_both_waiters_and_returns_the_slot",
+    "fd_can_change_number_but_not_owner_or_inode",
+    "fresh_arrivals_cannot_starve_rechecks",
+    "no_join_after_start_or_reuse_of_an_earlier_walk",
+    "no_late_result_even_if_the_scan_succeeded",
+    "permission_denial_needs_positive_evidence_of_exit",
+    "permission_denial_never_skips_an_unverified_process",
+    "several_inodes_and_duplicate_requests_have_independent_outcomes",
+    "stop_discards_pending_and_blocks_published_answers",
+    "stop_wakes_a_thread_waiting_for_a_slot",
+    "two_rechecks_can_wake_in_reverse_order_and_leave_room_for_new_work"
+  ]
+}

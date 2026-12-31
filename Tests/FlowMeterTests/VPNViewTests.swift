@@ -5,6 +5,17 @@ import Testing
 @testable import FlowMeter
 
 struct VPNViewTests {
+    @Test func plannedScopeDistinguishesDefaultRouteAndEmptyNetworkSelection() {
+        var settings = VPNTunnelSettings(mode: .full)
+        #expect(settings.trafficTitle == tr("Весь интернет с учётом правил"))
+        settings.defaultDirect = true
+        #expect(settings.trafficTitle == tr("Отдельные сайты и приложения"))
+        settings.mode = .split
+        #expect(settings.trafficTitle == tr("Выбрать трафик…"))
+        settings.includedCIDRs = ["192.0.2.0/24"]
+        #expect(settings.trafficTitle == tr("Выбранные IP-сети"))
+    }
+
     @MainActor @Test func arrowFocusAndReturnChooseTheFocusedServerOnce() throws {
         _ = NSApplication.shared
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 90),
@@ -121,7 +132,8 @@ struct VPNViewTests {
         let workspace = FlowWorkspace(navigation: navigation,
                                       history: HistoryModel(url: directory.appending(path: "history.sqlite")),
                                       routes: RouteModel(file: directory.appending(path: "routes.json")),
-                                      rules: RulesModel(directory: directory, backend: nil), vpn: model)
+                                      rules: RulesModel(directory: directory, backend: nil), vpn: model,
+                                      traffic: FlowPanelModel(), onLiveVisibilityChange: { _ in })
         let controller = NSHostingController(rootView: workspace)
         controller.sizingOptions = []
         let window = NSWindow(contentViewController: controller)
@@ -150,12 +162,68 @@ struct VPNViewTests {
             "vless://secret@example.invalid",
             "provider TOKEN=private",
             "Example 123e4567-e89b-12d3-a456-426614174000",
+            "Example 123E4567%2De89b%2d12d3%2DA456%2D426614174000",
+            "OfFiCe HtTpS%3a%2F%2Fexample.invalid%2Fsub%2Fvalue",
+            "Example.invalid%2Fsubscriptions%2Fprivate",
+            "Example %2FUsers%2Ffixture%2Fprivate.conf",
+            "UsEr%40example.invalid",
+            "Node%3Fkey%3Dvalue",
+            "pAsSwOrD%3dprivate",
+            "ToKeN%253Dprivate",
+            "Node %25252541",
+            "A" + String(repeating: "\u{0301}", count: 1000),
+            String(repeating: " ", count: 1024) + "Node",
+            String(repeating: "%41", count: 36),
+            String(repeating: "abc%2F", count: 9),
             String(repeating: "A", count: 60),
-            "Example\nprivate"
+            "Example\nprivate",
+            "Example%0Aprivate",
+            "Example%00private",
+            "Example\u{1B}private",
+            "Example\u{202E}private",
+            "Example\u{2028}private"
         ] {
             #expect(vpnDisplayName(title, fallback: hidden) == hidden)
         }
         #expect(vpnDisplayName(" 🇫🇮 Хельсинки #2 ", fallback: hidden) == "🇫🇮 Хельсинки #2")
+        for title in ["Рабочий сервер · Москва № 2", "Работа / Дом", "Трафик 50%", "👩🏽‍💻 Офис", "🏳️‍🌈 Берлин"] {
+            #expect(vpnDisplayName(title, fallback: hidden) == title)
+        }
+    }
+
+    @Test func profileFileCancellationAndAccessErrorsDoNotExposePaths() {
+        #expect(VPNProfileFile.message(for: CocoaError(.userCancelled)) == nil)
+        #expect(VPNProfileFile.message(for: CancellationError()) == nil)
+        #expect(VPNProfileFile.message(for: URLError(.cancelled)) == nil)
+        let denied = NSError(domain: NSCocoaErrorDomain, code: CocoaError.Code.fileReadNoPermission.rawValue,
+                             userInfo: [NSFilePathErrorKey: "/synthetic/private.conf",
+                                        NSLocalizedDescriptionKey: "denied /synthetic/private.conf"])
+        #expect(VPNProfileFile.message(for: denied) == tr("Выберите доступный файл профиля в UTF-8 размером до 4 МБ."))
+        #expect(!vpnFileSelectionCancelled(denied))
+    }
+
+    @Test func profileFileDecodingRejectsEmptyOrInvalidUTF8() throws {
+        for text in ["", "\u{FEFF}", "\u{FEFF} \n\t", " \n\u{FEFF}\t"] {
+            #expect(throws: VPNImportError.emptyList) {
+                try VPNProfileFile.decode(Data(text.utf8))
+            }
+        }
+        let text = try VPNProfileFile.decode(Data("\u{FEFF}Строка 1\nСтрока 2 🏠\n".utf8))
+        #expect(text == "Строка 1\nСтрока 2 🏠")
+        #expect(throws: CocoaError.self) {
+            try VPNProfileFile.decode(Data([0x61, 0xC3, 0x28]))
+        }
+    }
+
+    @Test func profileFileSizeIsCheckedInBytesBeforeRemovingBOM() throws {
+        let limit = VPNImport.maxBytes
+        let bytes = Data(repeating: 0x41, count: limit)
+        let accepted = try VPNProfileFile.decode(bytes)
+        #expect(accepted.utf8.count == limit)
+        var over = Data([0xEF, 0xBB, 0xBF])
+        over.append(bytes.prefix(limit - 2))
+        #expect(throws: VPNImportError.tooLarge) { try VPNProfileFile.decode(over) }
+        #expect(VPNProfileFile.message(for: VPNImportError.tooLarge) == tr("Список должен занимать не больше 4 МБ."))
     }
 
     @Test func previewCountsOnlyExplicitlyUnverifiedTLSConfigurations() {

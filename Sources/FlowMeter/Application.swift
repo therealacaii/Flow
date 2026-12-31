@@ -30,6 +30,30 @@ private final class TrafficWindow: NSPanel {
 
 enum FlowQuitStatus: Equatable { case stopped, stopping, unconfirmed }
 
+struct FlowQuitPrompt {
+    let title: String
+    let message: String
+
+    init?(vpnTitle: String?, limits: FlowQuitStatus) {
+        guard vpnTitle != nil || limits != .stopped else { return nil }
+        title = vpnTitle ?? tr("Остановить ограничения и выйти…")
+        var notices: [String] = []
+        if vpnTitle != nil {
+            notices.append(tr("Flow отключит VPN или локальный прокси. После отключения трафик может пойти напрямую."))
+        }
+        if limits != .stopped {
+            notices.append(tr("Flow остановит сетевой модуль. Ограничения приложений перестанут действовать до следующего запуска модуля."))
+        }
+        message = notices.joined(separator: "\n\n")
+    }
+
+    static func canProceed(vpnTitle: String?, limits: FlowQuitStatus,
+                           confirm: (Self) -> Bool) -> Bool {
+        guard let prompt = Self(vpnTitle: vpnTitle, limits: limits) else { return true }
+        return confirm(prompt)
+    }
+}
+
 @MainActor
 func waitForFlowStop(timeout: Duration = .seconds(25), statuses: () -> [FlowQuitStatus]) async -> Bool {
     let clock = ContinuousClock()
@@ -38,7 +62,28 @@ func waitForFlowStop(timeout: Duration = .seconds(25), statuses: () -> [FlowQuit
         do { try await clock.sleep(until: min(deadline, clock.now + .milliseconds(100))) }
         catch { return false }
     }
-    return statuses().allSatisfy { $0 == .stopped }
+    return !Task.isCancelled && statuses().allSatisfy { $0 == .stopped }
+}
+
+enum FlowQuitResult: Equatable { case confirmed, stopFailed, archivePending }
+
+@MainActor
+func prepareFlowTermination(archive: HistoryModel, stopTimeout: Duration = .seconds(25),
+                            archiveTimeout: Duration = .seconds(4), statuses: () -> [FlowQuitStatus],
+                            suspend: () -> Void, resume: () -> Void) async -> FlowQuitResult {
+    // Keep measuring while a system authorization or probe is still pending.
+    guard await waitForFlowStop(timeout: stopTimeout, statuses: statuses) else { return .stopFailed }
+    suspend()
+    archive.requestQuitFlush()
+    // Recheck every prerequisite, including probes, while SQLite retries.
+    let confirmed = await waitForFlowStop(timeout: archiveTimeout) {
+        statuses() + [archive.hasPendingWrites ? .stopping : .stopped]
+    }
+    if confirmed { return .confirmed }
+    let result: FlowQuitResult = archive.hasPendingWrites && statuses().allSatisfy({ $0 == .stopped })
+        ? .archivePending : .stopFailed
+    resume()
+    return result
 }
 
 enum VPNMenuBarIndicator: Equatable {
@@ -83,7 +128,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     private let archive = HistoryModel()
     private let routes = RouteModel(legacyFile: FlowUpgrade.legacySupport?.appending(path: "routes.json"))
     private let rules = RulesModel()
-    private let vpn = VPNModel()
+    private let vpn = VPNModel(engine: VPNEngine(retryPolicy: .bounded))
     private let appearance = AppearanceSettings()
     private let updates = FlowUpdates()
     private let navigation = WorkspaceNavigation()
@@ -111,6 +156,8 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     private var displayRefresh: Task<Void, Never>?
     private var monitorResume: Task<Void, Never>?
     private var terminationRequest: Task<Void, Never>?
+    private var monitoringPausedForQuit = false
+    private var confirmingQuit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         appearance.applyTheme()
@@ -141,6 +188,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
                 updateBadge.heightAnchor.constraint(equalToConstant: 10)
             ])
         }
+        routes.observeNetworkChanges { [weak vpn] physical in vpn?.networkDidChange(affectsUplink: physical) }
         let tunnel = vpn.tunnel
         tunnelObservation = tunnel.objectWillChange.merge(with: vpn.objectWillChange)
             .sink { [weak self] _ in
@@ -259,7 +307,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         let frame = panelFrame(on: screen, anchorX: anchorX)
         if host == nil {
             let view = FlowPanel(
-                model: model, vpn: vpn, appearance: appearance, updates: updates,
+                model: model, vpn: vpn, appearance: appearance, updates: updates, rules: rules,
                 onSettings: { [weak self] in self?.showSettings() },
                 onQuit: { NSApp.terminate(nil) },
                 onRoutes: { [weak self] in self?.showWorkspace(.routes) },
@@ -357,9 +405,10 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         if page == .vpn { vpn.tunnel.refreshRetainedGuard() }
         if workspace == nil {
             let root = FlowWorkspace(navigation: navigation, history: archive, routes: routes,
-                                     rules: rules, vpn: vpn) { [weak self] in
-                self?.showSettings()
-            }
+                                     rules: rules, vpn: vpn, traffic: model,
+                                     onLiveVisibilityChange: { [weak self] visible in
+                                         self?.monitor?.setLiveTrafficVisible(visible)
+                                     }, onSettings: { [weak self] in self?.showSettings() })
             let controller = NSHostingController(rootView: root)
             controller.sizingOptions = []
             let window = NSWindow(contentViewController: controller)
@@ -477,7 +526,8 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         let tunnel = vpn.tunnel
         let indicator = VPNMenuBarIndicator(state: tunnel.state, protectionActive: tunnel.protectionActive,
                                             relayUnavailable: tunnel.relayUnavailable, routerUnavailable: tunnel.routerUnavailable,
-                                            upstreamVerified: tunnel.upstreamHealth == .reachable && tunnel.ordinaryTunnelReadiness == .ready)
+                                            upstreamVerified: tunnel.upstreamHealth == .reachable && tunnel.routingConfirmed &&
+                                                tunnel.ordinaryTunnelReadiness == .ready)
         statusDot.indicator = indicator
         let status: String?
         switch indicator {
@@ -485,7 +535,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         case .connected:
             status = [tr("VPN подключён"), vpn.activeTunnelServerName, vpn.connectedTrafficScope].compactMap { $0 }.joined(separator: " · ")
         case .hidden:
-            status = if tunnel.retainedGuardWithoutPeer {
+            status = if tunnel.retainedGuardWithoutPeer || tunnel.policyCommitUnconfirmed {
                 tr(verbatim: tunnel.message)
             } else { switch tunnel.state {
             case .off: nil
@@ -550,6 +600,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
     @objc private func openSection(_ sender: NSMenuItem) {
         let pages = WorkspacePage.allCases
         guard pages.indices.contains(sender.tag) else { return }
+        if pages[sender.tag] == .history { archive.openHistory(.overview) }
         showWorkspace(pages[sender.tag])
     }
 
@@ -571,6 +622,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         let pages = WorkspacePage.allCases
         if let index = Int(key), (1...pages.count).contains(index) {
+            if pages[index - 1] == .history { archive.openHistory(.overview) }
             showWorkspace(pages[index - 1])
             return true
         }
@@ -681,22 +733,44 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             do { try await Task.sleep(for: delay) } catch { return }
             guard let self else { return }
             monitorResume = nil
+            guard !monitoringPausedForQuit, !systemIsAsleep else { return }
             monitor?.start()
         }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard terminationRequest == nil else { return .terminateLater }
+        guard !confirmingQuit else { return .terminateCancel }
+        let proceed = FlowQuitPrompt.canProceed(vpnTitle: vpn.quitConfirmationTitle, limits: rules.quitStopStatus) { prompt in
+            confirmingQuit = true
+            defer { confirmingQuit = false }
+            dismissPanel()
+            let alert = NSAlert()
+            alert.messageText = tr("Завершить Flow?")
+            alert.informativeText = prompt.message
+            alert.addButton(withTitle: tr("Отмена")).keyEquivalent = "\r"
+            alert.addButton(withTitle: tr("Завершить Flow")).hasDestructiveAction = true
+            sender.activate()
+            return alert.runModal() == .alertSecondButtonReturn
+        }
+        guard proceed else { return .terminateCancel }
         vpn.prepareToQuit()
         rules.prepareToQuit()
-        if quitStatuses.allSatisfy({ $0 == .stopped }) { return .terminateNow }
         terminationRequest = Task { [weak self] in
             // While macOS waits for this reply, users can complete or cancel
             // any native authorization and Flow keeps its controls available.
-            let released = await waitForFlowStop { self?.quitStatuses ?? [.unconfirmed] }
             guard let self else { sender.reply(toApplicationShouldTerminate: false); return }
-            if !released { showQuitFailure() }
-            sender.reply(toApplicationShouldTerminate: released)
+            let result = await prepareFlowTermination(archive: archive, statuses: { self.quitStatuses }) {
+                self.monitoringPausedForQuit = true
+                self.monitorResume?.cancel()
+                self.monitorResume = nil
+                self.monitor?.suspend()
+            } resume: {
+                self.monitoringPausedForQuit = false
+                if !self.systemIsAsleep { self.monitor?.start() }
+            }
+            if result != .confirmed { showQuitFailure(result) }
+            sender.reply(toApplicationShouldTerminate: result == .confirmed)
             terminationRequest = nil
         }
         return .terminateLater
@@ -704,14 +778,24 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     private var quitStatuses: [FlowQuitStatus] {
         [vpn.tunnel.quitStopStatus, vpn.engine.state == .off ? .stopped : .stopping,
-         rules.quitStopStatus, vpn.savingVault ? .stopping : .stopped]
+         rules.quitStopStatus, vpn.savingVault ? .stopping : .stopped,
+         VPNProbe.hasRunningProbes ? .stopping : .stopped]
     }
 
-    private func showQuitFailure() {
+    private func showQuitFailure(_ result: FlowQuitResult) {
         let tunnelStatus = vpn.tunnel.quitStopStatus
         let rulesStatus = rules.quitStopStatus
         vpn.quitWasCancelled()
         rules.quitWasCancelled()
+        if result == .archivePending {
+            showWorkspace(.history)
+            let alert = NSAlert()
+            alert.messageText = tr("Выход отменён: история ещё не сохранена")
+            alert.informativeText = tr("Flow продолжит запись в фоне. Повторите выход после сохранения истории.")
+            if let workspace { alert.beginSheetModal(for: workspace) }
+            else { alert.runModal() }
+            return
+        }
         if rulesStatus != .stopped {
             rules.problem = rulesStatus == .stopping
                 ? tr("Flow всё ещё ждёт отключения ограничений. Дождитесь завершения и повторите выход.")
@@ -727,6 +811,8 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
             vpn.problem = tr("Flow всё ещё ждёт отключения локального прокси. Повторите выход после остановки.")
         } else if vpn.savingVault {
             vpn.problem = tr("Flow всё ещё сохраняет профили. Дождитесь окончания записи и повторите выход.")
+        } else if VPNProbe.hasRunningProbes {
+            vpn.problem = tr("Flow ждёт завершения проверок серверов. Повторите выход после их остановки.")
         }
         showWorkspace(.vpn)
     }
@@ -738,8 +824,7 @@ private final class FlowDelegate: NSObject, NSApplicationDelegate, NSWindowDeleg
         monitorResume?.cancel()
         dismissPanel()
         if let shortcutMonitor { NSEvent.removeMonitor(shortcutMonitor) }
-        monitor?.suspend()
-        archive.flush()
+        // Sampling stopped and the archive committed before the affirmative reply.
         NSWorkspace.shared.notificationCenter.removeObserver(self)
     }
 }

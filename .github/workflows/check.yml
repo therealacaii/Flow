@@ -3,17 +3,47 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      draft_version:
+        description: "Exact version for a draft or for publishing its approved manifest (empty: checks only)"
+        required: false
+        type: string
+      publish_digest:
+        description: "Stable release only: approved SHA-256 of the draft asset manifest. Leave empty to build."
+        required: false
+        type: string
+  schedule:
+    - cron: '47 2 * * 2'
 permissions:
   contents: read
+env:
+  RUSTUP_TOOLCHAIN: '1.95.0'
+  CARGO_PROFILE_DEV_BUILD_OVERRIDE_STRIP: none
+  CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP: none
 jobs:
+  release-security:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft_version != '' && inputs.publish_digest == '' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/security.yml
+  release-linux:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft_version != '' && inputs.publish_digest == '' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/linux.yml
+  release-codeql:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft_version != '' && inputs.publish_digest == '' && github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
   macos:
+    if: inputs.publish_digest == ''
     runs-on: macos-26
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
       minimum: ${{ steps.version.outputs.minimum }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -24,55 +54,122 @@ jobs:
       - name: Determine release version
         id: version
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          APPROVED: ${{ inputs.draft_version }}
         run: |
           version=$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)
           echo "minimum=$(plutil -extract LSMinimumSystemVersion raw Packaging/Info.plist)" >> "$GITHUB_OUTPUT"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ -z "$APPROVED" || "$APPROVED" == "$version" ]]
           if git rev-parse --verify --quiet "refs/tags/v$version" >/dev/null; then
-            if ! git diff --quiet "v$version" HEAD -- Sources Backend Packaging Scripts/build-app.sh Scripts/prepare-vpn-engine.sh Scripts/flow* Scripts/*.patch Scripts/*.c Scripts/*.h Package.swift Package.resolved; then
+            if ! git diff --quiet "v$version" HEAD -- Sources Backend Packaging ':(exclude)Packaging/linux/**' crates/flow-policy crates/release-env.sh linux/engines/pins Cargo.toml Cargo.lock Scripts/build-policy.sh Scripts/policy-notices.py Scripts/build-app.sh Scripts/prepare-vpn-engine.sh Scripts/flow* Scripts/*.patch Scripts/*.c Scripts/*.h Package.swift Package.resolved; then
               echo "Update the Flow version before publishing changed application code." >&2
               exit 1
             fi
           fi
-          prior=$(git show "$BASE:Packaging/Info.plist" | plutil -extract CFBundleShortVersionString raw -)
-          if [[ "$prior" != "$version" ]]; then echo "version=$version" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
-          go-version: "1.26.10"
+          go-version: "1.27.5"
           cache: false
-      - run: command -v uv || brew install uv
+      - name: Prepare build tools
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          python3 -B Scripts/security/tools.py "$RUNNER_TEMP/qa" uv
+          echo "$RUNNER_TEMP/qa" >> "$GITHUB_PATH"
       - name: Check temporary VPN session isolation without privileges
         run: python3 -B Scripts/qa/temporary-session-test.py
+      - name: Build and verify the shared routing preview
+        run: |
+          cargo test --locked -p flow-policy
+          archive=$(bash Scripts/build-policy.sh arm64)
+          echo "FLOW_POLICY_ARCHIVE=$archive" >> "$GITHUB_ENV"
       - run: Scripts/build-app.sh
+      - name: Verify Swift dependencies and scan shipped binaries
+        run: |
+          python3 -B Scripts/security/check-swift.py --checkout .build/checkouts/Yams
+          GOBIN="$RUNNER_TEMP/qa" go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          mkdir -p build/distribution
+          python3 -B Scripts/security/scan-go.py build/Flow.app/Contents/Helpers build/distribution/go-arm64.json
+          python3 -B Scripts/security/inventory.py mac build/Flow.app build/distribution/mac-arm64.cdx.json
       - name: Swift tests with bundled VPN engines
         run: |
           helpers="$PWD/build/Flow.app/Contents/Helpers"
-          FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helpers" \
-          POTOK_TUNNEL_QA_CORE="$helpers/sing-box" POTOK_HAPP_SYNTHETIC_CORE="$helpers/sing-box" swift test --no-parallel
+          export FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helpers"
+          export POTOK_TUNNEL_QA_CORE="$helpers/sing-box" POTOK_HAPP_SYNTHETIC_CORE="$helpers/sing-box"
+          swift test --force-resolved-versions --no-parallel
+          swift test --force-resolved-versions --no-parallel -c release -Xswiftc -enable-testing
       - run: build/Flow.app/Contents/Resources/Backend/runtime/bin/python3 -B -m unittest discover -s Backend
+      - name: Check upgrade and rollback against the previous stores
+        run: build/Flow.app/Contents/Resources/Backend/runtime/bin/python3 -I -B Scripts/qa/upgrade-mac.py arm64
 
       - name: Package the tested application
         if: steps.version.outputs.version != ''
-        run: Scripts/package-release.sh build/Flow.app build/distribution
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        run: |
+          Scripts/package-release.sh build/Flow.app build/distribution
+          bash Scripts/qa/verify-dmg.sh build/distribution/Flow-*.dmg arm64 --trusted-runtime
+          (cd build/distribution && shasum -a 256 ./*.dmg > hashes-arm64.sha256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.version.outputs.version != ''
         with:
           name: flow-dmg
-          path: build/distribution/Flow-*.dmg
+          path: build/distribution/
+          retention-days: 14
+          if-no-files-found: error
+  macos-intel:
+    if: inputs.publish_digest == ''
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: Build and verify the Intel image separately
+        run: |
+          python3 -B Scripts/security/tools.py "$RUNNER_TEMP/qa" uv
+          export PATH="$RUNNER_TEMP/qa:$PATH"
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target x86_64-apple-darwin
+          export FLOW_TARGET_ARCH=x86_64 FLOW_APP_OUTPUT="$RUNNER_TEMP/Intel/Flow.app" FLOW_CROSS_TESTS=1
+          FLOW_POLICY_ARCHIVE=$(bash Scripts/build-policy.sh x86_64)
+          export FLOW_POLICY_ARCHIVE
+          Scripts/build-app.sh
+          GOBIN="$RUNNER_TEMP/qa" go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          python3 -B Scripts/security/scan-go.py "$FLOW_APP_OUTPUT/Contents/Helpers" "$RUNNER_TEMP/Intel/go-x86_64.json"
+          python3 -B Scripts/security/inventory.py mac "$FLOW_APP_OUTPUT" "$RUNNER_TEMP/Intel/mac-x86_64.cdx.json"
+          Scripts/package-release.sh "$FLOW_APP_OUTPUT" "$RUNNER_TEMP/Intel"
+          bash Scripts/qa/verify-dmg.sh "$RUNNER_TEMP"/Intel/Flow-*.dmg x86_64 --trusted-runtime
+          bash Scripts/qa/test-intel-mac.sh "$FLOW_APP_OUTPUT"
+          bash Scripts/qa/test-intel-mac.sh "$FLOW_APP_OUTPUT" release
+          "$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -B -m unittest discover -s Backend
+          "$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -I -B Scripts/qa/upgrade-mac.py x86_64
+          version=$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)
+          mv "$RUNNER_TEMP/Intel/Flow-$version.dmg" "$RUNNER_TEMP/Intel/Flow-$version-x86_64.dmg"
+          (cd "$RUNNER_TEMP/Intel" && shasum -a 256 ./*.dmg > hashes-x86_64.sha256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: flow-dmg-intel
+          path: |
+            ${{ runner.temp }}/Intel/Flow-*-x86_64.dmg
+            ${{ runner.temp }}/Intel/*.json
+            ${{ runner.temp }}/Intel/*.sha256
+          retention-days: 14
           if-no-files-found: error
   sequoia:
     needs: macos
-    if: needs.macos.outputs.version != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: macos-15
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: flow-dmg
           path: dist
@@ -89,46 +186,129 @@ jobs:
           app="$RUNNER_TEMP/Flow.app"
           codesign --verify --deep --strict "$app"
           open "$app"
-          for i in {1..20}; do pgrep -x FlowMeter >/dev/null && break; sleep 1; done
+          for _ in {1..20}; do pgrep -x FlowMeter >/dev/null && break; sleep 1; done
           pgrep -x FlowMeter
           helpers="$app/Contents/Helpers"
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          FLOW_POLICY_ARCHIVE=$(bash Scripts/build-policy.sh arm64)
+          export FLOW_POLICY_ARCHIVE
           FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helpers" \
             POTOK_TUNNEL_QA_CORE="$helpers/sing-box" POTOK_HAPP_SYNTHETIC_CORE="$helpers/sing-box" swift test --no-parallel
           "$app/Contents/Resources/Backend/runtime/bin/python3" -B -m unittest discover -s Backend
           pgrep -x FlowMeter
+  report:
+    needs: [macos, macos-intel, sequoia, release-security, release-linux, release-codeql]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.draft_version != '' && inputs.draft_version == needs.macos.outputs.version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: flow-*
+          path: ${{ runner.temp }}/products
+      - name: Bind the report to this run's binaries
+        env:
+          FLOW_JOB_RESULTS: ${{ toJSON(needs) }}
+          FLOW_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          python3 -B Scripts/reports/ci.py "$RUNNER_TEMP/products" "$RUNNER_TEMP/summary" "$GITHUB_RUN_ID"
+          python3 -B Scripts/reports/archive.py "$RUNNER_TEMP"/summary/review/Flow-report-*.zip
+          python3 -m venv "$RUNNER_TEMP/schema-env"
+          "$RUNNER_TEMP/schema-env/bin/pip" install --require-hashes --only-binary=:all: --no-deps -r Scripts/security/requirements.txt
+          "$RUNNER_TEMP/schema-env/bin/python" -B Scripts/security/validate-bom.py \
+            "$RUNNER_TEMP"/summary/reports/*/inventories/*.cdx.json "$RUNNER_TEMP"/summary/review/sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: flow-report
+          path: ${{ runner.temp }}/summary/review/
+          if-no-files-found: error
   release:
-    needs: [macos, sequoia]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.macos.outputs.version != ''
-    runs-on: ubuntu-latest
+    needs: [macos, report]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.draft_version != '' && inputs.draft_version == needs.macos.outputs.version
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       attestations: write
       id-token: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: flow-dmg
           path: dist
-      - name: Attest the tested disk image
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          subject-path: dist/Flow-${{ needs.macos.outputs.version }}.dmg
-      - name: Publish tested DMG
+          name: flow-dmg-intel
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: flow-report
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: flow-linux-*
+          path: packages
+      - name: Check downloads against the reviewed package set
+        run: |
+          cp packages/*/*.deb packages/*/*.rpm dist/
+          cd dist
+          test "$(wc -l < checksums.sha256)" -eq 18
+          sha256sum --strict -c checksums.sha256
+      - name: Attest the tested packages, checksums and report
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          create-storage-record: false
+          subject-path: |
+            dist/Flow-${{ needs.macos.outputs.version }}.dmg
+            dist/Flow-${{ needs.macos.outputs.version }}-x86_64.dmg
+            dist/*.deb
+            dist/*.rpm
+            dist/checksums.sha256
+            dist/sbom.cdx.json
+            dist/Flow-report-*.zip
+      - name: Prepare a private draft for owner review
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.macos.outputs.version }}
           MINIMUM: ${{ needs.macos.outputs.minimum }}
         run: |
-          set -eu
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
           tag="v$VERSION"
-          file="dist/Flow-$VERSION.dmg"
-          digest=$(sha256sum "$file" | cut -d' ' -f1)
+          mapfile -t files < <(awk '{print $2}' dist/checksums.sha256)
+          test "${#files[@]}" -eq 18
+          reports=(dist/Flow-report-*.zip)
+          test "${#reports[@]}" -eq 1
+          files+=("checksums.sha256" "sbom.cdx.json" "${reports[0]#dist/}")
+          test "${#files[@]}" -eq 21
+          export LC_ALL=C
+          (cd dist && sha256sum -- "${files[@]}") | sort > expected-assets
+          test "$(wc -l < expected-assets)" -eq 21
+          verify_assets() {
+            local release_id
+            release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+            [[ "$release_id" =~ ^[0-9]+$ ]]
+            gh api "repos/$GH_REPO/releases/$release_id/assets?per_page=100" --paginate --slurp |
+              jq -r 'add | if (length <= 21 and (map(.name) | unique | length) == length and
+                all(.[]; .state == "uploaded" and (.digest | test("^sha256:[a-f0-9]{64}$")) and
+                (.name | test("^[A-Za-z0-9][A-Za-z0-9_.+-]+$"))))
+                then .[] | "\(.digest[7:])  \(.name)" else error("invalid asset list") end' |
+              sort > existing-assets
+            if [[ "$1" == exact ]]; then
+              cmp expected-assets existing-assets
+            else
+              comm -23 existing-assets expected-assets > unexpected-assets
+              test ! -s unexpected-assets
+            fi
+          }
           workflow="$GH_REPO/.github/workflows/check.yml"
           verify_origin() {
             gh attestation verify "$1" --repo "$GH_REPO" --source-digest "$GITHUB_SHA" --signer-workflow "$workflow"
           }
-          verify_origin "$file"
+          for name in "${files[@]}"; do verify_origin "dist/$name"; done
           refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag")
           if jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
             test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
@@ -136,22 +316,91 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
             if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == false ]]; then
-              gh release download "$tag" --pattern "Flow-$VERSION.dmg" --dir published
-              published="published/Flow-$VERSION.dmg"
-              verify_origin "$published"
-              digest=$(sha256sum "$published" | cut -d' ' -f1)
-              checksum=$(printf '**SHA-256** (`Flow-%s.dmg`): `%s`' "$VERSION" "$digest")
-              gh release view "$tag" --json body --jq .body | grep -Fx "$checksum"
-              exit 0
+              echo "Release already published; use a new version." >&2
+              exit 1
             fi
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Flow $VERSION" --generate-notes --notes "Раздельное туннелирование на Mac: направляйте через VPN отдельное приложение, сайт или сайт в выбранном браузере. Остальной трафик может идти напрямую. Для Apple Silicon, macOS $MINIMUM и новее. Сборка подписана локально (ad hoc), без нотариализации Apple."
+            cat > release-intro.md <<EOF
+          **Linux — экспериментальные пакеты для изолированных испытаний.** До установки фильтра в системном режиме возможен прямой трафик. Внешнего аудита не было. Приложения Mac подписаны ad hoc без нотариализации Apple. DEB и RPM не подписаны издателем.
+
+          На Mac в разделе «Трафик» можно смотреть скорость сейчас и сравнивать расход за разные периоды. Добавлены прогноз маршрута, явный срок ограничения и исправления отмены подключения.
+
+          macOS $MINIMUM+: Apple Silicon — Flow-$VERSION.dmg, Intel — Flow-$VERSION-x86_64.dmg.
+
+          **Linux packages are experimental. Test in isolation.** Traffic may go direct before firewall installation. No external audit. Mac apps use ad hoc signatures without notarization. Linux packages are unsigned.
+
+          [GitHub Actions](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID) · [Reports / Отчёты](https://github.com/$GH_REPO/tree/$GITHUB_SHA/Docs/reports) · [Known risks / Риски](https://github.com/$GH_REPO/blob/$GITHUB_SHA/Docs/security/SECURITY-AUDIT.md)
+
+          Flow-report: автоматический отчёт этой сборки и исходники с архивом аудитов. Измерения сборки 58 относятся к локальным файлам. / The report ZIP contains the CI report and source with historical audits. Build 58 measurements apply to the local files only.
+          EOF
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Flow $VERSION" --generate-notes --notes-file release-intro.md
           fi
-          gh release upload "$tag" "$file" --clobber
-          uploaded=$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"Flow-$VERSION.dmg\") | .digest")
-          test "$uploaded" = "sha256:$digest"
+          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          verify_assets subset
           gh release view "$tag" --json body --jq .body | sed '/^<!-- flow-checksum -->/,$d' > notes.md
-          printf '\n<!-- flow-checksum -->\n**SHA-256** (`Flow-%s.dmg`): `%s`\n\nПроверить происхождение файла:\n```sh\ngh attestation verify Flow-%s.dmg --repo %s --source-digest %s --signer-workflow %s\n```\n' \
-            "$VERSION" "$digest" "$VERSION" "$GH_REPO" "$GITHUB_SHA" "$workflow" >> notes.md
+          printf '\n<!-- flow-checksum -->\n' >> notes.md
+          for name in "${files[@]}"; do
+            digest=$(sha256sum "dist/$name" | cut -d' ' -f1)
+            if ! grep -Fxq "$digest  $name" existing-assets; then
+              test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+              gh release upload "$tag" "dist/$name"
+            fi
+            printf "**SHA-256** (\`%s\`): \`%s\`\n\nПроверить происхождение файла:\n\`\`\`sh\ngh attestation verify %s --repo %s --source-digest %s --signer-workflow %s\n\`\`\`\n\n" \
+              "$name" "$digest" "$name" "$GH_REPO" "$GITHUB_SHA" "$workflow" >> notes.md
+          done
+          verify_assets exact
+          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
           gh release edit "$tag" --notes-file notes.md
-          gh release edit "$tag" --draft=false
+          echo "Draft manifest SHA-256: $(sha256sum expected-assets | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.draft_version != '' && inputs.publish_digest != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      attestations: read
+    concurrency: flow-stable-release
+    steps:
+      - name: Publish only the reviewed draft from this exact main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.draft_version }}
+          APPROVED: ${{ inputs.publish_digest }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$APPROVED" =~ ^[0-9a-f]{64}$ ]]
+          tag="v$VERSION"
+          id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+          [[ "$id" =~ ^[0-9]+$ ]]
+          check_draft() {
+            test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+            gh api "repos/$GH_REPO/releases/$id" > draft.json
+            jq -e --arg sha "$GITHUB_SHA" --arg tag "$tag" '
+              .draft and (.prerelease|not) and .target_commitish==$sha and .tag_name==$tag and
+              (.assets | length==21 and (map(.name)|unique|length)==21 and
+               all(.[]; .state=="uploaded" and (.digest|test("^sha256:[a-f0-9]{64}$")) and
+               (.name|test("^[A-Za-z0-9][A-Za-z0-9_.+-]+$"))))' draft.json >/dev/null
+            jq -r '.assets[] | "\(.digest[7:])  \(.name)"' draft.json | sort > manifest
+            echo "$APPROVED  manifest" | sha256sum --strict -c -
+            gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" |
+              jq -e --arg ref "refs/tags/$tag" --arg sha "$GITHUB_SHA" 'all(.[]; .ref != $ref or .object.sha == $sha)' >/dev/null
+          }
+          check_draft
+          gh release download "$tag" --dir dist
+          (cd dist && sha256sum --strict -c ../manifest && sha256sum --strict -c checksums.sha256)
+          while read -r hash file; do
+            jq -er .body draft.json | grep -Fx "**SHA-256** (\`$file\`): \`$hash\`" >/dev/null
+            gh attestation verify "dist/$file" --repo "$GH_REPO" --source-digest "$GITHUB_SHA" \
+              --signer-workflow "$GH_REPO/.github/workflows/check.yml" >/dev/null
+          done < manifest
+          check_draft
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .id)" = "$id"
+          gh api "repos/$GH_REPO/releases/$id" > published.json
+          jq -e --arg tag "$tag" '.immutable == true and .draft == false and
+            .prerelease == false and .tag_name == $tag and (.assets | length == 21)' published.json >/dev/null
+          jq -r '.assets[] | "\(.digest[7:])  \(.name)"' published.json | sort > published-assets
+          cmp manifest published-assets

@@ -1,0 +1,1398 @@
+{
+  "arch": "x86_64",
+  "cases": [
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 57412.747849518695,
+          "elapsed_s": 0.018702150031458586,
+          "proxy_cpu_s_per_GiB": 0.08000000000000007
+        },
+        {
+          "Mbit_s": 57883.43784390886,
+          "elapsed_s": 0.018550070002675056,
+          "proxy_cpu_s_per_GiB": 0.08000000000000007
+        },
+        {
+          "Mbit_s": 56207.48248065234,
+          "elapsed_s": 0.019103183003608137,
+          "proxy_cpu_s_per_GiB": 0.08000000000000007
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 56136.1014628009,
+          "elapsed_s": 0.019127474050037563,
+          "proxy_cpu_s_per_GiB": 0.08000000000000007
+        },
+        {
+          "Mbit_s": 56859.056162357316,
+          "elapsed_s": 0.018884270975831896,
+          "proxy_cpu_s_per_GiB": 0.1599999999999997
+        },
+        {
+          "Mbit_s": 56984.03049030371,
+          "elapsed_s": 0.018842855002731085,
+          "proxy_cpu_s_per_GiB": 0.08000000000000007
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 57858.09277599573,
+          "elapsed_s": 0.01855819596676156,
+          "proxy_cpu_s_per_GiB": 0.24
+        },
+        {
+          "Mbit_s": 63271.61090240083,
+          "elapsed_s": 0.016970356984529644,
+          "proxy_cpu_s_per_GiB": 0.16000000000000014
+        },
+        {
+          "Mbit_s": 60975.6925565954,
+          "elapsed_s": 0.017609342001378536,
+          "proxy_cpu_s_per_GiB": 0.24
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 57243.38518855641,
+          "elapsed_s": 0.01875748299062252,
+          "proxy_cpu_s_per_GiB": 0.2400000000000002
+        },
+        {
+          "Mbit_s": 56008.24060251466,
+          "elapsed_s": 0.019171140040270984,
+          "proxy_cpu_s_per_GiB": 0.23999999999999955
+        },
+        {
+          "Mbit_s": 61282.509847336165,
+          "elapsed_s": 0.017521178990136832,
+          "proxy_cpu_s_per_GiB": 0.2400000000000002
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 33394.928446059195,
+          "elapsed_s": 0.03215284098405391,
+          "proxy_cpu_s_per_GiB": 0.31999999999999984
+        },
+        {
+          "Mbit_s": 37129.23338300555,
+          "elapsed_s": 0.028919041040353477,
+          "proxy_cpu_s_per_GiB": 0.2400000000000002
+        },
+        {
+          "Mbit_s": 38842.13718798492,
+          "elapsed_s": 0.02764373697573319,
+          "proxy_cpu_s_per_GiB": 0.3200000000000003
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 38809.087963785554,
+          "elapsed_s": 0.027667277958244085,
+          "proxy_cpu_s_per_GiB": 0.40000000000000036
+        },
+        {
+          "Mbit_s": 40276.37974018497,
+          "elapsed_s": 0.02665934304241091,
+          "proxy_cpu_s_per_GiB": 0.16000000000000014
+        },
+        {
+          "Mbit_s": 39614.22352185201,
+          "elapsed_s": 0.02710495697101578,
+          "proxy_cpu_s_per_GiB": 0.39999999999999947
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.93703951726785,
+          "elapsed_s": 2.0012600029585883,
+          "proxy_cpu_s_per_GiB": 6.871947673599999
+        },
+        {
+          "Mbit_s": 99.92551606991458,
+          "elapsed_s": 2.001490788999945,
+          "proxy_cpu_s_per_GiB": 7.301444403200001
+        },
+        {
+          "Mbit_s": 99.89712549118507,
+          "elapsed_s": 2.0020596089889295,
+          "proxy_cpu_s_per_GiB": 6.871947673599997
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.96417248922201,
+          "elapsed_s": 2.0007168070296757,
+          "proxy_cpu_s_per_GiB": 6.442450944000005
+        },
+        {
+          "Mbit_s": 99.95965938096059,
+          "elapsed_s": 2.000807137985248,
+          "proxy_cpu_s_per_GiB": 7.730941132799997
+        },
+        {
+          "Mbit_s": 99.93644037332005,
+          "elapsed_s": 2.001272001012694,
+          "proxy_cpu_s_per_GiB": 6.442450944000001
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.94297433559971,
+          "elapsed_s": 2.001141164044384,
+          "proxy_cpu_s_per_GiB": 9.4489280512
+        },
+        {
+          "Mbit_s": 99.93217153712074,
+          "elapsed_s": 2.001357490022201,
+          "proxy_cpu_s_per_GiB": 9.4489280512
+        },
+        {
+          "Mbit_s": 99.92379436718497,
+          "elapsed_s": 2.001525275001768,
+          "proxy_cpu_s_per_GiB": 9.019431321599994
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.94816453242693,
+          "elapsed_s": 2.0010372470133007,
+          "proxy_cpu_s_per_GiB": 8.589934592000008
+        },
+        {
+          "Mbit_s": 99.94037776929981,
+          "elapsed_s": 2.0011931560002267,
+          "proxy_cpu_s_per_GiB": 9.878424780799994
+        },
+        {
+          "Mbit_s": 99.94716188187115,
+          "elapsed_s": 2.0010573210311122,
+          "proxy_cpu_s_per_GiB": 8.589934592000002
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.92642706940563,
+          "elapsed_s": 2.001472542004194,
+          "proxy_cpu_s_per_GiB": 3.865470566400001
+        },
+        {
+          "Mbit_s": 99.92095048593914,
+          "elapsed_s": 2.0015822410350665,
+          "proxy_cpu_s_per_GiB": 3.865470566400001
+        },
+        {
+          "Mbit_s": 99.91853177605049,
+          "elapsed_s": 2.0016306929755956,
+          "proxy_cpu_s_per_GiB": 4.294967295999999
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.93972030825313,
+          "elapsed_s": 2.0012063210015185,
+          "proxy_cpu_s_per_GiB": 3.8654705663999986
+        },
+        {
+          "Mbit_s": 99.96181298750396,
+          "elapsed_s": 2.0007640320109203,
+          "proxy_cpu_s_per_GiB": 4.7244640256
+        },
+        {
+          "Mbit_s": 99.9492560133808,
+          "elapsed_s": 2.001015394984279,
+          "proxy_cpu_s_per_GiB": 3.8654705663999986
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 999.5702662266317,
+          "elapsed_s": 2.0008598370477557,
+          "proxy_cpu_s_per_GiB": 3.60777252864
+        },
+        {
+          "Mbit_s": 975.8847799516907,
+          "elapsed_s": 2.0494222689885646,
+          "proxy_cpu_s_per_GiB": 4.55266533376
+        },
+        {
+          "Mbit_s": 978.4737961613499,
+          "elapsed_s": 2.043999550980516,
+          "proxy_cpu_s_per_GiB": 4.68151435264
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 999.721977325093,
+          "elapsed_s": 2.000556199986022,
+          "proxy_cpu_s_per_GiB": 3.26417514496
+        },
+        {
+          "Mbit_s": 999.6782175698205,
+          "elapsed_s": 2.0006437720148824,
+          "proxy_cpu_s_per_GiB": 3.6936718745600015
+        },
+        {
+          "Mbit_s": 999.6128948933094,
+          "elapsed_s": 2.000774510030169,
+          "proxy_cpu_s_per_GiB": 3.5648228556799983
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 979.4673577188516,
+          "elapsed_s": 2.041926138976123,
+          "proxy_cpu_s_per_GiB": 2.06158430208
+        },
+        {
+          "Mbit_s": 975.2199140759332,
+          "elapsed_s": 2.050819483003579,
+          "proxy_cpu_s_per_GiB": 3.0923764531200004
+        },
+        {
+          "Mbit_s": 979.219039021908,
+          "elapsed_s": 2.0424439479829744,
+          "proxy_cpu_s_per_GiB": 2.9205777612799997
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 999.686598250819,
+          "elapsed_s": 2.000627000001259,
+          "proxy_cpu_s_per_GiB": 2.31928233984
+        },
+        {
+          "Mbit_s": 999.8692070908596,
+          "elapsed_s": 2.0002616200363263,
+          "proxy_cpu_s_per_GiB": 2.6628797235200006
+        },
+        {
+          "Mbit_s": 999.7396627835029,
+          "elapsed_s": 2.000520810019225,
+          "proxy_cpu_s_per_GiB": 2.448131358719999
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 974.9603768602536,
+          "elapsed_s": 2.0513654169626534,
+          "proxy_cpu_s_per_GiB": 3.0064771072000007
+        },
+        {
+          "Mbit_s": 979.1333777009249,
+          "elapsed_s": 2.0426226350245997,
+          "proxy_cpu_s_per_GiB": 3.908420239359998
+        },
+        {
+          "Mbit_s": 978.0727522523387,
+          "elapsed_s": 2.0448376620188355,
+          "proxy_cpu_s_per_GiB": 3.6936718745600015
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 1,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 999.8067028662765,
+          "elapsed_s": 2.0003866690094583,
+          "proxy_cpu_s_per_GiB": 3.13532612608
+        },
+        {
+          "Mbit_s": 999.6863154226128,
+          "elapsed_s": 2.000627566012554,
+          "proxy_cpu_s_per_GiB": 3.350074490879999
+        },
+        {
+          "Mbit_s": 999.769755549361,
+          "elapsed_s": 2.0004605949507095,
+          "proxy_cpu_s_per_GiB": 3.3930241638400003
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 22105.68361153583,
+          "elapsed_s": 0.04857311100931838,
+          "proxy_cpu_s_per_GiB": 0.48000000000000176
+        },
+        {
+          "Mbit_s": 18619.569765862965,
+          "elapsed_s": 0.05766738101374358,
+          "proxy_cpu_s_per_GiB": 0.4799999999999969
+        },
+        {
+          "Mbit_s": 19257.926733175336,
+          "elapsed_s": 0.05575583700556308,
+          "proxy_cpu_s_per_GiB": 0.39999999999999636
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 19691.542805800033,
+          "elapsed_s": 0.054528069973457605,
+          "proxy_cpu_s_per_GiB": 0.3999999999999968
+        },
+        {
+          "Mbit_s": 18944.36458312139,
+          "elapsed_s": 0.05667869298486039,
+          "proxy_cpu_s_per_GiB": 0.4000000000000039
+        },
+        {
+          "Mbit_s": 18779.4478708203,
+          "elapsed_s": 0.05717643199022859,
+          "proxy_cpu_s_per_GiB": 0.6399999999999997
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 15344.347637617067,
+          "elapsed_s": 0.06997637497261167,
+          "proxy_cpu_s_per_GiB": 0.6400000000000001
+        },
+        {
+          "Mbit_s": 15803.383607923082,
+          "elapsed_s": 0.06794379296479747,
+          "proxy_cpu_s_per_GiB": 0.6399999999999988
+        },
+        {
+          "Mbit_s": 14659.422188930654,
+          "elapsed_s": 0.0732458489947021,
+          "proxy_cpu_s_per_GiB": 0.7199999999999984
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 15018.42513566175,
+          "elapsed_s": 0.07149496796773747,
+          "proxy_cpu_s_per_GiB": 0.6399999999999988
+        },
+        {
+          "Mbit_s": 16025.723267887248,
+          "elapsed_s": 0.06700114597333595,
+          "proxy_cpu_s_per_GiB": 0.7200000000000051
+        },
+        {
+          "Mbit_s": 16439.54895934799,
+          "elapsed_s": 0.06531455495860428,
+          "proxy_cpu_s_per_GiB": 0.5600000000000005
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 17579.899649820305,
+          "elapsed_s": 0.061077813035808504,
+          "proxy_cpu_s_per_GiB": 0.31999999999999984
+        },
+        {
+          "Mbit_s": 16287.333472118447,
+          "elapsed_s": 0.06592496100347489,
+          "proxy_cpu_s_per_GiB": 0.3200000000000003
+        },
+        {
+          "Mbit_s": 16231.37317835124,
+          "elapsed_s": 0.06615224800771102,
+          "proxy_cpu_s_per_GiB": 0.31999999999999984
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 16604.921528401257,
+          "elapsed_s": 0.06466407096013427,
+          "proxy_cpu_s_per_GiB": 0.3200000000000003
+        },
+        {
+          "Mbit_s": 15792.817139031984,
+          "elapsed_s": 0.06798925198381767,
+          "proxy_cpu_s_per_GiB": 0.3199999999999994
+        },
+        {
+          "Mbit_s": 15972.89892818703,
+          "elapsed_s": 0.06722272699698806,
+          "proxy_cpu_s_per_GiB": 0.3200000000000003
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.75945257573495,
+          "elapsed_s": 2.0048225490027107,
+          "proxy_cpu_s_per_GiB": 7.730941132800024
+        },
+        {
+          "Mbit_s": 99.32242169670816,
+          "elapsed_s": 2.0136440149508417,
+          "proxy_cpu_s_per_GiB": 7.301444403199983
+        },
+        {
+          "Mbit_s": 99.72406351643652,
+          "elapsed_s": 2.00553399999626,
+          "proxy_cpu_s_per_GiB": 9.019431321600008
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.40002660843257,
+          "elapsed_s": 2.0120718959951773,
+          "proxy_cpu_s_per_GiB": 7.730941132799973
+        },
+        {
+          "Mbit_s": 99.79517663574987,
+          "elapsed_s": 2.0041048750281334,
+          "proxy_cpu_s_per_GiB": 8.160437862400013
+        },
+        {
+          "Mbit_s": 99.39908570954421,
+          "elapsed_s": 2.0120909420074895,
+          "proxy_cpu_s_per_GiB": 9.019431321599999
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.78901354405787,
+          "elapsed_s": 2.004228650999721,
+          "proxy_cpu_s_per_GiB": 3.0064771072000003
+        },
+        {
+          "Mbit_s": 99.59774899219929,
+          "elapsed_s": 2.0080775120295584,
+          "proxy_cpu_s_per_GiB": 3.4359738368000006
+        },
+        {
+          "Mbit_s": 99.62000154813154,
+          "elapsed_s": 2.0076289589633234,
+          "proxy_cpu_s_per_GiB": 3.4359738367999983
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.90272531603924,
+          "elapsed_s": 2.0019473879947327,
+          "proxy_cpu_s_per_GiB": 2.5769803775999973
+        },
+        {
+          "Mbit_s": 99.69971517645675,
+          "elapsed_s": 2.006023784982972,
+          "proxy_cpu_s_per_GiB": 3.4359738368000032
+        },
+        {
+          "Mbit_s": 99.8330757546808,
+          "elapsed_s": 2.003344066964928,
+          "proxy_cpu_s_per_GiB": 3.4359738367999983
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.7198811685477,
+          "elapsed_s": 2.0056181140244007,
+          "proxy_cpu_s_per_GiB": 6.012954214399984
+        },
+        {
+          "Mbit_s": 99.78288317292471,
+          "elapsed_s": 2.0043517849990167,
+          "proxy_cpu_s_per_GiB": 5.5834574847999905
+        },
+        {
+          "Mbit_s": 99.80693486210107,
+          "elapsed_s": 2.0038687720079906,
+          "proxy_cpu_s_per_GiB": 6.012954214400015
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.83203619553439,
+          "elapsed_s": 2.003364927950315,
+          "proxy_cpu_s_per_GiB": 5.583457484800029
+        },
+        {
+          "Mbit_s": 99.80005383601538,
+          "elapsed_s": 2.0040069349925034,
+          "proxy_cpu_s_per_GiB": 6.442450943999982
+        },
+        {
+          "Mbit_s": 99.6267045159479,
+          "elapsed_s": 2.0074938840116374,
+          "proxy_cpu_s_per_GiB": 4.724464025599994
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 998.4418850239806,
+          "elapsed_s": 2.0031210929737426,
+          "proxy_cpu_s_per_GiB": 2.10453397504
+        },
+        {
+          "Mbit_s": 998.8395357283114,
+          "elapsed_s": 2.002323625027202,
+          "proxy_cpu_s_per_GiB": 2.2763326668799997
+        },
+        {
+          "Mbit_s": 998.4743716174697,
+          "elapsed_s": 2.0030559189617634,
+          "proxy_cpu_s_per_GiB": 2.19043332096
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 999.2228923614472,
+          "elapsed_s": 2.001555424008984,
+          "proxy_cpu_s_per_GiB": 2.190433320960001
+        },
+        {
+          "Mbit_s": 998.5989456818014,
+          "elapsed_s": 2.0028060400509275,
+          "proxy_cpu_s_per_GiB": 2.5340307046399992
+        },
+        {
+          "Mbit_s": 998.2733195990695,
+          "elapsed_s": 2.0034593339660205,
+          "proxy_cpu_s_per_GiB": 2.5769803776000004
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 998.3789834802645,
+          "elapsed_s": 2.00324729696149,
+          "proxy_cpu_s_per_GiB": 3.7366215475199995
+        },
+        {
+          "Mbit_s": 998.4723876852803,
+          "elapsed_s": 2.003059898968786,
+          "proxy_cpu_s_per_GiB": 4.080218931200001
+        },
+        {
+          "Mbit_s": 998.4510509604444,
+          "elapsed_s": 2.003102704009507,
+          "proxy_cpu_s_per_GiB": 4.55266533376
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 999.2128700586856,
+          "elapsed_s": 2.001575500005856,
+          "proxy_cpu_s_per_GiB": 3.8225208934400046
+        },
+        {
+          "Mbit_s": 998.7666914360706,
+          "elapsed_s": 2.0024696629843675,
+          "proxy_cpu_s_per_GiB": 4.466765987840002
+        },
+        {
+          "Mbit_s": 998.6047399666583,
+          "elapsed_s": 2.0027944190078415,
+          "proxy_cpu_s_per_GiB": 4.466765987840001
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 8,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 998.5608027639983,
+          "elapsed_s": 2.0028825430199504,
+          "proxy_cpu_s_per_GiB": 5.068061409279997
+        },
+        {
+          "Mbit_s": 998.5992698033494,
+          "elapsed_s": 2.0028053899877705,
+          "proxy_cpu_s_per_GiB": 5.884105195519997
+        },
+        {
+          "Mbit_s": 998.5603755009774,
+          "elapsed_s": 2.002883400011342,
+          "proxy_cpu_s_per_GiB": 5.626407157760006
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 8,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 999.0472960105626,
+          "elapsed_s": 2.0019072249997407,
+          "proxy_cpu_s_per_GiB": 5.153960755200003
+        },
+        {
+          "Mbit_s": 998.1405918548558,
+          "elapsed_s": 2.003725743968971,
+          "proxy_cpu_s_per_GiB": 5.970004541440001
+        },
+        {
+          "Mbit_s": 998.9853455653441,
+          "elapsed_s": 2.0020313700078987,
+          "proxy_cpu_s_per_GiB": 5.669356830719997
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 13355.547483422033,
+          "elapsed_s": 0.08039669098798186,
+          "proxy_cpu_s_per_GiB": 1.1199999999999988
+        },
+        {
+          "Mbit_s": 16793.18869314053,
+          "elapsed_s": 0.06393912696512416,
+          "proxy_cpu_s_per_GiB": 0.9600000000000026
+        },
+        {
+          "Mbit_s": 16898.273656775706,
+          "elapsed_s": 0.06354150996776298,
+          "proxy_cpu_s_per_GiB": 0.9600000000000017
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 14487.221375429794,
+          "elapsed_s": 0.07411647797562182,
+          "proxy_cpu_s_per_GiB": 0.8800000000000026
+        },
+        {
+          "Mbit_s": 16844.18533336114,
+          "elapsed_s": 0.06374554795911536,
+          "proxy_cpu_s_per_GiB": 0.8800000000000177
+        },
+        {
+          "Mbit_s": 17055.32519209667,
+          "elapsed_s": 0.06295639701420441,
+          "proxy_cpu_s_per_GiB": 0.8799999999999901
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 18285.64516269236,
+          "elapsed_s": 0.058720477973110974,
+          "proxy_cpu_s_per_GiB": 0.3999999999999999
+        },
+        {
+          "Mbit_s": 20003.60867386241,
+          "elapsed_s": 0.05367740598740056,
+          "proxy_cpu_s_per_GiB": 0.31999999999999984
+        },
+        {
+          "Mbit_s": 20104.938657015573,
+          "elapsed_s": 0.053406868944875896,
+          "proxy_cpu_s_per_GiB": 0.40000000000000036
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 21052.420495038747,
+          "elapsed_s": 0.05100324802333489,
+          "proxy_cpu_s_per_GiB": 0.3200000000000003
+        },
+        {
+          "Mbit_s": 20155.7135687165,
+          "elapsed_s": 0.05327232996933162,
+          "proxy_cpu_s_per_GiB": 0.40000000000000036
+        },
+        {
+          "Mbit_s": 20607.08176139686,
+          "elapsed_s": 0.052105476963333786,
+          "proxy_cpu_s_per_GiB": 0.39999999999999947
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 16659.849695246598,
+          "elapsed_s": 0.06445087102474645,
+          "proxy_cpu_s_per_GiB": 0.7999999999999772
+        },
+        {
+          "Mbit_s": 18966.606349591297,
+          "elapsed_s": 0.0566122269956395,
+          "proxy_cpu_s_per_GiB": 0.720000000000022
+        },
+        {
+          "Mbit_s": 20047.553706773848,
+          "elapsed_s": 0.05355974298436195,
+          "proxy_cpu_s_per_GiB": 0.7199999999999926
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 134217728,
+      "samples": [
+        {
+          "Mbit_s": 17429.60984003154,
+          "elapsed_s": 0.061604466987773776,
+          "proxy_cpu_s_per_GiB": 0.6399999999999926
+        },
+        {
+          "Mbit_s": 19415.425225634906,
+          "elapsed_s": 0.05530354403890669,
+          "proxy_cpu_s_per_GiB": 0.6400000000000095
+        },
+        {
+          "Mbit_s": 20016.503665021508,
+          "elapsed_s": 0.05364282603841275,
+          "proxy_cpu_s_per_GiB": 0.559999999999981
+        }
+      ],
+      "target_Mbit_s": null
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 98.97594141533146,
+          "elapsed_s": 2.0206930809654295,
+          "proxy_cpu_s_per_GiB": 3.0064771072000003
+        },
+        {
+          "Mbit_s": 99.07352414438822,
+          "elapsed_s": 2.0187027939828113,
+          "proxy_cpu_s_per_GiB": 4.294967295999999
+        },
+        {
+          "Mbit_s": 99.09760782012233,
+          "elapsed_s": 2.0182121889665723,
+          "proxy_cpu_s_per_GiB": 3.0064771072000025
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.63142872390243,
+          "elapsed_s": 2.0073986949864775,
+          "proxy_cpu_s_per_GiB": 3.006477107199998
+        },
+        {
+          "Mbit_s": 99.30013902447845,
+          "elapsed_s": 2.0140958710107952,
+          "proxy_cpu_s_per_GiB": 3.4359738368000032
+        },
+        {
+          "Mbit_s": 99.09501428496526,
+          "elapsed_s": 2.018265010032337,
+          "proxy_cpu_s_per_GiB": 3.4359738367999983
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.3056266585957,
+          "elapsed_s": 2.0139845719677396,
+          "proxy_cpu_s_per_GiB": 7.730941132800043
+        },
+        {
+          "Mbit_s": 99.04533176135043,
+          "elapsed_s": 2.0192773999879137,
+          "proxy_cpu_s_per_GiB": 7.301444403200011
+        },
+        {
+          "Mbit_s": 99.03641755007848,
+          "elapsed_s": 2.0194591539911926,
+          "proxy_cpu_s_per_GiB": 6.871947673600011
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.50361408383573,
+          "elapsed_s": 2.0099772439571097,
+          "proxy_cpu_s_per_GiB": 6.442450944000077
+        },
+        {
+          "Mbit_s": 99.02861641760785,
+          "elapsed_s": 2.019618240010459,
+          "proxy_cpu_s_per_GiB": 6.442450943999948
+        },
+        {
+          "Mbit_s": 98.72988675483438,
+          "elapsed_s": 2.0257290530134924,
+          "proxy_cpu_s_per_GiB": 6.012954214399944
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.1369797754645,
+          "elapsed_s": 2.0174106620252132,
+          "proxy_cpu_s_per_GiB": 12.025908428799903
+        },
+        {
+          "Mbit_s": 98.82798801865526,
+          "elapsed_s": 2.02371822000714,
+          "proxy_cpu_s_per_GiB": 9.019431321600022
+        },
+        {
+          "Mbit_s": 99.03259553443385,
+          "elapsed_s": 2.0195370920118876,
+          "proxy_cpu_s_per_GiB": 9.44892805119996
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 25000000,
+      "samples": [
+        {
+          "Mbit_s": 99.23634644403928,
+          "elapsed_s": 2.0153906019986607,
+          "proxy_cpu_s_per_GiB": 8.160437862400041
+        },
+        {
+          "Mbit_s": 99.13368387166423,
+          "elapsed_s": 2.017477735003922,
+          "proxy_cpu_s_per_GiB": 9.01943132159996
+        },
+        {
+          "Mbit_s": 99.03230827397937,
+          "elapsed_s": 2.019542950030882,
+          "proxy_cpu_s_per_GiB": 7.730941132799907
+        }
+      ],
+      "target_Mbit_s": 100.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "flow",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 995.6838746757167,
+          "elapsed_s": 2.0086696700309403,
+          "proxy_cpu_s_per_GiB": 4.509715660800007
+        },
+        {
+          "Mbit_s": 993.8036239552891,
+          "elapsed_s": 2.012470021029003,
+          "proxy_cpu_s_per_GiB": 4.939212390399997
+        },
+        {
+          "Mbit_s": 991.8795667998523,
+          "elapsed_s": 2.016373828984797,
+          "proxy_cpu_s_per_GiB": 5.411658792959999
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "flow",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 995.646945929148,
+          "elapsed_s": 2.008744171995204,
+          "proxy_cpu_s_per_GiB": 4.552665333760002
+        },
+        {
+          "Mbit_s": 994.873366288336,
+          "elapsed_s": 2.0103061030386016,
+          "proxy_cpu_s_per_GiB": 4.380866641920006
+        },
+        {
+          "Mbit_s": 992.6633369456932,
+          "elapsed_s": 2.0147817750112154,
+          "proxy_cpu_s_per_GiB": 4.853313044479999
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "flow-monitor",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 995.4197660828529,
+          "elapsed_s": 2.00920261797728,
+          "proxy_cpu_s_per_GiB": 5.712306503679991
+        },
+        {
+          "Mbit_s": 994.6497545865429,
+          "elapsed_s": 2.0107580490293913,
+          "proxy_cpu_s_per_GiB": 6.227702579199997
+        },
+        {
+          "Mbit_s": 993.188528357928,
+          "elapsed_s": 2.0137163719628006,
+          "proxy_cpu_s_per_GiB": 6.399501271040004
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": true,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "flow-monitor",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 994.4786095050928,
+          "elapsed_s": 2.0111040910123847,
+          "proxy_cpu_s_per_GiB": 5.626407157759989
+        },
+        {
+          "Mbit_s": 994.3449321587763,
+          "elapsed_s": 2.011374459019862,
+          "proxy_cpu_s_per_GiB": 6.141803233279993
+        },
+        {
+          "Mbit_s": 991.7685112962054,
+          "elapsed_s": 2.0165996169671416,
+          "proxy_cpu_s_per_GiB": 6.528350289920004
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "rx",
+      "mode": "sing-box",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 994.2996097307159,
+          "elapsed_s": 2.0114661420229822,
+          "proxy_cpu_s_per_GiB": 2.7058293964800004
+        },
+        {
+          "Mbit_s": 993.8337387174564,
+          "elapsed_s": 2.01240903994767,
+          "proxy_cpu_s_per_GiB": 2.87762808832
+        },
+        {
+          "Mbit_s": 993.6811038428606,
+          "elapsed_s": 2.012718157027848,
+          "proxy_cpu_s_per_GiB": 2.8776280883200007
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    },
+    {
+      "checked_app_totals": false,
+      "connections": 64,
+      "direction": "tx",
+      "mode": "sing-box",
+      "payload_B": 250000000,
+      "samples": [
+        {
+          "Mbit_s": 996.9707358440099,
+          "elapsed_s": 2.006076936959289,
+          "proxy_cpu_s_per_GiB": 2.87762808832
+        },
+        {
+          "Mbit_s": 993.6084970656068,
+          "elapsed_s": 2.0128652340499684,
+          "proxy_cpu_s_per_GiB": 3.0494267801599997
+        },
+        {
+          "Mbit_s": 992.0992051931479,
+          "elapsed_s": 2.0159274289617315,
+          "proxy_cpu_s_per_GiB": 3.0064771072000007
+        }
+      ],
+      "target_Mbit_s": 1000.0
+    }
+  ],
+  "cpu_scope": "proxy processes only, excluding fixture and client",
+  "cpu_ticks_s": 100,
+  "emulated": true,
+  "execution": "qemu (staged ELF)",
+  "flow_version": "0.1.0",
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 5
+  },
+  "listen_backlog": 5,
+  "ok": true,
+  "package_version": "0.1.0-2",
+  "python": [
+    3,
+    12,
+    3
+  ],
+  "receiver": {
+    "accepted": 1314,
+    "handler_errors": 0,
+    "handshake_ok": 1314
+  },
+  "repeats": 3,
+  "scope": "SOCKS5 IPv4 loopback; no physical interface, WAN or tunnel",
+  "sha256": {
+    "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+    "flowd": "5993566e1d4287db462829952ac86b01a150794cecc7f4664db968e49ec32831",
+    "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+    "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+  },
+  "smoke": false,
+  "stage": "done",
+  "test_runtime_sha256": {
+    "qemu-x86_64": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+    "x86_64-linux-gnu/ld-linux-x86-64.so.2": "d333bf967c0aeddd2acf189144c7adbfc0ebcc75e41a65309c94a6e4d2cf67cd",
+    "x86_64-linux-gnu/libc.so.6": "88070ddfe757b6cfbc03185317c49cae60028f4fca12d17a3fcc2a224ce8712b",
+    "x86_64-linux-gnu/libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+    "x86_64-linux-gnu/libm.so.6": "a0f8308a939c2ec794ad21a5994f1ae65109834e79ba96ddb2e4415091054fe2",
+    "x86_64-linux-gnu/libsqlite3.so.0": "2e6eef9a727f081f0d453b4e5e6cbd8b9ef8b6f86cbf7681cbad444d3b0b55c8"
+  },
+  "version": "0.1.0-2"
+}

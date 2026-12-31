@@ -3,6 +3,7 @@
 import json
 import os
 import socket
+import socketserver
 import ssl
 import subprocess
 import sys
@@ -18,6 +19,12 @@ def trace(server, event):
 
 
 class FixtureServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer normally resolves the listener's FQDN. A loopback-only
+        # fixture must be ready even if the runner's resolver is unavailable.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
     def process_request_thread(self, connection, address):
         # A newly accepted peer can delay its first byte or TLS handshake.
         # Let the accept thread keep admitting other fixture connections.

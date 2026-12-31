@@ -12,6 +12,7 @@ final class FlowMonitor {
     private var status: FlowPanelStatus
     private var ratesKnown = false
     private var panelIsVisible = false
+    private var liveTrafficIsVisible = false
     private var isRunning = false
     private var monitorsApplicationTraffic: Bool
     private var reader: Task<Void, Never>?
@@ -119,6 +120,14 @@ final class FlowMonitor {
         publishIfVisible()
     }
 
+    // Both surfaces consume the same sample. Opening the workspace must
+    // neither restart nettop nor reset the counters in the menu bar.
+    func setLiveTrafficVisible(_ visible: Bool) {
+        guard visible != liveTrafficIsVisible else { return }
+        liveTrafficIsVisible = visible
+        publishIfVisible()
+    }
+
     func receive(_ event: TrafficSourceEvent) {
         guard monitorsApplicationTraffic else { return }
         switch event {
@@ -149,7 +158,7 @@ final class FlowMonitor {
     }
 
     private func publishIfVisible() {
-        guard panelIsVisible else { return }
+        guard panelIsVisible || liveTrafficIsVisible else { return }
         model.snapshot = FlowPanelSnapshot(
             sessionStart: startedAt, status: status, rows: ledger.entries, history: history, ratesKnown: ratesKnown
         )

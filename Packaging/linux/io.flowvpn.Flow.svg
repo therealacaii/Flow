@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="tide" x1="20%" y1="100%" x2="80%" y2="0%">
+      <stop stop-color="#0b183d"/>
+      <stop offset=".52" stop-color="#155999"/>
+      <stop offset="1" stop-color="#23b0c2"/>
+    </linearGradient>
+    <path id="stream" d="M81 33H64Q46 33 46 51V77M33 64L46 77 59 64"/>
+  </defs>
+  <rect x="7" y="9" width="114" height="114" rx="26" fill="#091733"/>
+  <rect x="7" y="5" width="114" height="114" rx="26" fill="url(#tide)"/>
+  <g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#stream" stroke="white"/>
+    <use xlink:href="#stream" stroke="#8cf5f2" transform="rotate(180 64 62)"/>
+  </g>
+</svg>

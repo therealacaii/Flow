@@ -17,34 +17,34 @@
  	Geosite                    *GeositeOptions                   `json:"geosite,omitempty" schema:"omit"`
 --- a/route/router.go
 +++ b/route/router.go
-@@ -25,6 +25,7 @@
+@@ -28,6 +28,7 @@
  var _ adapter.Router = (*Router)(nil)
  
  type Router struct {
-+	flowFailClosed         *option.FlowFailClosedOptions
- 	observation            *flowObserver
- 	ctx                    context.Context
- 	logger                 log.ContextLogger
-@@ -58,6 +59,7 @@
- 	}
++	flowFailClosed               *option.FlowFailClosedOptions
+ 	observation                  *flowObserver
+ 	ctx                          context.Context
+ 	logger                       log.ContextLogger
+@@ -64,6 +65,7 @@
+ 	platformInterface := service.FromContext[adapter.PlatformInterface](ctx)
  	return &Router{
  		observation:       observation,
 +		flowFailClosed:    options.FlowFailClosed,
  		ctx:               ctx,
  		logger:            logFactory.NewLogger("router"),
  		inbound:           service.FromContext[adapter.InboundManager](ctx),
-@@ -69,7 +71,7 @@
+@@ -75,7 +77,7 @@
  		httpClientManager: service.FromContext[adapter.HTTPClientManager](ctx),
  		rules:             make([]adapter.Rule, 0, len(options.Rules)),
  		ruleSetMap:        make(map[string]adapter.RuleSet),
--		needFindProcess:   hasRule(options.Rules, isProcessRule) || hasDNSRule(dnsOptions.Rules, isProcessDNSRule) || options.FindProcess,
-+		needFindProcess:   hasRule(options.Rules, isProcessRule) || hasDNSRule(dnsOptions.Rules, isProcessDNSRule) || options.FindProcess || (options.FlowFailClosed != nil && options.FlowFailClosed.RequireProcess),
+-		needFindProcess:   hasRule(options.Rules, isProcessRule) || hasDNSRule(dnsOptions.Rules, isProcessDNSRule) || options.FindProcess || C.IsAndroid && platformInterface != nil,
++		needFindProcess:   hasRule(options.Rules, isProcessRule) || hasDNSRule(dnsOptions.Rules, isProcessDNSRule) || options.FindProcess || C.IsAndroid && platformInterface != nil || (options.FlowFailClosed != nil && options.FlowFailClosed.RequireProcess),
  		needFindNeighbor:  hasRule(options.Rules, isNeighborRule) || hasDNSRule(dnsOptions.Rules, isNeighborDNSRule) || hasLocalNeighborDNSServer(dnsOptions.Servers) || options.FindNeighbor,
  		leaseFiles:        options.DHCPLeaseFiles,
  		pauseManager:      service.FromContext[pause.Manager](ctx),
 --- a/route/route.go
 +++ b/route/route.go
-@@ -156,6 +156,11 @@
+@@ -155,6 +155,11 @@
  		buf.ReleaseMulti(buffers)
  		return err
  	}
@@ -53,10 +53,10 @@
 +		buf.ReleaseMulti(buffers)
 +		return E.New("Flow rejected a direct TUN connection with incomplete routing information")
 +	}
- 	for _, buffer := range buffers {
+ 	for _, buffer := range slices.Backward(buffers) {
  		conn = bufio.NewCachedConn(conn, buffer)
  	}
-@@ -324,6 +329,11 @@
+@@ -316,6 +321,11 @@
  		r.observeFlow(&metadata, selectedRule, "", "failed", nil)
  		N.ReleaseMultiPacketBuffer(packetBuffers)
  		return err
@@ -66,7 +66,7 @@
 +		N.ReleaseMultiPacketBuffer(packetBuffers)
 +		return E.New("Flow rejected a direct TUN connection with incomplete routing information")
  	}
- 	for _, buffer := range packetBuffers {
+ 	for _, buffer := range slices.Backward(packetBuffers) {
  		conn = bufio.NewCachedPacketConn(conn, buffer.Buffer, buffer.Destination)
 --- /dev/null
 +++ b/route/flow_fail_closed.go

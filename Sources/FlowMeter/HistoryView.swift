@@ -3,7 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum HistoryPeriod: String, CaseIterable {
-    case short = "15 мин", hour = "Час", day = "День", yesterday = "Вчера", week = "Неделя", month = "30 дней"
+    case short = "15 мин", hour = "Час", day = "24 часа", yesterday = "Вчера"
+    case today = "Сегодня", week = "7 дней", month = "30 дней"
 
     func range(endingAt now: Date, calendar: Calendar = .current) -> DateInterval {
         let duration: TimeInterval
@@ -11,6 +12,7 @@ enum HistoryPeriod: String, CaseIterable {
         case .short: duration = 900
         case .hour: duration = 3600
         case .day: duration = 86400
+        case .today: return DateInterval(start: calendar.startOfDay(for: now), end: now)
         case .yesterday:
             let today = calendar.startOfDay(for: now)
             let yesterday = calendar.startOfDay(for: today.addingTimeInterval(-1))
@@ -22,20 +24,45 @@ enum HistoryPeriod: String, CaseIterable {
     }
 }
 
-private struct HistoryPeriodPicker: NSViewRepresentable {
-    let period: HistoryPeriod?
+enum TrafficPeriod: String, CaseIterable {
+    case now = "Сейчас", today = "Сегодня", week = "7 дней", month = "30 дней", custom = "Свой период"
+
+    var title: String { tr(verbatim: rawValue) }
+    var preset: HistoryPeriod? {
+        switch self {
+        case .now, .custom: nil
+        case .today: .today
+        case .week: .week
+        case .month: .month
+        }
+    }
+
+    static func selected(live: Bool, preset: HistoryPeriod?, window: HistoryWindow,
+                         adjusting: Bool) -> Self {
+        if live { return .now }
+        guard window.showsPreset(duringAdjustment: adjusting), let preset else { return .custom }
+        return allCases.first { $0.preset == preset } ?? .custom
+    }
+}
+
+private struct TrafficPeriodPicker: NSViewRepresentable {
+    let period: TrafficPeriod
     let fixedRange: DateInterval?
-    let onSelect: (HistoryPeriod) -> Void
+    let onSelect: (TrafficPeriod) -> Void
 
     @MainActor final class Coordinator: NSObject {
-        var onSelect: (HistoryPeriod) -> Void
+        var onSelect: (TrafficPeriod) -> Void
+        var selection = 0
 
-        init(onSelect: @escaping (HistoryPeriod) -> Void) { self.onSelect = onSelect }
+        init(onSelect: @escaping (TrafficPeriod) -> Void) { self.onSelect = onSelect }
 
         @objc func selectPeriod(_ control: NSSegmentedControl) {
-            let periods = HistoryPeriod.allCases
+            let periods = TrafficPeriod.allCases
             guard periods.indices.contains(control.selectedSegment) else { return }
-            onSelect(periods[control.selectedSegment])
+            let picked = periods[control.selectedSegment]
+            // A dismissed date editor leaves the original interval selected.
+            if picked == .custom { control.selectedSegment = selection }
+            onSelect(picked)
         }
     }
 
@@ -49,15 +76,14 @@ private struct HistoryPeriodPicker: NSViewRepresentable {
     func updateNSView(_ control: NSSegmentedControl, context: Context) {
         context.coordinator.onSelect = onSelect
         for (index, label) in labels.enumerated() { control.setLabel(label, forSegment: index) }
-        if let index = HistoryPeriod.allCases.firstIndex(of: .yesterday) {
-            control.setToolTip(tr("Показать предыдущий календарный день с полуночи до полуночи"), forSegment: index)
-        }
-        control.selectedSegment = period.flatMap { HistoryPeriod.allCases.firstIndex(of: $0) } ?? -1
+        context.coordinator.selection = TrafficPeriod.allCases.firstIndex(of: period) ?? 0
+        control.selectedSegment = context.coordinator.selection
+        control.identifier = NSUserInterfaceItemIdentifier("flow.traffic.period")
         control.setAccessibilityLabel(tr("Период"))
         control.setAccessibilityHelp(fixedRange.map { HistoryFormat.interval($0.start, $0.end) })
     }
 
-    private var labels: [String] { HistoryPeriod.allCases.map { tr(verbatim: $0.rawValue) } }
+    private var labels: [String] { TrafficPeriod.allCases.map(\.title) }
 }
 
 enum HistoryWindow: Equatable {
@@ -153,17 +179,25 @@ enum HistoryFormat {
 
 struct HistoryView: View {
     @ObservedObject var model: HistoryModel
+    let traffic: FlowPanelModel
     let isSelected: Bool
     let isWindowVisible: Bool
+    let onLiveVisibilityChange: (Bool) -> Void
+    let onSettings: (() -> Void)?
     let onRule: (TrafficEntry) -> Void
 
-    @State private var period = HistoryPeriod.short
+    @State private var showingNow = true
+    @State private var liveMode = TrafficDisplayMode.speed
+    @State private var liveSearch = ""
+    @State private var period = HistoryPeriod.today
     @State private var window = HistoryWindow.live
     @State private var metric = HistoryChartMetric.volume
     @State private var preferredResolution: Int?
     @State private var selection: DateInterval?
     @State private var chart: HistoryReport?
     @State private var detail: HistoryReport?
+    @State private var comparePrevious = false
+    @State private var previous: HistoryReport?
     @State private var zoomViewport: DateInterval?
     @State private var zoomRevision = 0
     @State private var isAdjustingViewport = false
@@ -185,7 +219,8 @@ struct HistoryView: View {
 
     private var displaysMeasurement: Bool { showingMeasurement || model.measurementStart != nil }
     private var isVisible: Bool { isSelected && isWindowVisible }
-    private var shouldLoad: Bool { isVisible && !displaysMeasurement }
+    private var shouldLoad: Bool { isVisible && !showingNow && !displaysMeasurement }
+    private var publishesLive: Bool { isVisible && showingNow && !displaysMeasurement }
     private var selectedRangeOnChart: DateInterval? {
         guard let chart else { return nil }
         return HistoryChartCoordinates.visibleSelection(selection, in: chart.range)
@@ -201,7 +236,7 @@ struct HistoryView: View {
         GeometryReader { viewport in
             let compact = viewport.size.height < 520
             // The summary, table controls and expanded network disclosure must remain reachable.
-            let scrollsPage = viewport.size.height < 690
+            let scrollsPage = viewport.size.height < 690 || (!showingNow && comparePrevious)
             if scrollsPage {
                 ScrollView {
                     page(compact: compact, scrollsPage: true)
@@ -213,6 +248,9 @@ struct HistoryView: View {
             }
         }
         .onChange(of: model.focus, initial: true) { consumeFocus() }
+        .onChange(of: publishesLive, initial: true) { onLiveVisibilityChange(publishesLive) }
+        .onDisappear { onLiveVisibilityChange(false) }
+        .onChange(of: comparePrevious) { reload(clearChart: true) }
         .onChange(of: isVisible) {
             if isVisible { consumeFocus() }
         }
@@ -236,7 +274,7 @@ struct HistoryView: View {
             measurementPage(compact: scrollsPage)
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                WorkspacePageHeader(title: tr("История трафика")) {
+                WorkspacePageHeader(title: tr("Трафик")) {
                     if model.measurement != nil {
                         Button(tr("Итог замера")) { showingMeasurement = true }
                             .buttonStyle(.borderless)
@@ -249,44 +287,70 @@ struct HistoryView: View {
                     .disabled(!model.monitorsApplicationTraffic)
                     .popover(isPresented: $configuringMeasurement) { measurementSetup }
                 }
-                if !model.monitorsApplicationTraffic { applicationMonitoringNote }
-                if let focusedApp { appHeader(focusedApp) }
-                chartControls
-                if let chart {
-                    HistoryChartView(report: chart, metric: metric, selection: selection,
-                                     resolvedSelection: selectedRangeOnChart == nil ? nil : detail?.range, compact: compact,
-                                     isVisible: isVisible,
-                                     currentSummary: accessibilitySummary, onSelect: select,
-                                     onClear: clearSelection, zoomViewport: zoomViewport,
-                                     zoomRevision: zoomRevision, onZoom: zoom,
-                                     onViewportPreview: { isAdjustingViewport = $0 })
-                } else if dataError == nil {
-                    ProgressView().frame(maxWidth: .infinity, minHeight: compact ? 95 : 136)
-                }
-                if let error = dataError ?? model.errorMessage {
-                    HStack {
-                        Label(tr(verbatim: error), systemImage: "exclamationmark.triangle")
-                            .font(.callout).foregroundStyle(.secondary)
-                        Spacer(minLength: 4)
-                        Button(tr("Повторить")) { request = UUID() }.fixedSize()
+                periodControl
+                if showingNow {
+                    if publishesLive {
+                        LiveTrafficView(model: traffic, compact: compact, scrollsPage: scrollsPage,
+                                        mode: $liveMode, search: $liveSearch, onSettings: onSettings,
+                                        onFocus: openFocus, onRule: editRule)
                     }
-                }
-                if let detail {
-                    reportSummary(range: detail.range, covered: detail.covered, rows: detail.apps, metric: metric,
-                                  allowsClear: selection != nil, selectionOutsideChart: selection != nil && selectedRangeOnChart == nil)
-                    Divider()
-                    HistoryAppTable(rows: detail.apps, covered: detail.covered, focusedApp: focusedApp,
-                                    compact: scrollsPage, search: $search, sort: $sort,
-                                    onApp: focusApp, onRule: editRule)
-                    if focusedApp == nil { network(detail.adapters) }
-                } else if selection != nil && dataError == nil {
-                    ProgressView(tr("Загрузка выбранного интервала…"))
-                        .controlSize(.small).frame(maxWidth: .infinity, minHeight: 48)
+                    if let message = model.errorMessage {
+                        Label(message, systemImage: "exclamationmark.triangle")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                 } else {
-                    Spacer(minLength: 0)
+                    archiveContent(compact: compact, scrollsPage: scrollsPage)
                 }
             }
             .padding(22)
+        }
+    }
+
+    @ViewBuilder private func archiveContent(compact: Bool, scrollsPage: Bool) -> some View {
+        if !model.monitorsApplicationTraffic { applicationMonitoringNote }
+        if let focusedApp { appHeader(focusedApp) }
+        chartControls
+        if let chart {
+            HistoryChartView(report: chart, metric: metric, selection: selection,
+                             resolvedSelection: selectedRangeOnChart == nil ? nil : detail?.range, compact: compact,
+                             isVisible: isVisible, currentSummary: accessibilitySummary, onSelect: select,
+                             onClear: clearSelection, zoomViewport: zoomViewport,
+                             zoomRevision: zoomRevision, onZoom: zoom,
+                             onViewportPreview: { isAdjustingViewport = $0 })
+        } else if dataError == nil {
+            ProgressView().frame(maxWidth: .infinity, minHeight: compact ? 95 : 136)
+        }
+        if let error = dataError ?? model.errorMessage {
+            HStack {
+                Label(tr(verbatim: error), systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Button(tr("Повторить")) { request = UUID() }.fixedSize()
+            }
+        }
+        if let detail {
+            reportSummary(range: detail.range, covered: detail.covered, rows: detail.apps, metric: metric,
+                          allowsClear: selection != nil, selectionOutsideChart: selection != nil && selectedRangeOnChart == nil)
+            if comparePrevious {
+                if let previous {
+                    Text(tr("Предыдущий период"))
+                        .font(.callout.weight(.medium)).accessibilityAddTraits(.isHeader)
+                    reportSummary(range: previous.range, covered: previous.covered, rows: previous.apps, metric: metric)
+                } else {
+                    Label(tr("Предыдущий период выходит за пределы 30 дней хранения."), systemImage: "calendar")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            Divider()
+            HistoryAppTable(rows: detail.apps, covered: detail.covered, focusedApp: focusedApp,
+                            compact: scrollsPage, search: $search, sort: $sort,
+                            onApp: focusApp, onRule: editRule)
+            if focusedApp == nil { network(detail.adapters, covered: detail.adapterCovered, range: detail.range) }
+        } else if selection != nil && dataError == nil {
+            ProgressView(tr("Загрузка выбранного интервала…"))
+                .controlSize(.small).frame(maxWidth: .infinity, minHeight: 48)
+        } else {
+            Spacer(minLength: 0)
         }
     }
 
@@ -313,31 +377,31 @@ struct HistoryView: View {
 
     private var chartControls: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { periodControl; Spacer(minLength: 0); chartOptions }
-            VStack(alignment: .leading, spacing: 7) { periodControl; chartOptions }
+            HStack(spacing: 12) { chartOptions; Spacer(minLength: 0); comparisonControl }
+            VStack(alignment: .leading, spacing: 7) { chartOptions; comparisonControl }
         }
     }
 
     private var periodControl: some View {
-        HStack(spacing: 6) {
-            HistoryPeriodPicker(period: highlightedPeriod, fixedRange: window.range) { picked in
-                period = picked
-                openWindow(picked == .yesterday ? .paused(picked.range(endingAt: .now)) : .live)
+        let current = TrafficPeriod.selected(live: showingNow, preset: period, window: window, adjusting: isAdjustingViewport)
+        return TrafficPeriodPicker(period: current, fixedRange: window.range) { picked in
+            if let preset = picked.preset {
+                choose(preset)
+            } else if picked == .now {
+                openFocus(.overview)
+            } else {
+                openDates()
             }
-            .fixedSize()
-            Button(action: openDates) {
-                Label(tr("Выбрать даты"), systemImage: "calendar").labelStyle(.iconOnly)
-            }
-            .accessibilityLabel(tr("Выбрать даты"))
-            .flowHoverHelp(tr("Выбор точного периода"))
-            .popover(isPresented: $showsDates) { dateControls }
         }
+        .fixedSize()
+        .popover(isPresented: $showsDates) { dateControls }
     }
 
-    private var highlightedPeriod: HistoryPeriod? {
-        guard window.showsPreset(duringAdjustment: isAdjustingViewport) else { return nil }
-        if period == .yesterday && window.range != period.range(endingAt: .now) { return nil }
-        return period
+    private var comparisonControl: some View {
+        Toggle(tr("Сравнить"), isOn: $comparePrevious)
+            .toggleStyle(.checkbox)
+            .fixedSize()
+            .flowHoverHelp(tr("Показать такой же по длительности интервал перед выбранным."))
     }
 
     private var metricControl: some View {
@@ -464,18 +528,38 @@ struct HistoryView: View {
 
     private var dateControls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(tr("Интервал")).font(.headline)
+            Text(tr("Свой период")).font(.headline)
+            HStack(spacing: 6) {
+                ForEach([HistoryPeriod.short, .hour, .day, .yesterday], id: \.self) { preset in
+                    Button(tr(verbatim: preset.rawValue)) { choose(preset) }
+                }
+            }
+            Divider()
             LabeledContent(tr("С")) { HistoryDateField(date: $customStart, label: tr("Начало интервала")) }
             LabeledContent(tr("По")) { HistoryDateField(date: $customEnd, label: tr("Конец интервала")) }
-            Button(tr("Показать")) {
-                guard customStart < customEnd else { return }
-                openWindow(.dates(DateInterval(start: customStart, end: customEnd)))
-                showsDates = false
+            if customStart >= customEnd {
+                Text(tr("Конец периода должен быть позже начала.")).font(.callout)
             }
-            .keyboardShortcut(.defaultAction)
-            .disabled(customStart >= customEnd)
+            HStack {
+                Spacer()
+                Button(tr("Отмена")) { showsDates = false }.keyboardShortcut(.cancelAction)
+                Button(tr("Показать")) {
+                    guard customStart < customEnd else { return }
+                    openWindow(.dates(DateInterval(start: customStart, end: customEnd)))
+                    showsDates = false
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(customStart >= customEnd)
+            }
         }
         .padding()
+        .frame(width: 350)
+    }
+
+    private func choose(_ preset: HistoryPeriod) {
+        showsDates = false
+        period = preset
+        openWindow(preset == .yesterday ? .paused(preset.range(endingAt: .now)) : .live)
     }
 
     private func openDates() {
@@ -488,12 +572,22 @@ struct HistoryView: View {
 
     private func consumeFocus() {
         guard isVisible, let focus = model.consumeFocus() else { return }
+        openFocus(focus.target)
+    }
+
+    private func openFocus(_ target: HistoryFocus.Target) {
         showingMeasurement = false
+        showsDates = false
         search = ""
-        switch focus.target {
+        switch target {
         case .overview:
+            showingNow = true
             focusedApp = nil
-            openWindow(.live)
+            window = .live
+            selection = nil
+            isAdjustingViewport = false
+            preferredResolution = nil
+            reload(clearChart: true)
         case .time(let date):
             focusedApp = nil
             let end = max(date, min(.now, date.addingTimeInterval(30)))
@@ -502,12 +596,12 @@ struct HistoryView: View {
             selection = DateInterval(start: Date(timeIntervalSince1970: floor(date.timeIntervalSince1970)), duration: 1)
         case .app(let owner):
             focusedApp = owner
-            period = .day
-            openWindow(.live)
+            choose(.today)
         }
     }
 
     private func openWindow(_ newWindow: HistoryWindow) {
+        showingNow = false
         if newWindow == .live && period == .yesterday { period = .day }
         window = newWindow
         isAdjustingViewport = false
@@ -528,7 +622,8 @@ struct HistoryView: View {
     private func clearSelection() {
         guard zoomViewport == nil, selection != nil else { return }
         selection = nil
-        detail = chart
+        detail = comparePrevious ? nil : chart
+        previous = nil
         dataError = nil
         request = UUID()
     }
@@ -549,6 +644,7 @@ struct HistoryView: View {
         if clearChart { chart = nil }
         zoomViewport = nil
         detail = nil
+        previous = nil
         dataError = nil
         request = UUID()
     }
@@ -563,10 +659,12 @@ struct HistoryView: View {
             let now = Date.now
             let range = fixedRange ?? preset.range(endingAt: now)
             do {
-                let dashboard = try await model.dashboard(range, selection: selected, appID: appID, preferredResolution: resolution)
+                let dashboard = try await model.dashboard(range, selection: selected, appID: appID,
+                                                          preferredResolution: resolution, comparePrevious: comparePrevious)
                 guard !Task.isCancelled, current == request, shouldLoad else { return }
                 chart = dashboard.chart
                 detail = dashboard.detail
+                previous = dashboard.previous
                 if zoomViewport != nil {
                     zoomViewport = nil
                     zoomRevision += 1
@@ -588,13 +686,14 @@ struct HistoryView: View {
         else { onRule(owner.trafficEntry) }
     }
 
-    @ViewBuilder private func network(_ adapters: [HistoryRow]) -> some View {
-        HistoryNetworkSection(adapters: adapters, monitoring: model.monitorsAdapterTraffic,
+    @ViewBuilder private func network(_ adapters: [HistoryRow], covered: Double, range: DateInterval) -> some View {
+        HistoryNetworkSection(adapters: adapters, covered: covered, range: range, monitoring: model.monitorsAdapterTraffic,
                               expanded: $networkExpanded, selectedID: $selectedAdapter)
     }
 
     private var measurementChoices: [HistoryOwner] {
-        let choices = (chart?.apps.map(\.owner) ?? []) + [focusedApp].compactMap { $0 }
+        let visible = showingNow ? traffic.snapshot.rows.map(HistoryOwner.init) : (chart?.apps.map(\.owner) ?? [])
+        let choices = visible + [focusedApp].compactMap { $0 }
         var keys = Set<String>()
         return choices.filter { keys.insert($0.key).inserted }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -651,7 +750,7 @@ struct HistoryView: View {
                     }
                     .buttonStyle(.borderedProminent).disabled(model.measurementEnding != nil)
                 } else {
-                    Button(tr("К истории"), systemImage: "chevron.backward") { showingMeasurement = false }
+                    Button(tr("К трафику"), systemImage: "chevron.backward") { showingMeasurement = false }
                 }
             }
             if !model.monitorsApplicationTraffic { applicationMonitoringNote }
@@ -700,7 +799,9 @@ struct HistoryView: View {
                             : tr("Включите мониторинг приложений в настройках Flow, чтобы собрать новые данные.")))
                         .frame(maxWidth: .infinity)
                 }
-                if owner == nil { network(result.rows.filter { $0.owner.isAdapter }) }
+                if owner == nil {
+                    network(result.rows.filter { $0.owner.isAdapter }, covered: result.adapterCovered, range: range)
+                }
             }
         }
         .padding(22)
@@ -863,7 +964,7 @@ private struct HistoryAppTable: View {
                     } else {
                         appRow(row, total: total)
                     }
-                    ruleButton(for: row.owner)
+                    TrafficRuleButton(owner: row.owner, onRule: onRule)
                 }
                 .frame(minHeight: 34)
                 Divider()
@@ -905,15 +1006,6 @@ private struct HistoryAppTable: View {
         .accessibilityValue(tr("Получено \(received), отправлено \(sent), всего \(amount)"))
     }
 
-    private func ruleButton(for owner: HistoryOwner) -> some View {
-        let title = owner.combinesApplicationCopies ? tr("Выбрать копию \(owner.name) для ограничения") : tr("Ограничения для ") + owner.name
-        return Button(title, systemImage: "slider.horizontal.3") { onRule(owner) }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .frame(width: actionWidth)
-            .accessibilityLabel(title)
-            .help(title)
-    }
 }
 
 private struct HistoryAppIcon: View {
@@ -968,6 +1060,8 @@ private struct HistoryAppLocation: View {
 
 private struct HistoryNetworkSection: View {
     let adapters: [HistoryRow]
+    let covered: Double
+    let range: DateInterval
     let monitoring: Bool
     @Binding var expanded: Bool
     @Binding var selectedID: String?
@@ -975,7 +1069,7 @@ private struct HistoryNetworkSection: View {
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 7) {
-                if !adapters.isEmpty {
+                if !adapters.isEmpty || covered > 0 {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 16) { adapterValues }
                         VStack(alignment: .leading, spacing: 6) { adapterValues }
@@ -983,6 +1077,7 @@ private struct HistoryNetworkSection: View {
                 } else {
                     Text(tr("Нет измерений")).font(.callout).foregroundStyle(.secondary)
                 }
+                ShareLink(item: exportText).controlSize(.small)
                 Text(tr("Счётчики Wi‑Fi и Ethernet включают VPN и служебный трафик."))
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -995,8 +1090,26 @@ private struct HistoryNetworkSection: View {
         .background(.primary.opacity(0.045), in: .rect(cornerRadius: 8))
     }
 
+    private var selected: HistoryRow? { adapters.first { $0.id == selectedID } }
+
+    private var summary: String {
+        guard !adapters.isEmpty || covered > 0 else { return tr("Нет измерений") }
+        let rows = selected.map { [$0] } ?? adapters
+        let amount = HistoryChartMetric.volume.total(in: rows)
+        let bytes = tr("Получено \(HistoryFormat.bytes(amount.received)), отправлено \(HistoryFormat.bytes(amount.sent))")
+        let coverage = HistoryFormat.coverage(selected?.adapterCovered ?? covered, of: range.duration, rows: rows)
+        return "\(bytes) · \(coverage)"
+    }
+
+    private var exportText: String {
+        let name = selected?.owner.name ?? adapters.first.flatMap { adapters.count == 1 ? $0.owner.name : nil }
+            ?? tr("Все интерфейсы")
+        let start = range.start.formatted(date: .abbreviated, time: .standard)
+        let end = range.end.formatted(date: .abbreviated, time: .standard)
+        return "\(name) · \(start) — \(end)\n\(summary)"
+    }
+
     @ViewBuilder private var adapterValues: some View {
-        let selected = adapters.first { $0.id == selectedID }
         if adapters.count > 1 {
             Picker(tr("Физический сетевой интерфейс"), selection: Binding(get: { selected?.id }, set: { selectedID = $0 })) {
                 Text(tr("Все интерфейсы")).tag(nil as String?)
@@ -1006,9 +1119,7 @@ private struct HistoryNetworkSection: View {
         } else if let single = adapters.first {
             Text(single.owner.name).font(.callout.weight(.medium))
         }
-        let amount = selected?.amount ?? HistoryChartMetric.volume.total(in: adapters)
-        Text(tr("Получено \(HistoryFormat.bytes(amount.received)), отправлено \(HistoryFormat.bytes(amount.sent))"))
-            .font(.callout.monospacedDigit())
+        Text(summary).font(.callout.monospacedDigit()).fixedSize(horizontal: false, vertical: true)
     }
 }
 

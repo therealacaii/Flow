@@ -4,6 +4,17 @@ import Testing
 
 @Suite @MainActor
 struct ProtectedPrimarySessionTests {
+    @MainActor
+    private final class FakeEngine: ProtectedPrimaryEngine {
+        var state = VPNEngineState.failed
+        var starts: [TunnelProof] = []
+        func start(primaryRelay: ProtectedPrimaryRelay) {
+            starts.append(primaryRelay.proof)
+            state = .failed
+        }
+        func stop() { state = .off }
+    }
+
     private func node(_ host: String) throws -> VPNNode {
         let outbound: [String: Any] = ["type": "socks", "server": host, "server_port": 1080]
         return VPNNode(id: host, name: "QA", kind: "socks", host: host, port: 1080,
@@ -16,6 +27,64 @@ struct ProtectedPrimarySessionTests {
             try await Task.sleep(for: .milliseconds(50))
         }
         try #require(condition())
+    }
+
+    @Test func manualSwitchRollbackAndStopBypassAutomaticCooldown() async throws {
+        let first = try node("192.0.2.1"), second = try node("192.0.2.2")
+        let initial = try ProtectedPrimaryRelay(node: first, addresses: [first.host],
+                                                listener: .make(excluding: []), dns: .cloudflare, occupied: [])
+        let engine = FakeEngine()
+        let session = ProtectedPrimarySession(initial, engine: engine)
+        let now = ContinuousClock.now
+        session.maintain(proofResponded: false, at: now)
+        session.maintain(proofResponded: false, at: now + .seconds(1))
+        #expect(engine.starts.count == 2)
+
+        await #expect(throws: VPNIssue.self) {
+            _ = try await session.replace(to: second, guardReady: { true }, verifyPath: { false },
+                                          onCutover: { session.maintain(proofResponded: false, at: now + .seconds(90)) })
+        }
+        try #require(engine.starts.count == 4)
+        #expect(engine.starts[2] != initial.proof && engine.starts[3] == initial.proof)
+        session.maintain(proofResponded: false, at: now + .seconds(1))
+        #expect(engine.starts.count == 4)
+        session.stop()
+        #expect(session.stoppedForQuit)
+        engine.state = .failed // Late exit notification after shutdown.
+        session.maintain(proofResponded: false, at: now + .seconds(120))
+        #expect(engine.starts.count == 4)
+    }
+
+    @Test func threeMissesRequiredAndARespondingProofBreaksTheStreak() throws {
+        let first = try node("192.0.2.1")
+        let initial = try ProtectedPrimaryRelay(node: first, addresses: [first.host],
+                                                listener: .make(excluding: []), dns: .cloudflare, occupied: [])
+        let engine = FakeEngine()
+        let session = ProtectedPrimarySession(initial, engine: engine)
+        defer { session.stop() }
+        engine.state = .connected
+        let now = ContinuousClock.now
+        for (i, ready) in [false, false, true, false, false].enumerated() {
+            session.maintain(proofResponded: ready, at: now + .seconds(i))
+        }
+        #expect(engine.starts.count == 1)
+        session.maintain(proofResponded: false, at: now + .seconds(5))
+        #expect(engine.starts.count == 2)
+
+        // A short recovery preserves the next four-second interval.
+        engine.state = .connected
+        session.maintain(proofResponded: true, at: now + .seconds(6))
+        engine.state = .failed
+        session.maintain(proofResponded: false, at: now + .seconds(8))
+        session.maintain(proofResponded: false, at: now + .seconds(11))
+        #expect(engine.starts.count == 3)
+
+        engine.state = .connected
+        for t in 12...72 { session.maintain(proofResponded: true, at: now + .seconds(t)) }
+        engine.state = .failed
+        session.maintain(proofResponded: false, at: now + .seconds(73))
+        session.maintain(proofResponded: false, at: now + .seconds(76))
+        #expect(engine.starts.count == 5)
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["POTOK_TUNNEL_QA_CORE"] != nil))

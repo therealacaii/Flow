@@ -52,10 +52,73 @@ struct RouteTests {
         report.ipv4.tls = .ok
         #expect(report.connectionSummary == tr("TLS подтверждён только для IPv4."))
         report.web = RouteHTTPSReport(configuredProxy: "PAC", https: .ok, proxyUsed: true, statusCode: 503)
-        #expect(report.connectionSummary == tr("HTTPS-соединение установлено."))
+        #expect(report.connectionSummary == tr("HTTPS работает. Сервис ответил HTTP \(503)."))
         #expect(report.web?.statusCode == 503)
         report.web?.https = .failed("synthetic proxy failure")
         #expect(report.connectionSummary == tr("HTTPS-соединение не подтверждено."))
+    }
+
+    @Test(arguments: [200, 403, 503])
+    func systemHTTPSReportsServiceStatusSeparatelyFromProxyPath(code: Int) {
+        let web = RouteHTTPSReport(configuredProxy: "PAC", https: .ok, proxyUsed: true, statusCode: code,
+                                   path: RouteObservation(kind: .proxy, interface: "lo0"))
+        let report = RouteReport(date: .now, ipv4: Self.absent, ipv6: Self.absent, web: web)
+        #expect(report.connectionSummary == tr("HTTPS работает. Сервис ответил HTTP \(code)."))
+        #expect(report.observedPath == tr("Через системный прокси"))
+        #expect(report.verdict(for: .proxy) == tr("Маршрут совпадает"))
+        #expect(report.verdict(for: .tunnel) == tr("Недостаточно данных"))
+        #expect(report.verdict(for: .direct) == tr("Недостаточно данных"))
+    }
+
+    @Test func proxyAuthenticationAndMissingMetricsDoNotConfirmTheDestination() {
+        let web = RouteHTTPSReport(configuredProxy: "PAC", https: .failed("прокси требует входа"), statusCode: 407)
+        var report = RouteReport(date: .now, ipv4: Self.answered, ipv6: Self.absent, web: web)
+        #expect(report.connectionSummary == tr("HTTP 407. Прокси требует входа."))
+        #expect(report.observedPath == RouteKind.unknown.title)
+        #expect(report.verdict(for: .proxy) == tr("Недостаточно данных"))
+        report.web?.https = .ok
+        report.web?.statusCode = 403
+        #expect(report.observedPath == RouteKind.unknown.title)
+        #expect(report.verdict(for: .tunnel) == tr("Недостаточно данных"))
+        report.web?.proxyUsed = false
+        #expect(report.observedPath == tr("Без системного прокси"))
+        #expect(report.verdict(for: .direct) == tr("Недостаточно данных"))
+        report.web?.path = Self.answered.path
+        #expect(report.observedPath == Self.answered.path?.label)
+        #expect(report.verdict(for: .tunnel) == tr("Маршрут совпадает"))
+        #expect(report.verdict(for: .proxy) == tr("Расхождение с ожиданием"))
+    }
+
+    @MainActor @Test func addAndCheckUsesEnteredServiceAndPreservesSavedResultDuringRetry() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let file = folder.appending(path: "routes.json")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fixed = RouteReport(date: .distantPast, ipv4: Self.answered, ipv6: Self.absent)
+        let model = RouteModel(file: file) { domain, service in
+            #expect(domain == "example.org")
+            #expect(service == .imaps)
+            return fixed
+        }
+        try #require(model.add("example.org") == "example.org")
+        #expect(model.addAndCheck("https://example.org", service: .imaps) == nil)
+        #expect(model.busy.isEmpty)
+        let id = try #require(model.addAndCheck("EXAMPLE.ORG.", service: .imaps))
+        #expect(id == "example.org:993")
+        #expect(model.busy == Set([id]))
+        for _ in 0..<100 where !model.busy.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(model.targets.last?.latest == fixed)
+        model.setExpectation(.tunnel, for: id)
+        model.saveBaseline(for: id)
+        #expect(model.addAndCheck("example.org", service: .imaps) == id)
+        #expect(model.busy == Set([id]))
+        #expect(model.targets.last?.latest == fixed)
+        for _ in 0..<100 where !model.busy.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(model.busy.isEmpty)
+        #expect(model.targets.count == 2)
+        #expect(model.targets.first?.latest == nil)
+        let saved = try #require(model.targets.last)
+        #expect(saved.expectation == .tunnel)
+        #expect(saved.previous == fixed && saved.baseline == fixed && saved.latest == fixed)
     }
 
     @Test func baselineDiffIgnoresDNSOrderingAndReportsInterfaceAndReachability() {

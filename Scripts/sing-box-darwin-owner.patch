@@ -1,6 +1,6 @@
 --- a/adapter/platform.go
 +++ b/adapter/platform.go
-@@ -95,11 +95,12 @@
+@@ -96,11 +96,12 @@
  }
  
  type ConnectionOwner struct {
@@ -383,7 +383,7 @@
 +}
 --- a/adapter/inbound.go
 +++ b/adapter/inbound.go
-@@ -96,6 +96,7 @@
+@@ -95,6 +95,7 @@
  	DestinationAddressMatchFromResponse bool
  	SourceGeoIPCode                     string
  	GeoIPCode                           string
@@ -393,7 +393,7 @@
  	SourceHostname                      string
 --- a/common/listener/listener_tcp.go
 +++ b/common/listener/listener_tcp.go
-@@ -114,6 +114,10 @@
+@@ -121,6 +121,10 @@
  		metadata.InboundDetour = l.listenOptions.Detour
  		metadata.Source = M.SocksaddrFromNet(conn.RemoteAddr()).Unwrap()
  		metadata.OriginDestination = M.SocksaddrFromNet(conn.LocalAddr()).Unwrap()

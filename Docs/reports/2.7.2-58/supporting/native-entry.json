@@ -1,0 +1,177 @@
+{
+  "inputs": {
+    "package_sha256": "b2d59101e0c907f4f263c21294473aaddcd140ddc09a567e76adbf59340eebbe",
+    "program_sha256": {
+      "database": "f0199908a65ebe15f66c624c416895afde2d8513d3eb4cef6661d73f782c229a",
+      "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+      "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+      "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91",
+      "gtk": "2d75d88a03d259bfb379d1d69efc1a904fcd6fc2835d55bc8df9a40cf25f8bd8",
+      "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+      "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+    },
+    "script_sha256": {
+      "linux/integration/history.py": "ead05faa39a53a6fef94bdeda8be87dd73682162832ec2649b5a88708efa8fdd",
+      "linux/integration/history_series.py": "c869214a9caac611de04d73d1ecde4d095e2b9bcbacf3f393c97eb19ac480f71",
+      "linux/integration/idle.py": "1680e9205c2ef19a343c684b72dbe934ebeed0db8530d77bfe63bbe06a63fb2c",
+      "linux/integration/measure.py": "4af86e060d866ea94d3c93285125d112b2c02439e6d36bb414a3bca9acc650a2",
+      "linux/integration/measure.sh": "efa473650d4e13e1e165390ad8eed2e12b0cbce3ab08316a6954ced67921374a",
+      "linux/integration/peer_check.py": "b91c32970051becf7d605da0b726e0b46222f2ff191c51ff61b2fe7adc5fac49",
+      "linux/integration/perf.py": "2b90acddf8967eb646a2222accea89d08dccaf53f2d11c7ea8d9171bb983d3e6",
+      "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a",
+      "linux/integration/stream.py": "b8b6a3361123980b98b1a95f0a0c06e81248a5d02094e8f9861bff6b06b21311",
+      "linux/integration/udp.py": "704729fc02d2dc057dca1a444c039817514acdc43832811ad943833b537ae7bf",
+      "linux/integration/udp_perf.py": "7109d53f9f6d4fe1f797adf0e3977192318fd6d0ec8e2006d51dd3e2c9c44b73",
+      "linux/integration/udp_tail.py": "a775f8e5cd9a25821b09fe011c4070b68c66b0fe73d918f8befbb4e4f994ad8d",
+      "linux/integration/xhttp.py": "523ddc5fda8c7dda27e818ae96ae7efbde88280a3c9d182c47ae500d2ed72ca2",
+      "linux/integration/xhttp_perf.py": "18d0af29242afef7507890b5618ddb34aee8eb0d6d79a5338f37b35fa7377c5d"
+    }
+  },
+  "jobs": [
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-idle",
+      "sha256": "c3b3336496c92468b9d8f6ec8d286e98dd5ea6ce21c13a0fe2f9b3a067eedd82",
+      "start": "2026-12-31T07:34:25.581681+00:00",
+      "wall_s": 217.690936
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-gtk",
+      "sha256": "bac6537e0891486ba7ca029dfe6c9e024596609fdb7e6a7268dd0b3e9c9d4654",
+      "start": "2026-12-31T07:38:03.302595+00:00",
+      "wall_s": 13.881728
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-database",
+      "sha256": "246c57b8dd03df572369c6e3df2c57f2cd980ba763896f8460c605f285dbe465",
+      "start": "2026-12-31T07:38:17.202863+00:00",
+      "wall_s": 7.639914
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-profile",
+      "sha256": "bae1ccad1a394634499b5e9b145c4f49e9ef4bb6f2c0be44e5bd16ade54cd2ad",
+      "start": "2026-12-31T07:38:24.855210+00:00",
+      "wall_s": 17.569977
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-stream",
+      "sha256": "c7e4a2963fbb426518333f8f9b734b9607dd580ebd53739617e4e6b57f60f8f8",
+      "start": "2026-12-31T07:38:42.477889+00:00",
+      "wall_s": 232.32678
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-udp-perf",
+      "sha256": "f2abe9dec84a54eb36e87c09abe7517578563a2ec322036853446163af84364c",
+      "start": "2026-12-31T07:42:34.825392+00:00",
+      "wall_s": 194.84935
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-rate-1",
+      "sha256": "fa99c1224365893cbb6104b7653501478912ec55512cc07f18a755cf15e19251",
+      "start": "2026-12-31T07:45:50.253681+00:00",
+      "wall_s": 78.221876
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-upload-1",
+      "sha256": "4f1de70997fb0e0f7c0414bd517e9aa06232e34d97d76ba4b1a64c79b85d36aa",
+      "start": "2026-12-31T07:47:08.478244+00:00",
+      "wall_s": 78.013012
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-upload-2",
+      "sha256": "3172d1d5f8bbb573fa7756853bec63aa682ee1fb1efb90fc0ca4beb5f1a3082a",
+      "start": "2026-12-31T07:48:26.498247+00:00",
+      "wall_s": 78.04673
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-rate-2",
+      "sha256": "58cdd93b5b7a217a6a6cf7cfe0f126e536460370341071ea1a173ea9dfbf89b4",
+      "start": "2026-12-31T07:49:44.553400+00:00",
+      "wall_s": 77.632303
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-rate-3",
+      "sha256": "807256d53c1bc379510d9e10a2420cad62f49fd77521e8c77eae8ba3a4c778af",
+      "start": "2026-12-31T07:51:02.193518+00:00",
+      "wall_s": 78.13153
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-upload-3",
+      "sha256": "3206fea6ead11e08f03713cab574c85a7686352e7587ba269da256b4508f04b3",
+      "start": "2026-12-31T07:52:20.331046+00:00",
+      "wall_s": 78.021514
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-xhttp_perf",
+      "sha256": "cc628d2b7a5450fabfccbec6716a681991ea144c26ec217dadca37748bc55cd8",
+      "start": "2026-12-31T07:53:38.361093+00:00",
+      "wall_s": 80.867935
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-udp_tail",
+      "sha256": "42d65fc706e6bda24b86014f5796a8dec4019fe5a6e0fdc677d9f1dffb017488",
+      "start": "2026-12-31T07:57:05.580373+00:00",
+      "wall_s": 125.170423
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-history_series",
+      "sha256": "246138fc9e7ad5cb67b0f6ebb60ed7ed65d413fa6aa115840d010ceaa2d0b55a",
+      "start": "2026-12-31T07:59:10.992537+00:00",
+      "wall_s": 4.9524
+    },
+    {
+      "exit": 0,
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inputs_sha256": "76ce58ae52c2df444bab3ad59d700927f9e3b13573076c2726c2324a092cd6e0",
+      "name": "arm64-peer-check",
+      "sha256": "c30389b50b7af8d33660fcdc7f7cf70e0b993ef4609a9293445e648a9008e3c3",
+      "start": "2026-12-31T07:59:15.948218+00:00",
+      "wall_s": 76.189511
+    }
+  ],
+  "scope": "Local rehearsal of all 16 Linux performance workflow calls. Each Ubuntu 24.04 container installed the same candidate ARM64 DEB and checked all program and helper hashes. GTK and SQLite use separate benchmark executables. No hosted run. Excluded from mac-linux-v1."
+}

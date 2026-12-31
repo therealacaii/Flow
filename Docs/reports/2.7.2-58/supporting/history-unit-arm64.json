@@ -1,0 +1,25 @@
+{
+  "arch": "arm64",
+  "checks": [
+    "test archive::shutdown_tests::full_queue_drains_accepted_and_final_bytes_after_sampler_resumes ... ok",
+    "test archive::shutdown_tests::slow_session_shutdown_records_a_gap_before_waiting_for_network_cleanup ... ok",
+    "test archive::shutdown_tests::timeout_marks_loss_before_sampler_returns_even_without_final_payload ... ok",
+    "test daemon::tests::settings_sync_failure_pauses_collection_before_recovery ... ok",
+    "test relay::datagram::tests::udp_late_publication_obeys_both_recording_boundaries ... ok",
+    "test relay::tests::delayed_samples_cannot_cross_monitor_or_archive_epochs ... ok",
+    "test relay::tests::delayed_write_cannot_create_history_after_opt_in ... ok",
+    "test relay::tests::partial_write_keeps_transferred_bytes_and_rechecks_before_retry ... ok",
+    "test relay::tests::resume_tracks_one_existing_connection_and_preserves_its_route ... ok",
+    "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 1.77s"
+  ],
+  "emulated": false,
+  "exit": 0,
+  "sources": {
+    "linux/flowd/src/archive.rs": "8056da097ff9c1507711acf2d743eba94237b7b5597ba0605bd165d416e959ac",
+    "linux/flowd/src/archive/shutdown_tests.rs": "230ae0e66f64c9b405439eed3f424fc32c8099751b6f344bc931093b6d0eceda",
+    "linux/flowd/src/archive/tests.rs": "e40ad3a3b390f424ad1d0bfe521ea2f9658063b94ac3a6c60d493211b0e646a4",
+    "linux/flowd/src/daemon.rs": "6c2736f55f1aaf9a8a28501dc1cbc3b67b8f76462c3350b85a031d860c2e428c",
+    "linux/flowd/src/relay.rs": "cac9a4dfc8cd82aa89ce4382218f2ed9f6951d0b7ac4c47a4625090e945720cd",
+    "linux/flowd/src/relay/datagram.rs": "027316690cf409f196741c08ecddbeda80d4dd346d3cc18751bf514a8bd6587c"
+  }
+}

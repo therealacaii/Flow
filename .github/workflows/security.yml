@@ -1,0 +1,64 @@
+name: Security and dependencies
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 2'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  assurance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Protect previous build reports and check each manifest
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: python3 -B Scripts/reports/history.py --base "$BASE" --require-previous
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install verified tools in this job
+        run: |
+          python3 -B Scripts/security/tools.py "$RUNNER_TEMP/qa" actionlint shellcheck gitleaks cargo-audit cargo-deny
+          echo "$RUNNER_TEMP/qa" >> "$GITHUB_PATH"
+          python3 -m pip install --require-hashes --only-binary=:all: --no-deps -r Scripts/security/requirements.txt
+          mkdir evidence
+      - name: Lint automation and scan the checkout for secrets
+        run: |
+          actionlint -config-file .github/actionlint.yaml
+          node --check Scripts/reports/report.js
+          find Backend Scripts linux Packaging crates -name '*.sh' -type f -print0 | xargs -0 shellcheck -x
+          python3 -B Scripts/security/check-scan-exceptions.py
+          gitleaks dir --config .gitleaks.toml --redact=100 --no-banner .
+      - name: Audit the Rust workspace and macOS capture adapter
+        run: |
+          for root in . Backend/native; do
+            cargo audit --file "$root/Cargo.lock"
+            cargo deny --workspace --locked --manifest-path "$root/Cargo.toml" --config "$PWD/deny.toml" check advisories bans licenses sources
+          done
+      - name: Check Swift and Python inputs
+        run: |
+          python3 -B Scripts/security/check-swift.py --output evidence/swift.json
+          pip-audit --disable-pip --no-deps -r Backend/requirements.lock
+          pip-audit --disable-pip --no-deps -r Scripts/security/requirements.txt
+          python3 -B Scripts/security/validate.py
+          python3 -B -m unittest discover -s Scripts/security
+          python3 -B -m unittest discover -s Scripts/reports
+          for report in Docs/reports/*/report-files.sha256; do
+            test -f "$report" || continue
+            python3 -B Scripts/security/validate-bom.py "${report%/*}"/inventories/*.cdx.json "${report%/*}"/sbom.cdx.json
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-evidence
+          path: evidence
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,2793 @@
+{
+  "caution": "consent-a returned 0 before its final read was checked; the stored result exceeded the expectation. The later consent-before-b run rejects this. The direct driver stopped at its tenth mismatch before advancing its pair counter. The other failures are retained.",
+  "samples": {
+    "cli-delayed-a": {
+      "after_close": [
+        {
+          "app": [
+            27,
+            27
+          ],
+          "gap": false,
+          "read": [
+            22,
+            22
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            27,
+            27
+          ],
+          "gap": false,
+          "read": [
+            22,
+            22
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "count": 4,
+      "exit": 1,
+      "expected": 22,
+      "final": [
+        {
+          "app": [
+            27,
+            27
+          ],
+          "gap": false,
+          "read": [
+            22,
+            22
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            27,
+            27
+          ],
+          "gap": false,
+          "read": [
+            22,
+            22
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 2,
+      "mode": "cli-delayed",
+      "observations": [
+        {
+          "app_first": false,
+          "expected": 11,
+          "first": {
+            "app": [
+              10,
+              10
+            ],
+            "gap": false,
+            "read": [
+              5,
+              5
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 650,
+          "i": 1,
+          "next_us": 695,
+          "second": {
+            "app": [
+              10,
+              10
+            ],
+            "gap": false,
+            "read": [
+              5,
+              5
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                16,
+                16
+              ],
+              "gap": false,
+              "read": [
+                11,
+                11
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                16,
+                16
+              ],
+              "gap": false,
+              "read": [
+                11,
+                11
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              10,
+              10
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": false,
+          "expected": 22,
+          "first": {
+            "app": [
+              21,
+              21
+            ],
+            "gap": false,
+            "read": [
+              16,
+              16
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 1881,
+          "i": 3,
+          "next_us": 2562,
+          "second": {
+            "app": [
+              21,
+              21
+            ],
+            "gap": false,
+            "read": [
+              16,
+              16
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                27,
+                27
+              ],
+              "gap": false,
+              "read": [
+                22,
+                22
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                27,
+                27
+              ],
+              "gap": false,
+              "read": [
+                22,
+                22
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              21,
+              21
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "pairs": 4,
+      "seconds": 1.3620952920000011,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "b4ac2f1365315bc2cf0614a1ec865c4e258e62b91e8d5fb38ca5e3bdd3a42c87",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:04:34.217313+00:00",
+      "tag": "lag1",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "cli-sync-fixed-c": {
+      "after_close": [
+        {
+          "app": [
+            115,
+            115
+          ],
+          "gap": false,
+          "read": [
+            110,
+            110
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            115,
+            115
+          ],
+          "gap": false,
+          "read": [
+            110,
+            110
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "count": 20,
+      "exit": 0,
+      "expected": 110,
+      "final": [
+        {
+          "app": [
+            115,
+            115
+          ],
+          "gap": false,
+          "read": [
+            110,
+            110
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            115,
+            115
+          ],
+          "gap": false,
+          "read": [
+            110,
+            110
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "cli-sync",
+      "observations": [],
+      "pairs": 20,
+      "seconds": 2.495094334000001,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "2eab03e94ecc8fb532809b40a95054c8d2596a4a83f6c9299976dace0efc3366",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:26.571476+00:00",
+      "stored_minutes": 2,
+      "stored_owners": 1,
+      "tag": "lag3",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "consent-a": {
+      "after_close": [
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "count": 1,
+      "exit": 0,
+      "expected": 0,
+      "final": [
+        {
+          "app": [
+            5,
+            5
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            5,
+            5
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "consent",
+      "observations": [],
+      "pairs": 1,
+      "seconds": 1.3671049170000007,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "b4ac2f1365315bc2cf0614a1ec865c4e258e62b91e8d5fb38ca5e3bdd3a42c87",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:04:35.897080+00:00",
+      "tag": "lag1",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "consent-before-b": {
+      "after_close": [
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "after_transition": {
+        "app": [
+          11,
+          11
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "before_transition": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "count": 1,
+      "error": "AssertionError",
+      "exit": 1,
+      "expected": 0,
+      "final": [
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 1,
+      "mode": "consent",
+      "observations": [
+        {
+          "app_first": true,
+          "expected": 0,
+          "first": {
+            "app": [
+              11,
+              11
+            ],
+            "gap": false,
+            "read": [
+              6,
+              6
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 548,
+          "i": 0,
+          "next_us": 229,
+          "second": {
+            "app": [
+              11,
+              11
+            ],
+            "gap": false,
+            "read": [
+              6,
+              6
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                11,
+                11
+              ],
+              "gap": false,
+              "read": [
+                6,
+                6
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                11,
+                11
+              ],
+              "gap": false,
+              "read": [
+                6,
+                6
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              11,
+              11
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "pairs": 0,
+      "seconds": 1.6155958330000002,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "b4ac2f1365315bc2cf0614a1ec865c4e258e62b91e8d5fb38ca5e3bdd3a42c87",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:12:01.376077+00:00",
+      "stored_minutes": 2,
+      "stored_owners": 1,
+      "tag": "lag1",
+      "unsettled": 1,
+      "version": "0.1.0-2"
+    },
+    "consent-fixed-c": {
+      "after_close": [
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "after_transition": {
+        "app": [
+          65,
+          65
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "before_transition": {
+        "app": [
+          59,
+          59
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "count": 10,
+      "exit": 0,
+      "expected": 0,
+      "final": [
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "consent",
+      "observations": [],
+      "pairs": 10,
+      "seconds": 2.887815290999999,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "2eab03e94ecc8fb532809b40a95054c8d2596a4a83f6c9299976dace0efc3366",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:16.471309+00:00",
+      "stored_minutes": 0,
+      "stored_owners": 0,
+      "tag": "lag3",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "fsync-disable-fixed-c": {
+      "applications": 0,
+      "archive": false,
+      "count": 1,
+      "exit": 0,
+      "gap": false,
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "fsync-disable",
+      "monitor": false,
+      "observations": [],
+      "pairs": 1,
+      "phase": "proxy",
+      "restricted": true,
+      "seconds": 1.4322504999999985,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "2eab03e94ecc8fb532809b40a95054c8d2596a4a83f6c9299976dace0efc3366",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:32.639273+00:00",
+      "stored_owners": 1,
+      "tag": "lag3",
+      "totals": [
+        4,
+        4
+      ],
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "fsync-enable-fixed-c": {
+      "applications": 0,
+      "archive": false,
+      "count": 1,
+      "exit": 0,
+      "gap": false,
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "fsync-enable",
+      "monitor": false,
+      "observations": [],
+      "pairs": 1,
+      "phase": "proxy",
+      "restricted": true,
+      "seconds": 1.2922921249999995,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "2eab03e94ecc8fb532809b40a95054c8d2596a4a83f6c9299976dace0efc3366",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:29.409355+00:00",
+      "stored_owners": 0,
+      "tag": "lag3",
+      "totals": [
+        0,
+        0
+      ],
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "fsync-monitor-fixed-c": {
+      "applications": 0,
+      "archive": false,
+      "count": 1,
+      "exit": 0,
+      "gap": false,
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "fsync-monitor",
+      "monitor": false,
+      "observations": [],
+      "pairs": 1,
+      "phase": "proxy",
+      "restricted": true,
+      "seconds": 1.2877839580000021,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "2eab03e94ecc8fb532809b40a95054c8d2596a4a83f6c9299976dace0efc3366",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:31.025887+00:00",
+      "stored_owners": 1,
+      "tag": "lag3",
+      "totals": [
+        4,
+        4
+      ],
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "monitor-before-b": {
+      "count": 1,
+      "error": "AssertionError",
+      "exit": 1,
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "monitor",
+      "observations": [],
+      "pairs": 0,
+      "seconds": 1.2960199170000002,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "b4ac2f1365315bc2cf0614a1ec865c4e258e62b91e8d5fb38ca5e3bdd3a42c87",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:12:03.315392+00:00",
+      "tag": "lag1",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "monitor-fixed-c": {
+      "after_close": [
+        {
+          "app": [
+            0,
+            0
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 0,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            0,
+            0
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 0,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "after_transition": {
+        "app": [
+          0,
+          0
+        ],
+        "gap": false,
+        "tracked": 0,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "before_transition": {
+        "app": [
+          0,
+          0
+        ],
+        "gap": false,
+        "tracked": 0,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "count": 10,
+      "exit": 0,
+      "expected": 0,
+      "final": [
+        {
+          "app": [
+            0,
+            0
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 0,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            0,
+            0
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 0,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "monitor",
+      "observations": [],
+      "pairs": 10,
+      "seconds": 2.842220790999999,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "2eab03e94ecc8fb532809b40a95054c8d2596a4a83f6c9299976dace0efc3366",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:19.687331+00:00",
+      "stored_minutes": 0,
+      "stored_owners": 0,
+      "tag": "lag3",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "revoke-before-b": {
+      "after_close": [
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "after_transition": {
+        "app": [
+          11,
+          11
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "before_transition": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "count": 1,
+      "error": "AssertionError",
+      "exit": 1,
+      "expected": 0,
+      "final": [
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11,
+            11
+          ],
+          "gap": false,
+          "read": [
+            6,
+            6
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 1,
+      "mode": "revoke",
+      "observations": [
+        {
+          "app_first": true,
+          "expected": 0,
+          "first": {
+            "app": [
+              11,
+              11
+            ],
+            "gap": false,
+            "read": [
+              6,
+              6
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 585,
+          "i": 0,
+          "next_us": 528,
+          "second": {
+            "app": [
+              11,
+              11
+            ],
+            "gap": false,
+            "read": [
+              6,
+              6
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                11,
+                11
+              ],
+              "gap": false,
+              "read": [
+                6,
+                6
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                11,
+                11
+              ],
+              "gap": false,
+              "read": [
+                6,
+                6
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              11,
+              11
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "pairs": 0,
+      "seconds": 1.284616583,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "b4ac2f1365315bc2cf0614a1ec865c4e258e62b91e8d5fb38ca5e3bdd3a42c87",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:12:04.944041+00:00",
+      "stored_minutes": 2,
+      "stored_owners": 1,
+      "tag": "lag1",
+      "unsettled": 1,
+      "version": "0.1.0-2"
+    },
+    "revoke-fixed-c": {
+      "after_close": [
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "after_transition": {
+        "app": [
+          65,
+          65
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "before_transition": {
+        "app": [
+          59,
+          59
+        ],
+        "gap": false,
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "count": 10,
+      "exit": 0,
+      "expected": 0,
+      "final": [
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            65,
+            65
+          ],
+          "gap": false,
+          "read": [
+            0,
+            0
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": true,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "revoke",
+      "observations": [],
+      "pairs": 10,
+      "seconds": 2.8715864169999996,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "2eab03e94ecc8fb532809b40a95054c8d2596a4a83f6c9299976dace0efc3366",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:22.837261+00:00",
+      "stored_minutes": 0,
+      "stored_owners": 0,
+      "tag": "lag3",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "stock-cli-a": {
+      "after_close": [
+        {
+          "app": [
+            8453,
+            8453
+          ],
+          "gap": false,
+          "read": [
+            8448,
+            8448
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            8453,
+            8453
+          ],
+          "gap": false,
+          "read": [
+            8448,
+            8448
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "count": 1536,
+      "exit": 1,
+      "expected": 8448,
+      "final": [
+        {
+          "app": [
+            8453,
+            8453
+          ],
+          "gap": false,
+          "read": [
+            8448,
+            8448
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            8453,
+            8453
+          ],
+          "gap": false,
+          "read": [
+            8448,
+            8448
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": false,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 2,
+      "mode": "cli",
+      "observations": [
+        {
+          "app_first": true,
+          "expected": 368,
+          "first": {
+            "app": [
+              373,
+              373
+            ],
+            "gap": false,
+            "read": [
+              368,
+              363
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 1841,
+          "i": 66,
+          "next_us": 917,
+          "second": {
+            "app": [
+              373,
+              373
+            ],
+            "gap": false,
+            "read": [
+              368,
+              368
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                373,
+                373
+              ],
+              "gap": false,
+              "read": [
+                368,
+                368
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                373,
+                373
+              ],
+              "gap": false,
+              "read": [
+                368,
+                368
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              373,
+              373
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": true,
+          "expected": 467,
+          "first": {
+            "app": [
+              472,
+              472
+            ],
+            "gap": false,
+            "read": [
+              467,
+              462
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 1847,
+          "i": 84,
+          "next_us": 706,
+          "second": {
+            "app": [
+              472,
+              472
+            ],
+            "gap": false,
+            "read": [
+              467,
+              467
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                472,
+                472
+              ],
+              "gap": false,
+              "read": [
+                467,
+                467
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                472,
+                472
+              ],
+              "gap": false,
+              "read": [
+                467,
+                467
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              472,
+              472
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "pairs": 1536,
+      "seconds": 4.061156458,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "1ce6c15bf7fe3ff78da307c6075c62fe36f8a8744c732366677234181f4e8c31",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:04:24.080084+00:00",
+      "tag": "guard11",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "stock-direct-a": {
+      "after_close": [
+        {
+          "app": [
+            4845,
+            4845
+          ],
+          "gap": false,
+          "read": [
+            4840,
+            4840
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            4845,
+            4845
+          ],
+          "gap": false,
+          "read": [
+            4840,
+            4840
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "count": 4096,
+      "exit": 1,
+      "expected": 4840,
+      "final": [
+        {
+          "app": [
+            4845,
+            4845
+          ],
+          "gap": false,
+          "read": [
+            4840,
+            4840
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            4845,
+            4845
+          ],
+          "gap": false,
+          "read": [
+            4840,
+            4840
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": false,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 10,
+      "mode": "direct",
+      "observations": [
+        {
+          "app_first": true,
+          "expected": 302,
+          "first": {
+            "app": [
+              307,
+              302
+            ],
+            "gap": false,
+            "read": [
+              302,
+              297
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 354,
+          "i": 54,
+          "next_us": 286,
+          "second": {
+            "app": [
+              307,
+              307
+            ],
+            "gap": false,
+            "read": [
+              302,
+              302
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                307,
+                307
+              ],
+              "gap": false,
+              "read": [
+                302,
+                302
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                307,
+                307
+              ],
+              "gap": false,
+              "read": [
+                302,
+                302
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              307,
+              307
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": true,
+          "expected": 445,
+          "first": {
+            "app": [
+              450,
+              450
+            ],
+            "gap": false,
+            "read": [
+              445,
+              440
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 259,
+          "i": 80,
+          "next_us": 385,
+          "second": {
+            "app": [
+              450,
+              450
+            ],
+            "gap": false,
+            "read": [
+              445,
+              445
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                450,
+                450
+              ],
+              "gap": false,
+              "read": [
+                445,
+                445
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                450,
+                450
+              ],
+              "gap": false,
+              "read": [
+                445,
+                445
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              450,
+              450
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": false,
+          "expected": 495,
+          "first": {
+            "app": [
+              500,
+              500
+            ],
+            "gap": false,
+            "read": [
+              495,
+              489
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 204,
+          "i": 89,
+          "next_us": 225,
+          "second": {
+            "app": [
+              500,
+              500
+            ],
+            "gap": false,
+            "read": [
+              495,
+              495
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                500,
+                500
+              ],
+              "gap": false,
+              "read": [
+                495,
+                495
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                500,
+                500
+              ],
+              "gap": false,
+              "read": [
+                495,
+                495
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              500,
+              500
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": true,
+          "expected": 511,
+          "first": {
+            "app": [
+              516,
+              516
+            ],
+            "gap": false,
+            "read": [
+              511,
+              506
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 287,
+          "i": 92,
+          "next_us": 273,
+          "second": {
+            "app": [
+              516,
+              516
+            ],
+            "gap": false,
+            "read": [
+              511,
+              511
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                516,
+                516
+              ],
+              "gap": false,
+              "read": [
+                511,
+                511
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                516,
+                516
+              ],
+              "gap": false,
+              "read": [
+                511,
+                511
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              516,
+              516
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": false,
+          "expected": 737,
+          "first": {
+            "app": [
+              742,
+              736
+            ],
+            "gap": false,
+            "read": [
+              737,
+              731
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 198,
+          "i": 133,
+          "next_us": 264,
+          "second": {
+            "app": [
+              742,
+              742
+            ],
+            "gap": false,
+            "read": [
+              737,
+              737
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                742,
+                742
+              ],
+              "gap": false,
+              "read": [
+                737,
+                737
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                742,
+                742
+              ],
+              "gap": false,
+              "read": [
+                737,
+                737
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              742,
+              742
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": false,
+          "expected": 770,
+          "first": {
+            "app": [
+              775,
+              769
+            ],
+            "gap": false,
+            "read": [
+              770,
+              764
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 243,
+          "i": 139,
+          "next_us": 329,
+          "second": {
+            "app": [
+              775,
+              775
+            ],
+            "gap": false,
+            "read": [
+              770,
+              770
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                775,
+                775
+              ],
+              "gap": false,
+              "read": [
+                770,
+                770
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                775,
+                775
+              ],
+              "gap": false,
+              "read": [
+                770,
+                770
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              775,
+              775
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": false,
+          "expected": 3069,
+          "first": {
+            "app": [
+              3074,
+              3074
+            ],
+            "gap": false,
+            "read": [
+              3069,
+              3063
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 228,
+          "i": 557,
+          "next_us": 369,
+          "second": {
+            "app": [
+              3074,
+              3074
+            ],
+            "gap": false,
+            "read": [
+              3069,
+              3069
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                3074,
+                3074
+              ],
+              "gap": false,
+              "read": [
+                3069,
+                3069
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                3074,
+                3074
+              ],
+              "gap": false,
+              "read": [
+                3069,
+                3069
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              3074,
+              3074
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "app_first": true,
+          "expected": 4823,
+          "first": {
+            "app": [
+              4828,
+              4828
+            ],
+            "gap": false,
+            "read": [
+              4823,
+              4818
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "first_us": 333,
+          "i": 876,
+          "next_us": 296,
+          "second": {
+            "app": [
+              4828,
+              4828
+            ],
+            "gap": false,
+            "read": [
+              4823,
+              4823
+            ],
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          },
+          "settled": [
+            {
+              "app": [
+                4828,
+                4828
+              ],
+              "gap": false,
+              "read": [
+                4823,
+                4823
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            },
+            {
+              "app": [
+                4828,
+                4828
+              ],
+              "gap": false,
+              "read": [
+                4823,
+                4823
+              ],
+              "tracked": 1,
+              "unknown": [
+                0,
+                0
+              ]
+            }
+          ],
+          "status": {
+            "app": [
+              4828,
+              4828
+            ],
+            "gap": false,
+            "tracked": 1,
+            "unknown": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "pairs": 879,
+      "seconds": 2.087066042,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "1ce6c15bf7fe3ff78da307c6075c62fe36f8a8744c732366677234181f4e8c31",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:04:24.080091+00:00",
+      "tag": "guard11",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "stock-sync-b": {
+      "after_close": [
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "count": 2048,
+      "exit": 0,
+      "expected": 11264,
+      "final": [
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": false,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "cli-sync",
+      "observations": [],
+      "pairs": 2048,
+      "seconds": 6.597539959,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "1ce6c15bf7fe3ff78da307c6075c62fe36f8a8744c732366677234181f4e8c31",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:12:01.376052+00:00",
+      "stored_minutes": 2,
+      "stored_owners": 1,
+      "tag": "guard11",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    },
+    "stock-sync-c": {
+      "after_close": [
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "count": 2048,
+      "exit": 0,
+      "expected": 11264,
+      "final": [
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        },
+        {
+          "app": [
+            11269,
+            11269
+          ],
+          "gap": false,
+          "read": [
+            11264,
+            11264
+          ],
+          "tracked": 1,
+          "unknown": [
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": {
+        "app": [
+          5,
+          5
+        ],
+        "gap": false,
+        "read": [
+          0,
+          0
+        ],
+        "tracked": 1,
+        "unknown": [
+          0,
+          0
+        ]
+      },
+      "instrumented": false,
+      "ipc": {
+        "major": 1,
+        "minor": 5
+      },
+      "mismatches": 0,
+      "mode": "cli-sync",
+      "observations": [],
+      "pairs": 2048,
+      "seconds": 9.521329999999999,
+      "sha256": {
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "1d98b52a1cd53c8e8c28fe22d371dcc1cbb252e765e61e9039db4c5d04258a60",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T00:20:04.824337+00:00",
+      "stored_minutes": 2,
+      "stored_owners": 1,
+      "tag": "guard12",
+      "unsettled": 0,
+      "version": "0.1.0-2"
+    }
+  },
+  "scope": "Isolated ARM64 development experiments. Instrumented builds inserted a 100 ms delay between a successful six-byte write and publication, or simulated a post-rename sync error. Normal builds were used for the stock rows. No paths, database files or user payloads are included."
+}

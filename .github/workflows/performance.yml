@@ -1,0 +1,107 @@
+name: Flow performance fixtures
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      RUSTUP_TOOLCHAIN: '1.95.0'
+      CARGO_PROFILE_DEV_BUILD_OVERRIDE_STRIP: none
+      CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Build and measure in sequence, with synthetic inputs only
+        run: |
+          python3 -B Scripts/security/tools.py "$RUNNER_TEMP/qa" uv
+          export PATH="$RUNNER_TEMP/qa:$PATH"
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target x86_64-apple-darwin
+          dest="$RUNNER_TEMP/raw"
+          mkdir "$dest" "$RUNNER_TEMP/receipts"
+          for arch in arm64 x86_64; do
+            export FLOW_TARGET_ARCH="$arch" FLOW_APP_OUTPUT="$RUNNER_TEMP/$arch/Flow.app"
+            policy=$(bash Scripts/build-policy.sh "$arch")
+            FLOW_POLICY_ARCHIVE="$policy" Scripts/build-app.sh
+            python3 -B Scripts/qa/measure-native.py "$arch" "$RUNNER_TEMP/bench" "$dest/mac-$arch.json" \
+              --policy "$policy" --receipt "$RUNNER_TEMP/receipts/mac-$arch.json"
+            python3 -B Scripts/qa/measure-native.py "$arch" "$RUNNER_TEMP/bench" "$dest/mac-old-$arch.json" \
+              --prior --receipt "$RUNNER_TEMP/receipts/mac-old-$arch.json"
+            python3 -B Scripts/qa/measure-history.py "$arch" "$dest/mac-history-$arch.json"
+            python3 -B Scripts/qa/measure-history.py "$arch" "$dest/mac-history-old-$arch.json" --prior
+            "$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -I -B \
+              Scripts/qa/measure-relay.py "$FLOW_APP_OUTPUT" "$dest/mac-relay-$arch.json"
+            "$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -I -B \
+              Scripts/qa/measure-debits.py "$FLOW_APP_OUTPUT" "$dest/debits-$arch.json"
+            python3 -B Scripts/qa/check-cancellation.py "$arch" "$FLOW_APP_OUTPUT" "$policy" \
+              "$RUNNER_TEMP/cancellation" "$RUNNER_TEMP/receipts/proxy-cancellation-$arch.json" --repeats 100
+          done
+          (cd "$dest" && shasum -a 256 ./*.json > samples.sha256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: macos-measurements
+          path: |
+            ${{ runner.temp }}/raw/
+            ${{ runner.temp }}/receipts/
+          if-no-files-found: error
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Measure the candidate on the runner architecture
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(dpkg --print-architecture)" = "$ARCH"
+          docker build --target measurement -f linux/Dockerfile -t flow-measure .
+          image=$(docker image inspect flow-measure --format '{{.Id}}')
+          test "$(docker image inspect "$image" --format '{{.Architecture}}')" = "$ARCH"
+          mkdir "$RUNNER_TEMP/raw"
+          cd "$RUNNER_TEMP/raw"
+          docker run --rm --pull=never --network none --read-only --cap-drop=ALL --security-opt no-new-privileges "$image" \
+            bash -eu -c 'sha256sum /packages/flow_*.deb /usr/bin/{flow,flowctl} /usr/libexec/flow/{flowd,sing-box,xray} \
+              /qa/{gtk-perf,bench_history} integration/measure.sh \
+              integration/{measure,perf,proxy,idle,stream,udp,udp_perf,udp_tail,xhttp,xhttp_perf,peer_check,history,history_series}.py' \
+            > inputs.sha256
+          for mode in idle gtk database profile stream udp-perf rate-1 upload-1 upload-2 rate-2 rate-3 upload-3; do
+            docker run --rm --pull=never --network none --security-opt no-new-privileges "$image" \
+              bash integration/measure.sh "${mode%-[123]}" native > "$ARCH-$mode.json"
+          done
+          for fixture in xhttp_perf udp_tail history_series; do
+            docker run --rm --pull=never --network none --security-opt no-new-privileges "$image" bash -eu -c '
+              useradd -m -u 10001 flowtest
+              setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest \
+                timeout 1200 python3 -B "integration/$1.py"
+            ' flow-measure "$fixture" > "$ARCH-$fixture.json"
+          done
+          docker run --rm --pull=never --network none --security-opt no-new-privileges "$image" bash -eu -c '
+            useradd -m -u 10001 flowtest
+            setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest \
+              timeout 600 python3 -B integration/peer_check.py --connections 12288
+          ' > "$ARCH-peer-check.json"
+          python3 -B "$GITHUB_WORKSPACE/Scripts/reports/runner.py" "$PWD" "$ARCH" "$image" "$GITHUB_SHA"
+          sha256sum ./*.json inputs.sha256 > samples.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-measurements-${{ matrix.arch }}
+          path: ${{ runner.temp }}/raw/
+          if-no-files-found: error

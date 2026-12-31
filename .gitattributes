@@ -1,0 +1,4 @@
+# A context line in unified diff starts with a space, even before a tab or EOL.
+*.patch whitespace=-blank-at-eol,-space-before-tab
+# Versioned report manifests cover exact bytes, including raw JSON and CSV newlines.
+Docs/reports/[0-9]*/** -text

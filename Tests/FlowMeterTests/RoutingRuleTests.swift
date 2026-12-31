@@ -274,8 +274,12 @@ struct RoutingRuleTests {
         let node = try #require(VPNImport.parse("socks5://192.0.2.58:1080").nodes.first)
         func kernel(_ rules: [VPNRouteRule]) throws -> [Object] {
             let data = try VPNTunnelConfig.configuration(node: node, settings: settings, routes: rules)
-            let root = try #require(JSONSerialization.jsonObject(with: data) as? Object)
-            return try #require((root["route"] as? Object)?["rules"] as? [Object])
+            let decoded = try JSONSerialization.jsonObject(with: data)
+            guard let root = decoded as? Object, let route = root["route"] as? Object,
+                  let entries = route["rules"] as? [Object] else {
+                throw CocoaError(.coderReadCorrupt)
+            }
+            return entries
         }
         let rules = try kernel([site, exact, youtube])
         #expect(rules.count == 5)

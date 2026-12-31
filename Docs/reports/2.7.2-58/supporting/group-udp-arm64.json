@@ -1,0 +1,102 @@
+{
+  "arch": "arm64",
+  "emulated": false,
+  "exit": 0,
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 5
+  },
+  "ok": true,
+  "quotas_B": {
+    "alpha": 32,
+    "beta": 64
+  },
+  "rejected": 2,
+  "rows": [
+    {
+      "gateway_B": {
+        "alpha": 6,
+        "beta": 6
+      },
+      "global_B": 24,
+      "packets": {
+        "alpha": 2,
+        "beta": 2
+      },
+      "stage": "warm",
+      "used_B": {
+        "alpha": 12,
+        "beta": 12
+      }
+    },
+    {
+      "gateway_B": {
+        "alpha": 16,
+        "beta": 20
+      },
+      "global_B": 72,
+      "packets": {
+        "alpha": 4,
+        "beta": 4
+      },
+      "stage": "parallel",
+      "used_B": {
+        "alpha": 32,
+        "beta": 40
+      }
+    },
+    {
+      "gateway_B": {
+        "alpha": 16,
+        "beta": 32
+      },
+      "global_B": 96,
+      "packets": {
+        "alpha": 4,
+        "beta": 6
+      },
+      "stage": "alpha_denied",
+      "used_B": {
+        "alpha": 32,
+        "beta": 64
+      }
+    },
+    {
+      "gateway_B": {
+        "alpha": 16,
+        "beta": 32
+      },
+      "global_B": 96,
+      "packets": {
+        "alpha": 4,
+        "beta": 6
+      },
+      "stage": "restart",
+      "used_B": {
+        "alpha": 32,
+        "beta": 64
+      }
+    }
+  ],
+  "rx_B": 48,
+  "script_sha256": "217470a74600185518ec2faf82317226bb119d872c56004d02993f150fdd5de5",
+  "sha256": {
+    "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+    "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91",
+    "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+    "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+  },
+  "source_sha256": {
+    "linux/integration/group_datagrams.py": "217470a74600185518ec2faf82317226bb119d872c56004d02993f150fdd5de5",
+    "linux/integration/perf.py": "2b90acddf8967eb646a2222accea89d08dccaf53f2d11c7ea8d9171bb983d3e6",
+    "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a",
+    "linux/integration/udp.py": "704729fc02d2dc057dca1a444c039817514acdc43832811ad943833b537ae7bf"
+  },
+  "stage": "done",
+  "start": "2026-12-31T04:39:14.954909+00:00",
+  "tx_B": 48,
+  "version": "0.1.0-2",
+  "wall_s": 2.380262083
+}

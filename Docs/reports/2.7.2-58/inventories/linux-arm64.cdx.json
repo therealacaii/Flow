@@ -1,0 +1,6069 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "flow Linux aarch64-unknown-linux-gnu",
+      "version": "0.1.0-2"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "async-io",
+      "version": "2.7.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/async-io@2.7.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a2e652d45e3db18e801f4895dee115f87caeffee0b3b991606756c2c8a950087"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "async-trait",
+      "version": "0.1.95",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/async-trait@0.1.95",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1e479a42d1e9018dfd6bc42c7c719078ec5a9f697a53520cbdf076569af6fcf9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "autocfg",
+      "version": "1.5.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/autocfg@1.5.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "base64",
+      "version": "0.22.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/base64@0.22.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "bitflags",
+      "version": "2.13.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/bitflags@2.13.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3b5a669bcc736fea33ebf6dd91582933f8a3a409fec6b08e0a36d401736a86a6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "bytes",
+      "version": "1.12.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/bytes@1.12.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cairo-rs",
+      "version": "0.20.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/cairo-rs@0.20.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "91e3bd0f4e25afa9cabc157908d14eeef9067d6448c49414d17b3fb55f0eadd0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cairo-sys-rs",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/cairo-sys-rs@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "059cc746549898cbfd9a47754288e5a958756650ef4652bbb6c5f71a6bda4f8b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cc",
+      "version": "1.16.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/cc@1.16.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cfg-expr",
+      "version": "0.20.11",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/cfg-expr@0.20.11",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "edd44d82755fb9210fb10d9daf8dd7e522da0efe1d5f263cffc5db07725663ff"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/cfg-if@1.0.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "concurrent-queue",
+      "version": "2.5.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/concurrent-queue@2.5.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "crossbeam-utils",
+      "version": "0.8.23",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/crossbeam-utils@0.8.23",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "displaydoc",
+      "version": "0.2.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/displaydoc@0.2.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "endi",
+      "version": "1.1.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/endi@1.1.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "equivalent",
+      "version": "1.0.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/equivalent@1.0.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "errno",
+      "version": "0.3.15",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/errno@0.3.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fallible-iterator",
+      "version": "0.3.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT/Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/fallible-iterator@0.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fallible-streaming-iterator",
+      "version": "0.1.9",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT/Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/fallible-streaming-iterator@0.1.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fastrand",
+      "version": "2.5.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/fastrand@2.5.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "field-offset",
+      "version": "0.3.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/field-offset@0.3.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "find-msvc-tools",
+      "version": "0.1.18",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/find-msvc-tools@0.1.18",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flow-formats",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flow-history",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flow-policy",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flow-protocol",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flow-ui",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flowctl",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flowd",
+      "version": "0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "foldhash",
+      "version": "0.2.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Zlib"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/foldhash@0.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "form_urlencoded",
+      "version": "1.2.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/form_urlencoded@1.2.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-channel",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-channel@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b1f9e3d69d39e4862ffed03ed071a76f9a13ba1d9109d355b0f0aa6b15e393c4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-core",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-core@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-executor",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-executor@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "031b47cf1a3c6cc8bc2fc76cd437f521619387907d469316e7c0bc278f1f5432"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-io",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-io@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-lite",
+      "version": "2.7.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-lite@2.7.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "28aadd44bf60a243dd4f49b467a5ff30fee9e4dbaed326795d433ffa8a561730"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-macro",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-macro@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-task",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-task@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "futures-util",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/futures-util@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gdk-pixbuf",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gdk-pixbuf@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2fd242894c084f4beed508a56952750bce3e96e85eb68fdc153637daa163e10c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gdk-pixbuf-sys",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gdk-pixbuf-sys@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5b34f3b580c988bd217e9543a2de59823fafae369d1a055555e5f95a8b130b96"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gdk4",
+      "version": "0.9.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gdk4@0.9.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4850c9d9c1aecd1a3eb14fadc1cdb0ac0a2298037e116264c7473e1740a32d60"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gdk4-sys",
+      "version": "0.9.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gdk4-sys@0.9.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6f6eb95798e2b46f279cf59005daf297d5b69555428f185650d71974a910473a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gio",
+      "version": "0.20.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gio@0.20.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8e27e276e7b6b8d50f6376ee7769a71133e80d093bdc363bd0af71664228b831"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gio-sys",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gio-sys@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "521e93a7e56fc89e84aea9a52cfc9436816a4b363b030260b699950ff1336c83"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "glib",
+      "version": "0.20.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/glib@0.20.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ffc4b6e352d4716d84d7dde562dd9aee2a7d48beb872dd9ece7f2d1515b2d683"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "glib-macros",
+      "version": "0.20.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/glib-macros@0.20.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e8084af62f09475a3f529b1629c10c429d7600ee1398ae12dd3bf175d74e7145"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "glib-sys",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/glib-sys@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8ab79e1ed126803a8fb827e3de0e2ff95191912b8db65cee467edb56fc4cc215"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gobject-sys",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gobject-sys@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ec9aca94bb73989e3cfdbf8f2e0f1f6da04db4d291c431f444838925c4c63eda"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "graphene-rs",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/graphene-rs@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6b86dfad7d14251c9acaf1de63bc8754b7e3b4e5b16777b6f5a748208fe9519b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "graphene-sys",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/graphene-sys@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "df583a85ba2d5e15e1797e40d666057b28bc2f60a67c9c24145e6db2cc3861ea"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gsk4",
+      "version": "0.9.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gsk4@0.9.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "61f5e72f931c8c9f65fbfc89fe0ddc7746f147f822f127a53a9854666ac1f855"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gsk4-sys",
+      "version": "0.9.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gsk4-sys@0.9.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "755059de55fa6f85a46bde8caf03e2184c96bfda1f6206163c72fb0ea12436dc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gtk4",
+      "version": "0.9.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gtk4@0.9.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f274dd0102c21c47bbfa8ebcb92d0464fab794a22fad6c3f3d5f165139a326d6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gtk4-macros",
+      "version": "0.9.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gtk4-macros@0.9.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0ed1786c4703dd196baf7e103525ce0cf579b3a63a0570fe653b7ee6bac33999"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gtk4-sys",
+      "version": "0.9.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/gtk4-sys@0.9.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "41e03b01e54d77c310e1d98647d73f996d04b2f29b9121fe493ea525a7ec03d6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/hashbrown@0.17.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "hashlink",
+      "version": "0.12.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/hashlink@0.12.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8fe4badf6aa94b0c8888a01da97c6c5b5757556ca683880f3bc77ff3ca3d2aae"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "heck",
+      "version": "0.5.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/heck@0.5.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "hex",
+      "version": "0.4.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/hex@0.4.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/icu_collections@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/icu_locale_core@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/icu_normalizer@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/icu_normalizer_data@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/icu_properties@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/icu_properties_data@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/icu_provider@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "idna",
+      "version": "1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/idna@1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "idna_adapter",
+      "version": "1.2.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/idna_adapter@1.2.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "indexmap",
+      "version": "2.15.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/indexmap@2.15.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "itoa",
+      "version": "1.0.19",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/itoa@1.0.19",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libadwaita",
+      "version": "0.7.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/libadwaita@0.7.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "500135d29c16aabf67baafd3e7741d48e8b8978ca98bac39e589165c8dc78191"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libadwaita-sys",
+      "version": "0.7.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/libadwaita-sys@0.7.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6680988058c2558baf3f548a370e4e78da3bf7f08469daa822ac414842c912db"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libc",
+      "version": "0.2.192",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/libc@0.2.192",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsqlite3-sys",
+      "version": "0.41.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/libsqlite3-sys@0.41.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLite",
+      "version": "3.55.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d16663a4682aed21b2e595c68d94758b94c1efba655636093cf18f12b4c1df5a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:hash:scope",
+          "value": "sqlite3.c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Public domain"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "linux-raw-sys",
+      "version": "0.12.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/linux-raw-sys@0.12.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "litemap",
+      "version": "0.8.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/litemap@0.8.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "memchr",
+      "version": "2.8.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unlicense OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/memchr@2.8.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "memoffset",
+      "version": "0.9.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/memoffset@0.9.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mio",
+      "version": "1.2.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/mio@1.2.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2cdc282e00476816b4c0672d24e3cbf09caf9fef4916d8910fd9ffcefaebdc0b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ordered-stream",
+      "version": "0.2.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/ordered-stream@0.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7e27344bab6bd370563c941d3bc338c1af8c6b93245abbe4a9a75f7c03a8c41f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pango",
+      "version": "0.20.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/pango@0.20.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6576b311f6df659397043a5fa8a021da8f72e34af180b44f7d57348de691ab5c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pango-sys",
+      "version": "0.20.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/pango-sys@0.20.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "186909673fc09be354555c302c0b3dcf753cd9fa08dcb8077fa663c80fb243fa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "parking",
+      "version": "2.2.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/parking@2.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "percent-encoding",
+      "version": "2.3.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/percent-encoding@2.3.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pin-project-lite",
+      "version": "0.2.19",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/pin-project-lite@0.2.19",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pkg-config",
+      "version": "0.3.34",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/pkg-config@0.3.34",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "polling",
+      "version": "3.12.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/polling@3.12.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7ef68681b8567f8908e84dbaf3e0ca8d6200671d9c4b6b791b6ced20341465bb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/potential_utf@0.1.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "proc-macro-crate",
+      "version": "3.5.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/proc-macro-crate@3.5.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "proc-macro2",
+      "version": "1.0.113",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/proc-macro2@1.0.113",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "quote",
+      "version": "1.0.47",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/quote@1.0.47",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "rusqlite",
+      "version": "0.44.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/rusqlite@0.44.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "18c59678a9392184cbb205d0b162dd5a96950101ed44679c7afbe676dd6e2cb9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "rustix",
+      "version": "1.1.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/rustix@1.1.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "serde",
+      "version": "1.0.230",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/serde@1.0.230",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "serde_core",
+      "version": "1.0.230",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/serde_core@1.0.230",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "serde_derive",
+      "version": "1.0.230",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/serde_derive@1.0.230",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "serde_json",
+      "version": "1.0.157",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/serde_json@1.0.157",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "serde_repr",
+      "version": "0.1.21",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/serde_repr@0.1.21",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8d3b1629de253c70a0508c3899572da79ca359fdab27c7920ff00406df418906"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "serde_spanned",
+      "version": "1.1.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/serde_spanned@1.1.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "shlex",
+      "version": "2.0.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/shlex@2.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "signal-hook",
+      "version": "0.3.18",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0/MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/signal-hook@0.3.18",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d881a16cf4426aa584979d30bd82cb33429027e42122b169753d6ef1085ed6e2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "signal-hook-registry",
+      "version": "1.4.9",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/signal-hook-registry@1.4.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e8688983a5d291cd2220e0f2823aa7b29a2c221ae7066b5815408ea3a3808a34"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "slab",
+      "version": "0.4.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/slab@0.4.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "smallvec",
+      "version": "1.16.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/smallvec@1.16.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "socket2",
+      "version": "0.6.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/socket2@0.6.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/stable_deref_trait@1.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "syn",
+      "version": "2.0.119",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/syn@2.0.119",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "syn",
+      "version": "3.0.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/syn@3.0.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b72eeaa69e2cd64084ba427a92c2838858189ee7942021345e2e5cedf20f3ae5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "synstructure",
+      "version": "0.14.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/synstructure@0.14.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "system-deps",
+      "version": "7.0.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/system-deps@7.0.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "396a35feb67335377e0251fcbc1092fc85c484bd4e3a7a54319399da127796e7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "target-lexicon",
+      "version": "0.13.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 WITH LLVM-exception"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/target-lexicon@0.13.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tinystr",
+      "version": "0.8.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/tinystr@0.8.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tokio",
+      "version": "1.55.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/tokio@1.55.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "toml",
+      "version": "1.2.3+spec-1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/toml@1.2.3+spec-1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "toml_datetime",
+      "version": "1.1.3+spec-1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/toml_datetime@1.1.3+spec-1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "toml_edit",
+      "version": "0.25.22+spec-1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/toml_edit@0.25.22+spec-1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6b9e2f174230a9e221833335599d494f42b5888d57ba05bad4ea1eea52708a79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "toml_parser",
+      "version": "1.1.7+spec-1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/toml_parser@1.1.7+spec-1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "toml_writer",
+      "version": "1.2.0+spec-1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/toml_writer@1.2.0+spec-1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tracing",
+      "version": "0.1.45",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/tracing@0.1.45",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tracing-attributes",
+      "version": "0.1.32",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/tracing-attributes@0.1.32",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tracing-core",
+      "version": "0.1.37",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/tracing-core@0.1.37",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "licenses": [
+        {
+          "license": {
+            "name": "(MIT OR Apache-2.0) AND Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "url",
+      "version": "2.5.9",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/url@2.5.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "utf8_iter",
+      "version": "1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/utf8_iter@1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "utf_types",
+      "version": "1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/utf_types@1.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "uuid",
+      "version": "1.30.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/uuid@1.30.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vcpkg",
+      "version": "0.2.15",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT/Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/vcpkg@0.2.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "version-compare",
+      "version": "0.2.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/version-compare@0.2.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d4a1f349e2ec5ca1ec3dcaa1baae4dac542a45b9d7ea1778f88ab1ed96e48c9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "winnow",
+      "version": "1.0.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/winnow@1.0.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "writeable",
+      "version": "0.6.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/writeable@0.6.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "yoke",
+      "version": "0.8.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/yoke@0.8.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "yoke-derive",
+      "version": "0.8.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/yoke-derive@0.8.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zbus",
+      "version": "6.11.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zbus@6.11.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f5d46d7b6e3404f3c333cd18f628991141ba5eb5af92f66fd4f358f2135ffca"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zbus_macros",
+      "version": "6.11.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zbus_macros@6.11.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "681247bdd0bae41f81cf1de7e53b4560b9d561fc9e40864ddab890b4f2cf1ba4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zbus_utils",
+      "version": "6.2.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zbus_utils@6.2.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c5b2310dfa134c532b09cb7449ff9ffa9eae99b4bbfb405dc65d8a9e1dce0e9b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zcheapstr",
+      "version": "1.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zcheapstr@1.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2da34e7164b75d803c3197b86e6cf61b874106fbd472c5082575a8bc5fbd0907"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zerofrom@0.1.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zerofrom-derive",
+      "version": "0.1.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zerofrom-derive@0.1.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zeroize",
+      "version": "1.9.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zeroize@1.9.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zerotrie@0.2.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zerovec",
+      "version": "0.11.9",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zerovec@0.11.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zerovec-derive",
+      "version": "0.11.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unicode-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zerovec-derive@0.11.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zmij",
+      "version": "1.0.23",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zmij@1.0.23",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zocket",
+      "version": "0.3.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zocket@0.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "be8eafa6d56f6eb4297814ce6df32f8a08a4f48a045e6afcc64704ef7c5cb291"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zoter",
+      "version": "0.3.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zoter@0.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b726c9307cab4f40398255f35c4fcab7388ab2a842a1833cef0c33d25c7e35b8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zruntime",
+      "version": "0.3.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cargo/zruntime@0.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e2cd8a3fd6e3ebdf7f59450972a15f22d86fb97c6e6b07b574f9c7391ec20e4f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Go standard library",
+      "version": "go1.27.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/ajg/form",
+      "version": "v1.5.1",
+      "purl": "pkg:golang/github.com/ajg/form@v1.5.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b063b07639670ce9b6a0065b4dc35ef9e4cebc0c601be27f5494a3e6a87eb78b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:t9c7v8JUKu/XxOGBU0yjNpaMloxGEJhUkqFRq0ibGeU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/andybalholm/brotli",
+      "version": "v1.2.7",
+      "purl": "pkg:golang/github.com/andybalholm/brotli@v1.2.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e7b105fd7ca3cc32bee46a23133e9fc2d81b324fec2440c698eb7cc8f03bfc13"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:UgafRPGMam5ySHfRkhthMqOFA6IFoeF3D7mWIDLjG5A="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/anytls/sing-anytls",
+      "version": "v0.0.11",
+      "purl": "pkg:golang/github.com/anytls/sing-anytls@v0.0.11",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5b588f1a803956f48efa5ee3b0bc7bd95df894ebb647e383e3ed4660b83589d2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:w8e9Uj1oP3m4zxkyZDewPk0EcQbvVxb7Nn+rapEx4fc="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/apernet/quic-go",
+      "version": "v0.65.1-0.20261109005002-2895f039137a",
+      "purl": "pkg:golang/github.com/apernet/quic-go@v0.65.1-0.20261109005002-2895f039137a",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65b41c51e118a684c0da4e9f59e6fc4a6ee04588d79ea33d8ef9ce77c1d4b466"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:uCIlOCbXUtBkFk47HxIkQieCkV+zKv5VCDawLtj3Pkc="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/caddyserver/certmagic",
+      "version": "v0.25.3-0.20260421143802-60d9d8b415d6",
+      "purl": "pkg:golang/github.com/caddyserver/certmagic@v0.25.3-0.20260421143802-60d9d8b415d6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "84893e0d9edffc2deb8577de98c029ce932aaa876f5e9c189eb17817eb57c0e6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:LYSB6VgWzKtNrcxElw3c97BP40Oc7bizKxA9K1Vi/5k="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/caddyserver/zerossl",
+      "version": "v0.1.5",
+      "purl": "pkg:golang/github.com/caddyserver/zerossl@v0.1.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "96e5fc179f77464888efe39d426151797b003171076ea451e3ca4132b18b7b4e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:dkvOjBAEEtY6LIGAHei7sw2UgqSD6TrWweXpV7lvEvE="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/clipperhouse/uax29/v2",
+      "version": "v2.2.0",
+      "purl": "pkg:golang/github.com/clipperhouse/uax29/v2@v2.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0b26d739ddde86a3bd2c0cc4ce8ca711696a523499a9b26732fb25fc8b9531ab"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:ChwIKnQN3kcZteTXMgb1wztSgaU+ZemkgWdohwgs8tY="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/coder/websocket",
+      "version": "v1.8.14",
+      "purl": "pkg:golang/github.com/coder/websocket@v1.8.14",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b729277821461eb21a816c16e29a02029dd6abbb1a43b526c1e0a6b794942de0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:9L0p0iKiNOibykf283eHkKUHHrpG7f65OE3BhhO7v9g="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/cretz/bine",
+      "version": "v0.2.0",
+      "purl": "pkg:golang/github.com/cretz/bine@v0.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ca84127199d440ffb7937f31dac06f8e362b5def4c9bf09b687429e37575124a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:8GiDRGlTgz+o8H9DSnsl+5MeBK4HsExxgl6WgzOCuZo="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/database64128/netx-go",
+      "version": "v0.1.1",
+      "purl": "pkg:golang/github.com/database64128/netx-go@v0.1.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "802ced24f0bfa5530723625d2d36b012340185d6cef42d5d3cb58e644b2a23d8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:dT5LG7Gs7zFZBthFBbzWE6K8wAHjSNAaK7wCYZT7NzM="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/database64128/tfo-go/v2",
+      "version": "v2.4.2",
+      "purl": "pkg:golang/github.com/database64128/tfo-go/v2@v2.4.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a56a735e2b688711927ebc1478d31ea6f668058e5ba0e918f279957bb034059e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:qpOgakBbvU0gqCZG4eL9q40OvKr/jAItkmkoTGU55fs="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/florianl/go-nfqueue/v2",
+      "version": "v2.1.0",
+      "purl": "pkg:golang/github.com/florianl/go-nfqueue/v2@v2.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "899df093b356670468db3cc9ec01581643511980c8f10b06613d6a1c8033bc2c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:Fywt30TY/evxyDySpXjxQ1jsRW7nQbLpOhELqpr4068="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/fsnotify/fsnotify",
+      "version": "v1.10.1",
+      "purl": "pkg:golang/github.com/fsnotify/fsnotify@v1.10.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b2c6a334e0d518da2e046066bdd9da34cb26bad6df9f17701802d3de522ab016"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx59Ho="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/ghodss/yaml",
+      "version": "v1.0.1-0.20220118164431-d8423dcdf344",
+      "purl": "pkg:golang/github.com/ghodss/yaml@v1.0.1-0.20220118164431-d8423dcdf344",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bf6c7a9ec0ec0d8a304ed21255824fda80debf351f28185e8997c587932d6689"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:Arcl6UOIS/kgO2nW3A65HN+7CMjSDP/gofXL4CZt1V4="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/go-chi/chi/v5",
+      "version": "v5.5.0",
+      "purl": "pkg:golang/github.com/go-chi/chi/v5@v5.5.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "39f8416f36d5b177b0ce5d48cf21b3f460df9260feafab1fb8c1410fde0901dc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:xdKQ1dJmVJsmgahrXSKhUx8NyVPzpwdlyrrQFpMPJgg="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/go-chi/render",
+      "version": "v1.0.3",
+      "purl": "pkg:golang/github.com/go-chi/render@v1.0.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6d0bfe49b2b06e125acd7b348aba5eb255891018b3cd7ff86b62599c33922be7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:AsXqd2a1/INaIfUSKq3G5uA8weYx20FOsM7uSoCyyt4="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/gobwas/httphead",
+      "version": "v0.1.0",
+      "purl": "pkg:golang/github.com/gobwas/httphead@v0.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a4646f1d12786fee639c489219e7c667b10f7dc19578a4e7222bd17c5d9bdf8a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:exrUm0f4YX0L7EBwZHuCF4GDp8aJfVeBrlLQrs6NqWU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/gobwas/pool",
+      "version": "v0.2.1",
+      "purl": "pkg:golang/github.com/gobwas/pool@v0.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "79b505a9f42b141affca1eedd2edc87ae922482d052e16e3b6e5e3c9dcec89e1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:xfeeEhW7pwmX8nuLVlqbzVc7udMDrwetjEv+TZIz1og="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/godbus/dbus/v5",
+      "version": "v5.2.2",
+      "purl": "pkg:golang/github.com/godbus/dbus/v5@v5.2.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5c6f37c725a481fb0f1e7866ae273429525d8cc6a6cace87da28e53370f5596a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:TUR3TgtSVDmjiXOgAAyaZbYmIeP3DPkld3jgKGV8mXQ="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/gofrs/uuid/v5",
+      "version": "v5.5.1",
+      "purl": "pkg:golang/github.com/gofrs/uuid/v5@v5.5.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1f3a1af9f73c5934482bccfeb3bca76779d0ea6668e1f21d7e8771052c6c8ada"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:z1Ce19/JwNidXpy3tOQc3241lnJLKdKyq/xlNvlD4Ng="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/google/btree",
+      "version": "v1.1.3",
+      "purl": "pkg:golang/github.com/google/btree@v1.1.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "11b736bc8252b52fecdf346d3707ccf3a2b6d458ba21b4f843616fc12eeb30b2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:CVpQJjYgC4VbzxeGVHfvZrv1ctoYCAI8vbl07Fcxlyg="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/google/gopacket",
+      "version": "v1.1.19",
+      "purl": "pkg:golang/github.com/google/gopacket@v1.1.19",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fc8cbe2239683199e677cb39f9303ae8d4a365f3c8cd8a2dcfa1f14c41bcff88"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:ves8RnFZPGiFnTS0uPQStjwru6uO6h+nlr9j6fL7kF8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/google/uuid",
+      "version": "v1.6.0",
+      "purl": "pkg:golang/github.com/google/uuid@v1.6.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d0f02f377217f42702e259684e06441edbf5140dddcc34ba9bea56038b38a6ed"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/gorilla/websocket",
+      "version": "v1.5.3",
+      "purl": "pkg:golang/github.com/gorilla/websocket@v1.5.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dbbd31dd0f08548c5dc43e4c2f12bbba66abff5252b224b1cd06afbb72783a76"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aNNg="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/hashicorp/yamux",
+      "version": "v0.1.2",
+      "purl": "pkg:golang/github.com/hashicorp/yamux@v0.1.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8ba2b4b2d37260d4aeabf85ac9c26841a287a264c02bc629f40f19d2bd977df4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:XtB8kyFOyHXYVFnwT5C3+Bdo8gArse7j2AQ0DA0Uey8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/huin/goupnp",
+      "version": "v1.2.0",
+      "purl": "pkg:golang/github.com/huin/goupnp@v1.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e3c2e533eaf2ed64cb20b222cf47030c901b67c52ff4ae8c7c7260fffe9580d7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:uOKW26NG1hsSSbXIZ1IR7XP9Gjd1U8pnLaCMgntmkmY="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/huin/goupnp",
+      "version": "v1.3.0",
+      "purl": "pkg:golang/github.com/huin/goupnp@v1.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "df663b90b9b3bf16e1cfa810a6c3dd904993e8c1155dbf65566ce0361f163dce"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:UvLUlWDNpoUdYzb2TCn+MuTWtcjXKSza2n6CBdQ0xXc="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/jackpal/go-nat-pmp",
+      "version": "v1.0.2",
+      "purl": "pkg:golang/github.com/jackpal/go-nat-pmp@v1.0.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f778f0f492597d7158e2d6abbac3850bdf8a669c296790eba85c95152872ddfb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:KzKSgb7qkJvOUTqYl9/Hg/me3pWgBmERKrTGD7BdWus="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/jsimonetti/rtnetlink",
+      "version": "v1.4.1",
+      "purl": "pkg:golang/github.com/jsimonetti/rtnetlink@v1.4.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b27130e80a69c0fab7e071bc90dd30288628ae7e1003dff727e5d49f3d99087d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:JfD4jthWBqZMEffc5RjgmlzpYttAVw1sdnmiNaPO3hE="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/juju/ratelimit",
+      "version": "v1.0.2",
+      "purl": "pkg:golang/github.com/juju/ratelimit@v1.0.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "881dd22b8ec7dadbbb1e9d08ed7eb2c1f1ce8b6b4c48f739bb65f4c7d2ec12ed"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0 with upstream static/dynamic linking exception"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:sRxmtRiajbvrcLQT7S+JbqU0ntsb9W2yhSdNN8tWfaI="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/klauspost/compress",
+      "version": "v1.20.4",
+      "purl": "pkg:golang/github.com/klauspost/compress@v1.20.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "680860caaacbb74f2010f32e4eb81f14cdc597e8a4633c7316946ab7cca5895a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:dD0v/bvxtjCBqQu6sx1TNWkalEY5lNTIe+HY9w8TeNI="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/klauspost/cpuid/v2",
+      "version": "v2.3.0",
+      "purl": "pkg:golang/github.com/klauspost/cpuid/v2@v2.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e6766f75ecfadf12fd045e4bdd9383f2a5bd3f9bd4c88a6db72861c84cf41486"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:S4CRMLnYUhGeDFDqkGriYKdfoFlDnMtqTiI/sFzhA9Y="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/klauspost/cpuid/v2",
+      "version": "v2.4.2",
+      "purl": "pkg:golang/github.com/klauspost/cpuid/v2@v2.4.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4cd77a9cc99022734e2efdaaab8c1b6459c55490d75b954dc4d2560f50b178a3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:xRw7IZEsAgVCp6trS/DgWbTAqpixhmywgVgBjYGg1bQ="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/koron/go-ssdp",
+      "version": "v0.0.4",
+      "purl": "pkg:golang/github.com/koron/go-ssdp@v0.0.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4a4c4a048c0ac4632d8e9f0be4fd64804a2cb872e660be4b79d83a29bc347ad4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:1IDwrghSKYM7yLf7XCzbByg2sJ/JcNOZRXS2jczTwz0="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/libdns/libdns",
+      "version": "v1.1.1",
+      "purl": "pkg:golang/github.com/libdns/libdns@v1.1.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3122839648415fd29ffeec46014a54e040611775ad696e0345502b9fe6011263"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:wPrHrXILoSHKWJKGd0EiAVmiJbFShguILTg9leS/P/U="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/libp2p/go-nat",
+      "version": "v1.0.1-0.20250821073202-01afc089f138",
+      "purl": "pkg:golang/github.com/libp2p/go-nat@v1.0.1-0.20250821073202-01afc089f138",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "88d5bf91c45e056adb4bc4763fda3260b70d6c6f70d7bf758eb6b1d5e35aa0df"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:YohuNPT/1k3VcThCQlBZ43PCPWPfMRS1zcxWBF2SLK8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/libp2p/go-netroute",
+      "version": "v0.2.1",
+      "purl": "pkg:golang/github.com/libp2p/go-netroute@v0.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65067a36378b786df40a578bf4450269c4371cf415123c71c0847df0062b8ebd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:V8kVrpD8GK0Riv15/7VN6RbUQ3URNZVosw7H2v9tksU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/logrusorgru/aurora",
+      "version": "v2.0.3+incompatible",
+      "purl": "pkg:golang/github.com/logrusorgru/aurora@v2.0.3+incompatible",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d921c42a82279d0ee2b15068660e600897b4141826a9f9fb06998da3c0c9ab41"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Unlicense"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:tOpm7WcpBTn4fjmVfgpQq0EfczGlG91VSDkswnjF5A8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/mattn/go-runewidth",
+      "version": "v0.0.27",
+      "purl": "pkg:golang/github.com/mattn/go-runewidth@v0.0.27",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "78b1690bd2506faeeecff9cce615e5710c12fe25a5393abe3c2503d0ea4ee2ea"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:Feg/Oou5zI/wnpgDF6omIU0OokC9GxLC/WRknhVlIR0="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/mdlayher/netlink",
+      "version": "v1.11.2",
+      "purl": "pkg:golang/github.com/mdlayher/netlink@v1.11.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2fbb8a5962c22dfdeaecd18bc2a1215e863bfcfa2ba1a28a3703ce0ae014ba4a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:HKh2jqe+omdSWcQ88nrT7INE61B0NXfiSPFdgL4YbNI="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/mdlayher/socket",
+      "version": "v0.6.0",
+      "purl": "pkg:golang/github.com/mdlayher/socket@v0.6.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0b6d1f9f64462bcf94a8dc7dc9fc0084f35af3434ab67a724464a95d47bc87af"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:ScZPaAGyO1icQnbFrhPM8mnXyMu9qukC1K4ZoM2IQKU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/metacubex/utls",
+      "version": "v1.9.0-alpha.1",
+      "purl": "pkg:golang/github.com/metacubex/utls@v1.9.0-alpha.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b32303fe55b884381434012686268d8808726a2cf7a704a606a9f91b52a13f05"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:0tE4Pi5eoGnhEvS+ZZvVhEpZh5Ugo2nDQM+69g4SFaM="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/mholt/acmez/v3",
+      "version": "v3.1.6",
+      "purl": "pkg:golang/github.com/mholt/acmez/v3@v3.1.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e122eb1244f36260351913a688fca9ff6aa75e17cd62946718e79fd308932acf"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:eGVQNObP0pBN4sxqrXeg7MYqTOWyoiYpQqITVWlrevk="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/miekg/dns",
+      "version": "v1.1.72",
+      "purl": "pkg:golang/github.com/miekg/dns@v1.1.72",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "092608d919335ff22154862c59abe8b4d651be3ef0b75d22001a07c03106a3b6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:vhmr+TF2A3tuoGNkLDFK9zi36F2LS+hKTRW0Uf8kbzI="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/miekg/dns",
+      "version": "v1.1.74",
+      "purl": "pkg:golang/github.com/miekg/dns@v1.1.74",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "185cba65412b17aabb691752f57e3df6d1b5d009f13dc5f6fd7704495ce064c3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:L8cDl5Wp6b/17P0GWzWj1kikjJZ1iGhoqSwcxpM1Vok="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/molecule-man/go-brrr",
+      "version": "v1.2.0",
+      "purl": "pkg:golang/github.com/molecule-man/go-brrr@v1.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8616b7b25491246ffe45ebc785510dc5b1b6d66b8390de3af3c26eeb7bb36a80"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:dOJU45BC3Gc2WXoxAW0rgCAgVuu2gruAOGncfieA0Jw="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/oschwald/maxminddb-golang",
+      "version": "v1.13.1",
+      "purl": "pkg:golang/github.com/oschwald/maxminddb-golang@v1.13.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "717e0e89131541827935e02a76aed474247009bae9653a76b0c0a9152ba49e20"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5MbwsmL4MRQE="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/pelletier/go-toml",
+      "version": "v1.9.5",
+      "purl": "pkg:golang/github.com/pelletier/go-toml@v1.9.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "de3dcda660cc800cd86d03273a25956d67f416e8fcbe4d2001a2cb4a01e6ac60"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:4yBQzkHv+7BHq2PQUZF3Mx0IYxG7LsP222s7Agd3ve8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/pion/dtls/v3",
+      "version": "v3.1.16",
+      "purl": "pkg:golang/github.com/pion/dtls/v3@v3.1.16",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "06c3139379e2825c0919695a46c2411b54824fa2aef6d77fc67a5df89aca5e5c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "CC0-1.0"
+          }
+        },
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:xZgZsNO24nM3wNGHvmKCt/6J6nwy6KORjFY0YlQGDdA="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/pion/logging",
+      "version": "v0.2.4",
+      "purl": "pkg:golang/github.com/pion/logging@v0.2.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b904074dd76009e71b4e4e0e004a2c7862bff0a8690b4f47410c46b172b3830c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/pion/stun/v3",
+      "version": "v3.1.7",
+      "purl": "pkg:golang/github.com/pion/stun/v3@v3.1.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9096c3c12dd2cb97c965ef8e9c5aec6749809d76e64e4dd0d71e31c7c44192d2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        },
+        {
+          "license": {
+            "name": "CC0-1.0"
+          }
+        },
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:uRXMTlGLf89WgItGNyZ6aR5jMTX0NBbybXADpQCzn+E="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/pion/transport/v4",
+      "version": "v4.1.0",
+      "purl": "pkg:golang/github.com/pion/transport/v4@v4.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bfc599df6ff39bceffb538cb244ab8999c1026fcb3b287462163f33fd127a728"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        },
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:8S+nF2reM2cJuqC6g78OVy2BBgmbdns+acx3jA97BvQ="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/pion/transport/v5",
+      "version": "v5.0.0",
+      "purl": "pkg:golang/github.com/pion/transport/v5@v5.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b42a989b1505a83f92c3e7991fa38d2781d65a2cc7b06f35a65fe23849ae402e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        },
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:XWdfCnG6oLaTp07Sr4lbyWVs+MXuaD3eggUsSn6LK90="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/pires/go-proxyproto",
+      "version": "v0.16.0",
+      "purl": "pkg:golang/github.com/pires/go-proxyproto@v0.16.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f32871a7ca8d6a0d09f700962bc9489f98f410cb0c32581e6da7b67d2eaba309"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:9KYT/fM3wpjT8bdMEj/7FBcoiUG1KyzEjRYnPu+vz7A="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/quic-go/qpack",
+      "version": "v0.6.0",
+      "purl": "pkg:golang/github.com/quic-go/qpack@v0.6.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3ac037cd1747420bc00bd6a793b4b197a2359fc354de12dc2187477417564914"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:g7W+BMYynC1LbYLSqRt8PBg5Tgwxn214ZZR34VIOjz8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/refraction-networking/utls",
+      "version": "v1.8.3-0.20261108164504-a13c59ffe98b",
+      "purl": "pkg:golang/github.com/refraction-networking/utls@v1.8.3-0.20261108164504-a13c59ffe98b",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d0c332eec14903d8f9b13a4371a61e35e93ea121fa5a48878483eedc00be9c51"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:Mi/DuaTxHeNIQ9g1ylZicAqa6Cb9wkHRiNtQH9uZ7Ts="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/robfig/cron/v3",
+      "version": "v3.0.1",
+      "purl": "pkg:golang/github.com/robfig/cron/v3@v3.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ebe6454642220832a451b8cc50eae5f9150fd8d36b90b242a5de27676be86c70"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:WdRxkvbJztn8LMz/QEvLN5sBU+xKpSqwwUO1Pjr4qDs="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/bbolt",
+      "version": "v0.0.0-20261124060517-2ab7bd6d2bff",
+      "purl": "pkg:golang/github.com/sagernet/bbolt@v0.0.0-20261124060517-2ab7bd6d2bff",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "05c9923b8f45b926d29ddb571015109f8e702a32af9e78a36f000bbd7791be6f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:A3yzdwayzHZ9VW0HxDGar0T0XRzNZT6GZFxVFmcOXPs="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/cors",
+      "version": "v1.2.1",
+      "purl": "pkg:golang/github.com/sagernet/cors@v1.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5f4124cdeddbc6b55d65899df6b47782a59afe0e8ca54800286cc2a45f61703f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:Cv5Z8y9YSD6Gm+qSpNrL3LO4lD3eQVvbFYJSG7JCMHQ="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/fswatch",
+      "version": "v0.1.3-0.20261206004412-0f3da2cc8c36",
+      "purl": "pkg:golang/github.com/sagernet/fswatch@v0.1.3-0.20261206004412-0f3da2cc8c36",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b78ad9db7e378e539ac488dfaa6d1a732a981ceabb01b1b9d54855b31eb7e7c0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:RY1J/BxUPPNspZmn/RXThfGIaKVsjeGzT721xHb9A4g="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/gvisor",
+      "version": "v0.0.0-20260727.0-sing-box-mod.1",
+      "purl": "pkg:golang/github.com/sagernet/gvisor@v0.0.0-20260727.0-sing-box-mod.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4948bbbcd3d1f409e3a7c6c6a9a7ff3a872e54a852239bc9d18f25894d072329"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:IdQ7yTKkB2wv8txwshxUroPlO4npOYAV71xb7xQ7Lys="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/netlink",
+      "version": "v0.0.0-20261125120807-b006b90aa077",
+      "purl": "pkg:golang/github.com/sagernet/netlink@v0.0.0-20261125120807-b006b90aa077",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fc50372f1d832866a88d50e971976f78d96d0760a995179e5305f98793e160d2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:L1pxwVWz02wU/ojtL/TpR9jfT/LUsDlP7AoXrc2SX+0="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/nftables",
+      "version": "v0.3.0-mod.4.0.20261114074246-0b310c3e010b",
+      "purl": "pkg:golang/github.com/sagernet/nftables@v0.3.0-mod.4.0.20261114074246-0b310c3e010b",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b0f07fc3fff654a066a58192bde1bc98b1373b2d5b84d23b0fe368e896c4d11d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:dgnXJAbP71bzUrl31YvQNO3DGqQq20tz7h8MaroD4fY="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/quic-go",
+      "version": "v0.61.0-sing-box-mod.16",
+      "purl": "pkg:golang/github.com/sagernet/quic-go@v0.61.0-sing-box-mod.16",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b5f087a86458abe7d10da24a9ba681994f7396a60e5817c354e359f607a8f287"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:lbYSW7JcDaNnBKIc6x4c8FHGrQXQ9i5DuYXQrzbe5QA="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing",
+      "version": "v0.9.7-0.20261215065025-7151e5119da6",
+      "purl": "pkg:golang/github.com/sagernet/sing@v0.9.7-0.20261215065025-7151e5119da6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "02c7118e5f9bcca76ed544d57ae2d98a9830f3898830a9a0568d611632f057f3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:LAZcfYky0CCqfleRGw+ooh4/HljQGZ9TVYdQ3aYDRJQ="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-mux",
+      "version": "v0.3.10-0.20261222105445-e0956bd0503b",
+      "purl": "pkg:golang/github.com/sagernet/sing-mux@v0.3.10-0.20261222105445-e0956bd0503b",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "33d870fa200ea4555081147ac982ccd92257be24fe8de5cbb55b87c2d31db583"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:MyS2bNy6ahWbOl4C+6A1ZAgQcyQi3k3g2i5OYD0rhWU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-quic",
+      "version": "v0.7.2-0.20261225235405-bde8d2c8158b",
+      "purl": "pkg:golang/github.com/sagernet/sing-quic@v0.7.2-0.20261225235405-bde8d2c8158b",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "47501cb7f796ec2dbf3b847514a4f0880f28a42d8a999fc9323cdaec597314fc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:tJaGIL/obg0kOItbqwfjVXH/JuGxjYiWUPRLumV3l6I="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-shadowsocks",
+      "version": "v0.2.9-0.20261222105445-c2a6315dad87",
+      "purl": "pkg:golang/github.com/sagernet/sing-shadowsocks@v0.2.9-0.20261222105445-c2a6315dad87",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e36c56748866f8669aad7bd47763a1331d51420450f812c32b39c3a2382f0f6b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:PQ78t8uEfzCGGBoAxv3gBSUHEdwufMLsE/U4N41jT80="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-shadowsocks2",
+      "version": "v0.2.2-0.20261222105445-5a07ac6276e6",
+      "purl": "pkg:golang/github.com/sagernet/sing-shadowsocks2@v0.2.2-0.20261222105445-5a07ac6276e6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f5304b3403980227fb3d54860c9c8b23eef2b362716180d6e018ccde04efcf34"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:W6D0Jt9Js9nuW6cj7WQE1KesI+gvtIGmDKXrrASfilk="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-shadowtls",
+      "version": "v0.2.2-0.20261130041900-48a23e99c5db",
+      "purl": "pkg:golang/github.com/sagernet/sing-shadowtls@v0.2.2-0.20261130041900-48a23e99c5db",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ad378bbb95c754adc14019ff7578119d702189b37e078f5a8dae9037a0e1a390"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:dnRMVU7O6mcCe+NG7mQ2qefFfGrJ6XPkALBgKZpGcKg="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-snell",
+      "version": "v0.0.0-20261130040758-408285b2f496",
+      "purl": "pkg:golang/github.com/sagernet/sing-snell@v0.0.0-20261130040758-408285b2f496",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "337d421f46ba65ce10e67538a84cd86b2b4b555aa14c36e2f7837c94d2c7ce2d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:ZUGbEh1Kvhsv9rwc7usnGFClhcyn3irbP7/13yJa1k4="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-tun",
+      "version": "v0.9.7-0.20261226025414-09853d2cb194",
+      "purl": "pkg:golang/github.com/sagernet/sing-tun@v0.9.7-0.20261226025414-09853d2cb194",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "da00478c40bc9eae87695f01b97a5cfaed10e34c01ca6856d16c8aa27f2032f0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:YEuZDiZOlHIfmbQcNeY7QP+Hhezi9bijBjuGtfD2ht4="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/sing-vmess",
+      "version": "v0.2.9-0.20261222105445-389585b06e6f",
+      "purl": "pkg:golang/github.com/sagernet/sing-vmess@v0.2.9-0.20261222105445-389585b06e6f",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2a81a0573374776adeaa46379bfc97a6f630cb2c38d4d736593c3e11f8c23549"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:e59a6JvRAh9QEIvZvRmDu2TEzF592huCMvLmizFZ3so="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/smux",
+      "version": "v1.5.50-sing-box-mod.1",
+      "purl": "pkg:golang/github.com/sagernet/smux@v1.5.50-sing-box-mod.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "43df443a40c24b561fb7509a8d0074443368f860e73cec2046e80654d1aec06f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:XkJcivBC9V4wBjiGXIXZ229aZCU1hzcbp6kSkkyQ478="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/sagernet/ws",
+      "version": "v0.0.0-20231204124109-acfe8907c854",
+      "purl": "pkg:golang/github.com/sagernet/ws@v0.0.0-20231204124109-acfe8907c854",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b68f73fdda63af79356083de31029bafee27492c5f0013a23fb563e37fe60b66"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:6uUiZcDRnZSAegryaUGwPC/Fj13JSHwiTftrXhMmYOc="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/spf13/cobra",
+      "version": "v1.10.2",
+      "purl": "pkg:golang/github.com/spf13/cobra@v1.10.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a00aae6fcd631e0fde52c98604452ff70e1b73c3b8a560d68db15aff5e26872d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/spf13/pflag",
+      "version": "v1.0.10",
+      "purl": "pkg:golang/github.com/spf13/pflag@v1.0.10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a246b8c9d3daa87d6c634cdfee1bdf7fa53d5817eeef4fa0c6da43edd12de4ca"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:4EBh2KAYBwaONj6b2Ye1GiHfwjqyROoF4RwYO+vPwFk="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/vishvananda/netlink",
+      "version": "v1.3.1",
+      "purl": "pkg:golang/github.com/vishvananda/netlink@v1.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "213c83dcc66cbeca2b83eca59d08649fa5ea96f463a8c014e8d6b6d5e601887e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:3AEMt62VKqz90r0tmNhog0r/PpWKmrEShJU0wJW6bV0="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/vishvananda/netns",
+      "version": "v0.0.5",
+      "purl": "pkg:golang/github.com/vishvananda/netns@v0.0.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "07804b88c922c2a6780efe392ffef9d126eac584384eb3eb17bcadd34cfa9422"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:DfiHV+j8bA32MFM7bfEunvT8IAqQ/NzSJHtcmW5zdEY="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/wlynxg/anet",
+      "version": "v0.0.5",
+      "purl": "pkg:golang/github.com/wlynxg/anet@v0.0.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5d6e471ccaa553e0cac56e17f8e44499f99ca1a1e37d80d5fdb3c64d4d50d02a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:J3VJGi1gvo0JwZ/P1/Yc/8p63SoW98B5dHkYDmpgvvU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/xtls/reality",
+      "version": "v0.0.0-20261108101329-4bb46b2afd8b",
+      "purl": "pkg:golang/github.com/xtls/reality@v0.0.0-20261108101329-4bb46b2afd8b",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3430f4d39e2419dc94a383903f243762f0afda533517a6d308438c7fe00b96bd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        },
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:fAn11r21QiUY2oAGwENWb5ummjhWwMcs2WzkbjDMh+k="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/yuin/gopher-lua",
+      "version": "v1.1.2",
+      "purl": "pkg:golang/github.com/yuin/gopher-lua@v1.1.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f7008875ea6784d67236c4598961001b546db2ec25ec19614619c83855681fd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:yF/FjE3hD65tBbt0VXLE13HWS9h34fdzJmrWRXwobGA="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "github.com/zeebo/blake3",
+      "version": "v0.2.4",
+      "purl": "pkg:golang/github.com/zeebo/blake3@v0.2.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65aaa3487c097fa0140f52041e8e6fe8214c244a29223fd4caaa60986192a08f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "CC0-1.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:KYQPkhpRtcqh0ssGYcKLG1JYvddkEA8QwCM/yBqhaZI="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "go.uber.org/multierr",
+      "version": "v1.11.0",
+      "purl": "pkg:golang/go.uber.org/multierr@v1.11.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2249b5d2fdce61f6ee661a679d8552599af084a761cbbc871da77641bddce0c3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "go.uber.org/zap",
+      "version": "v1.27.1",
+      "purl": "pkg:golang/go.uber.org/zap@v1.27.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "38760227142d38369069374c005707bc6b3c270a75f34fa3f17c48c863143cdc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:08RqriUEv8+ArZRYSTXy1LeBScaMpVSTBhCeaZYfMYc="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "go.uber.org/zap/exp",
+      "version": "v0.3.0",
+      "purl": "pkg:golang/go.uber.org/zap/exp@v0.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1a71ce6ea8df554dc002af9d18d6f1083a9b2782ee0c971b929314e86e8aebd3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:6JYzdifzYkGmTdRR59oYH+Ng7k49H9qVpWwNSsGJj3U="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "go4.org/netipx",
+      "version": "v0.0.0-20231129151722-fdeea329fbba",
+      "purl": "pkg:golang/go4.org/netipx@v0.0.0-20231129151722-fdeea329fbba",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e15f57de368c92b826010181906f26112ba3a0d7fde7d94c8a8c60c525dc4044"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:0b9z3AuHCjxk0x/opv64kcgZLBseWJUpBw5I82+2U4M="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/crypto",
+      "version": "v0.61.0",
+      "purl": "pkg:golang/golang.org/x/crypto@v0.61.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65d1f92aa6115ad9e15e0e636e2ab81ec10e3975a91c648a42b63183cc2c0bc0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:+NM0C+V6ik1W6g+IfnOCluS/oMe9xRcsUPWL5QRmLqU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/crypto",
+      "version": "v0.62.0",
+      "purl": "pkg:golang/golang.org/x/crypto@v0.62.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0dc2d6be83f19bd73f4a9e241b61eefcb4d5064dcfe3553ebf336af17a34d1c3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/crypto/x509roots/fallback",
+      "version": "v0.0.0-20261020153306-9f2b28d4331a",
+      "purl": "pkg:golang/golang.org/x/crypto/x509roots/fallback@v0.0.0-20261020153306-9f2b28d4331a",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "23a2f7fd5e693c276e8920ea60d7ed2c977d5f66dd933e6f0d021812e1964ed7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:V5oicZXS0oqZx30gY/apgSVD7YvNBfrIOdcMnlelJY4="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/exp",
+      "version": "v0.0.0-20240506185415-9bf2ced13842",
+      "purl": "pkg:golang/golang.org/x/exp@v0.0.0-20240506185415-9bf2ced13842",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6b4a2c206c65da1945186e59b9fdf8da26f13db40ee18a37f963c6ea053a665c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:vr/HnozRka3pE4EsMEg1lgkXJkTFJCVUX+S/ZT6wYzM="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/exp",
+      "version": "v0.0.0-20260410095643-746e56fc9e2f",
+      "purl": "pkg:golang/golang.org/x/exp@v0.0.0-20260410095643-746e56fc9e2f",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "de285d08489fcd4d420a8561501e75b5124db0a48121dfc26e811959f518db4e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:W3F4c+6OLc6H2lb//N1q4WpJkhzJCK5J6kUi1NTVXfM="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/mod",
+      "version": "v0.44.0",
+      "purl": "pkg:golang/golang.org/x/mod@v0.44.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8affc4bf325b5460f294b757d51a7a33cecd9419ab212a7f42a411f6e99429ad"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:hg0fDBZ88WVX4qybWUskhnZCKlW/QT+FsC6RL0a8DhQ="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/net",
+      "version": "v0.65.0",
+      "purl": "pkg:golang/golang.org/x/net@v0.65.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b3aebf558583782a18b000993e0c0c0322fd011db5170718cc4650a4c4dab36b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/sync",
+      "version": "v0.25.0",
+      "purl": "pkg:golang/golang.org/x/sync@v0.25.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c27da17d7e217dec0c2f8c715e5ce2b92815fa76fc08da13c41a73dd6a67dfe0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/sys",
+      "version": "v0.51.0",
+      "purl": "pkg:golang/golang.org/x/sys@v0.51.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "10f9cb628114e11cc863455fadc93013e1b666dc99267c37eb9125dabab4b02c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/term",
+      "version": "v0.49.0",
+      "purl": "pkg:golang/golang.org/x/term@v0.49.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e0fc940cf8fa0aeceb8badbdc36631aa16d62abe5f9f84de31b795236321dfa6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:oW3KVlANijdXEC55bgoaNdUeP5RwPj3Wlfc+I41q3+U="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/text",
+      "version": "v0.45.0",
+      "purl": "pkg:golang/golang.org/x/text@v0.45.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "548fc71c2caac7220b40ec9df5dd11f66f75879f9e27e674804825fb008521a0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:cld7bVBlRl50y3P0xk8sJHwwJGrV9w1Nl2dBJV9SHvs="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.org/x/time",
+      "version": "v0.15.0",
+      "purl": "pkg:golang/golang.org/x/time@v0.15.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8cfb20e915fa5d6c3fd264304233f8d71a3385e48a37819239c532ad9da27f84"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:bbrp8t3bGUeFOx08pvsMYRTCVSMk89u4tKbNOZbp88U="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.zx2c4.com/wireguard",
+      "version": "v0.0.0-20250521234502-f333402bd9cb",
+      "purl": "pkg:golang/golang.zx2c4.com/wireguard@v0.0.0-20250521234502-f333402bd9cb",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e40fbd4b585b8097e8d2577c2100c092f9844b44b09a6d6d640740e42e86f649"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:whnFRlWMcXI9d+ZbWg+4sHnLp52d5yiIPUxMBSt4X9A="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "golang.zx2c4.com/wireguard/wgctrl",
+      "version": "v0.0.0-20241231184526-a9ab2273dd10",
+      "purl": "pkg:golang/golang.zx2c4.com/wireguard/wgctrl@v0.0.0-20241231184526-a9ab2273dd10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "891d7800e23b98615e60cbe3016ffa05bd58826673b62bf3c30d2d13d7bdc954"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:3GDAcqdIg1ozBNLgPy4SLT84nfcBjr6rhGtXYtrkWLU="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20260921155816-b14227669459",
+      "purl": "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260921155816-b14227669459",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d6f2a8edbc6bb73c7808414c4d8fa5c3a7b36578799e4944eebd45354627a940"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:b0xCahf3FK2m2Cv0p4vTozGPWncCvLfwV86UNg8xWU8="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "google.golang.org/grpc",
+      "version": "v1.86.0",
+      "purl": "pkg:golang/google.golang.org/grpc@v1.86.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ba13c792751bd440cc9bef496a35a7097b7bee23af53d6234c897415964f31c8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:6fjQ2dP70r1tBE0hu+9JwTqJQFM4DtwWP/nh21yt97k="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "google.golang.org/protobuf",
+      "version": "v1.36.12",
+      "purl": "pkg:golang/google.golang.org/protobuf@v1.36.12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "68f8a3174aff42950fd9bd02c11b45c6986eb8060508d124d1c3dd6bf86b9be6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gopkg.in/yaml.v2",
+      "version": "v2.4.0",
+      "purl": "pkg:golang/gopkg.in/yaml.v2@v2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ede49e27c4cca6cdd2ec719aed8ea4d363710cceb3d411e7a786fbdec0d391fd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        },
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:D8xgwECY7CYvx+Y2n4sBz93Jn9JRvxdiyyo8CTfuKaY="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "layeh.com/gopher-luar",
+      "version": "v1.0.11",
+      "purl": "pkg:golang/layeh.com/gopher-luar@v1.0.11",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f782e0d530ab4f5eaed187c5531528b1ca2eee81618e18673d968c4bb8330cb2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:8zJudpKI6HWkoh9eyyNFaTM79PY6CAPcIr6X/KTiliw="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "lukechampine.com/blake3",
+      "version": "v1.3.0",
+      "purl": "pkg:golang/lukechampine.com/blake3@v1.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2fb0c0a64de6f558aadf0fc161caaf1d477adaed6b8ee60648e0fb44376de32b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:sJ3XhFINmHSrYCgl958hscfIa3bw8x4DqMP3u1YvoYE="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "lukechampine.com/blake3",
+      "version": "v1.5.3",
+      "purl": "pkg:golang/lukechampine.com/blake3@v1.5.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b2dce79125581947cfb6016c788c2dec5c0c81762e15f3e61a4960fefe8ccbf0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "flow:go:sum",
+          "value": "h1:q4Ru9Zisjt/knP3KQYuk63VDPnREbSOA6cuL6UwrDlI="
+        },
+        {
+          "name": "flow:hash:scope",
+          "value": "upstream module zip"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "flow",
+      "version": "0.1.0-2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "flowctl",
+      "version": "0.1.0-2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "flowd",
+      "version": "0.1.0-2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "flow-netd",
+      "version": "0.1.0-2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "462d2ec0e5415727ea644ce93c76dab0754f2a75ca3c752ad85a8cdff208c82d"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "sing-box",
+      "version": "1.14.12",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "xray",
+      "version": "26.12.22",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+        }
+      ]
+    }
+  ]
+}

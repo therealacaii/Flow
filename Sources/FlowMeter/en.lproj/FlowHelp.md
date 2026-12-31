@@ -7,7 +7,7 @@ Flow shows which apps use your Mac’s internet connection. You can also connect
 
 **Two arrows ↑↓ in the menu bar → compact panel → section in the main window.** Click the arrows, then pick a task.
 
-1. **See which app is using the internet.** Expand Apps and choose Speed. The list shows current download and upload rates. For yesterday, choose History → Yesterday.
+1. **See which app is using the internet.** Expand Apps and choose Speed. The list shows current download and upload rates. For yesterday’s usage, choose Traffic → Custom range → Yesterday.
 2. **Connect a VPN.** Click VPN at the bottom of the panel, then Add a server or subscription…. A form opens for the link from your VPN provider.
 3. **Limit an app’s speed.** Click the sliders at the bottom of the panel, then Add app. Choose an application on your Mac. The New limit form opens.
 
@@ -16,13 +16,15 @@ Flow shows which apps use your Mac’s internet connection. You can also connect
 Find the section you need and put the panel away while staying connected.
 
 1. Click ↑↓ in the menu bar. The top figures show download and upload speeds. The graph covers the last minute. The session total at the bottom includes data received and sent since the time shown.
-2. Expand Apps. Choose Volume for accumulated usage or Speed for the most recent sample. Click an app to see its history. Click a spike on the graph to open history around that time.
+2. Expand Apps. Choose Volume for accumulated usage or Speed for the most recent sample. Click an app to see its usage today. Click a spike on the graph to see usage for the selected second.
 3. Choose a section by its name at the bottom of the panel. The panel closes and the section opens in the main window. The same sections have keyboard shortcuts.
-**History** (⌘1, clock) shows which apps transferred data and when. **Diagnostics** (⌘2, connected dots) tests Flow’s connection to the selected service.
+**Traffic** (⌘1, graph) shows current speeds and usage by app over the selected period. **Diagnostics** (⌘2, connected dots) tests Flow’s connection to the selected service.
 **Limits** (⌘3, sliders) opens the rules for apps. **VPN** (⌘4, network) opens servers and connection settings.
 4. You can also switch sections in the main window’s sidebar. Click ↑↓ again to return to the panel.
 
-**Reduce background activity.** Click the gear and find Monitoring. App traffic powers the graph, rates and session totals. Wi-Fi and Ethernet counters power Mac network in History. Turn both switches off to stop traffic collection entirely. Existing history stays available. Hiding sections only changes the panel layout.
+**Reduce background activity.** Click the gear and find Monitoring. App traffic powers the graph, rates and session totals. Wi-Fi and Ethernet counters supply the figures for Mac network in Traffic. Turn both switches off to stop new measurements in Traffic. Hiding sections only changes the panel layout.
+
+Diagnostics, VPN checks and the limits component work independently of monitoring. To stop automatic checks of saved domains, turn off Recheck when the network changes in Diagnostics. To pause rules and quota tracking, choose Turn off component in Limits.
 
 **Updating Flow.** Quit the old version before replacing the app. Your settings and limits stay available under the same user account on the same Mac. When upgrading from 2.5.x, Flow imports diagnostic settings and loads your previous subscriptions and VPN rules when you open VPN, provided there is no newer vault. macOS may ask for Keychain access. Connect the VPN and start limits manually.
 
@@ -30,15 +32,29 @@ Expand the VPN row to see the server list. The power button beside the status st
 
 Expand VPN and use Server list to switch between lists if you have more than one. Click Check latency to see response times. Cancel check stops the test. The circular arrow beside the status refreshes the selected subscription.
 
-**Escape** or a click outside hides the panel. Choose **Quit** or press **⌘Q** to disconnect Flow’s VPN and local proxy, stop the limits module and close the app. If shutdown needs your attention, Flow stays open and displays a message.
+**Escape** or a click outside hides the panel. To quit, choose **More** (three dots) → **Quit Flow** or press **⌘Q**. If the menu says “Disconnect VPN and Quit…” or “Stop Proxy and Quit…”, click Quit Flow to confirm. Pressing Return selects Cancel.
 
-## History
+Flow stops the VPN, local proxy and limits component before quitting. Traffic may go directly to the internet once protection stops. If shutdown needs your attention, Flow stays open and displays a message.
 
-Open History in the Flow sidebar to compare data use by app over time, investigate a spike or measure a single download. History also works with the VPN off.
+## Traffic
+
+Open **Traffic → Now** to see download and upload speeds, a graph of the last minute and a list of active apps. Choose Volume to see usage since you launched Flow. Measurements also work with the VPN off.
+
+Click Traffic at the bottom of the panel or press ⌘1 to open **Now**. Switching sections in the main window’s sidebar preserves the selected period.
+
+In the compact panel or in Now, click an app to open **Today** for that app. Click a spike on the graph to open a minute of history with that second highlighted and see how much data each app transferred.
+
+### History: choose a custom range and compare usage
+
+**Today** shows usage since midnight in your Mac’s time zone. **7 days** and **30 days** are rolling periods ending at the current time.
+
+Open **Custom range**. The 15 min, Hour and 24 hours buttons immediately show the last 15 minutes, hour or 24 hours. The graph updates automatically. Yesterday shows the previous calendar day. For a fixed interval, enter dates and times in From and To, then click **Show**.
+
+Turn on **Compare** to include the interval of the same length immediately before the one you selected. For example, if you select 10:00 to 12:00, Flow also shows usage from 08:00 to 10:00. With no selection, Flow compares the entire visible period. Both intervals must fit within the last 30 days. If the comparison requires older history, Flow shows only the selected interval.
 
 ### Which app used the most data yesterday?
 
-1. In History, click **Yesterday** next to Day. Flow opens the previous calendar day in your Mac’s time zone. To set your own range, open the **Choose dates** calendar, enter From and To and click **Show**. The Day preset covers the most recent 24 hours.
+1. In Traffic, choose **Custom range → Yesterday**. This covers the previous calendar day in your Mac’s time zone.
 2. Choose **Volume**. Check the dates and “Recorded … of …” below the graph. If you see a selection, click Full graph to clear it. Under Apps, clear the search field and set **Sort by** to **Total**. The first app received and sent the most data combined during the time Flow measured.
 3. Check the direction. If Photo Archive received 40 MB and sent 600 MB, most of its 640 MB left your Mac. Choose **Received** or **Sent** in the sorting menu to find the largest downloader or uploader separately.
 
@@ -48,7 +64,7 @@ For the total across network interfaces, expand **Mac network**. Leave **All int
 
 In **Search apps**, enter an app name or part of its path. The list shows matching apps for the selected time. Click a name to see that app’s graph and volume. **All apps** takes you back to the full list.
 
-Click the sliders in an app’s row to open the limit editor. If a history entry combines several copies of an app, Flow asks you to choose the copy on your Mac. To measure one download, click **Record activity** at the top of History. You can choose an app and start a separate recording there.
+Click the sliders in an app’s row to open the limit editor. If a history entry combines several copies of an app, Flow asks you to choose the copy on your Mac. To measure one download, click **Record activity** at the top of Traffic. You can choose an app and start a separate recording there.
 
 ### Find a spike on the graph
 
@@ -59,9 +75,15 @@ Click the sliders in an app’s row to open the limit editor. If a history entry
 
 ### Why data totals differ
 
-Hatching marks gaps, such as time when Flow was closed. “No measurements” means the amount is unknown. “No traffic” means Flow recorded no transfers during the measured time. If History shows an error while loading, click Retry. One-second detail is available for the last 15 minutes. One-minute records are kept for 30 days and survive a restart.
+Hatching marks gaps, such as time when Flow was closed. “No measurements” means the amount is unknown. “No traffic” means Flow recorded no transfers during the measured time.
 
-The table counts app connections visible to macOS, including local transfers. Flow groups helpers with their apps when it can. When a VPN is running, one transfer can appear under both an app and the VPN. The panel’s session total starts when you launch Flow.
+If Flow reports an error loading history, click Retry. If saving fails, Flow retries automatically. The queue holds 300 samples. When it fills up, Flow skips new samples and reports how many it skipped and when.
+
+One-second detail is available for the last 15 minutes. If the graph or the comparison interval starts earlier, Flow normally shows both intervals in one-minute steps. The archive covers the last 30 days.
+
+If Flow records bytes without a measurement duration, those bytes count towards Volume. Average rate includes only bytes recorded over a known duration. Flow excludes gaps from the time used to calculate the rate.
+
+The table counts app connections visible to macOS, including local transfers. Very short connections can fall between samples. Flow groups helpers with their apps when it can. When a VPN is running, one transfer can appear under both an app and the VPN. The panel’s session total starts when you launch Flow.
 
 To check your Mac’s own counters, return to **All apps** and expand **Mac network** below the table. If you used Wi-Fi and Ethernet during the period, **All interfaces** shows the sum of their measured bytes. Pick an interface to see its contribution. These figures include local connections, network overhead and VPN traffic.
 
@@ -101,29 +123,31 @@ Choosing **Check availability** from a website rule’s context menu in VPN open
 Use Limits to cap an app’s speed, give it a daily or monthly data allowance, or block new internet connections. Some apps can also run entirely offline.
 
 1. Click **Limits** in the main window’s sidebar or the sliders at the bottom of the compact panel. The card at the top shows the network component’s status. Below it are the rules for individual apps and any active offline launches.
-2. Click **Add app**, select the copy you use in Finder and click **Choose**. The New limit form opens. The sliders beside an app in History open the same editor. If the app already has a rule, the editor opens its saved settings.
+2. Click **Add app**, select the copy you use in Finder and click **Choose**. The New limit form opens. The sliders beside an app in Traffic open the same editor. If the app already has a rule, the editor opens its saved settings.
 3. For a temporary speed cap, follow the steps below. For a daily allowance, a block or an offline launch, see **Quotas, blocking and offline launches**.
 
 ### Limit an app’s speed temporarily
 
 1. To leave bandwidth for a video call, enter **500** in **Download (KB/s)**. The app’s covered connections share that download rate. Leave **Upload (KB/s)** empty if uploads can run at full speed.
-2. Choose **Rule duration → 15 minutes** and click **Save rule**. The list shows the app name, folder, limit and expiration time. The 15 minutes start when you save. Choose Date and time… for a specific end time or No expiration for a continuing rule.
+2. Choose **Rule duration → 15 minutes** and click **Save rule**. The timer starts when you save. If the component is off, choose **15 minutes after activation** to start the timer when the component first connects. Restarting it keeps the original end time. Choose Date and time… for a specific end time or No expiration for a continuing rule.
 3. If the component is off, click **Turn on component → Turn on**. On first use, macOS may ask you to allow the Mitmproxy Redirector network extension and its network configuration. Click Cancel startup if you want to stop while Flow is waiting. The saved rule stays in the list. To apply it later, allow the extension as directed by macOS and turn the component on in Flow.
 4. Once Flow has submitted the rules, start a **new** download from a public site in the selected app. **No matching connections observed yet** changes to **The component handled a matching connection**. This confirms that the component saw traffic covered by the rule.
 
 ### Edit, pause or remove a limit
 
-**Edit one rule.** Click Edit in the app’s row, change the speed, quota or duration and click Save rule. For an existing deadline, Keep existing expiration leaves the end time in place. Flow sends the changes to the running component automatically.
+**Edit one rule.** Click Edit in the app’s row and change the speed, quota or duration. Keep existing expiration is available until the rule expires. If you see Expired, choose a new duration or No expiration. Click Save rule. Flow sends the changes to the running component.
 
 **Remove one limit.** In the example the rule shows Expired after 15 minutes. To lift it early or remove an expired rule from the list, click the trash button in its row and confirm Delete. The row disappears.
 
 **Pause all ordinary rules.** Click Turn off component. The rules remain in the list. Turn on component resumes the rules that are still in date. Turn the component on again after restarting Flow.
 
+If you see “Component shutdown could not be confirmed”, start the component and turn it off again. When you save a rule, Flow sends it to the running component. Test it on a new connection because the macOS extension does not confirm each change.
+
 ### When a limit seems ineffective
 
 Expand **Which connections are covered?** below the list. The component manages new outgoing connections from the app and its helpers to public addresses, including replies. Connections to the local network, private addresses (including those reached through a VPN) and proxies on this Mac may still carry data. Existing and incoming connections can also stay active.
 
-Check the rule’s expiration and the app folder in its row. If the row says App moved or deleted, add the app from its current location. If History showed a helper process, use Add app to choose the app that owns it. If a transfer began before the rule took effect, save your work, quit the app, reopen it and start a new download.
+Check the rule’s expiration and the app folder in its row. If the row says App moved or deleted, add the app from its current location. If you selected a helper process in Traffic, use Add app to choose the app that owns it. If a transfer began before the rule took effect, save your work, quit the app, reopen it and start a new download.
 
 ## VPN
 
@@ -150,10 +174,10 @@ Flow shows a pending status while it checks the main exit. A green dot means App
 
 Record a download from start to finish to see how much data the app received and sent during that time.
 
-1. In **History**, click **Record activity**. Choose the app you want to measure. If it has yet to appear, choose **All apps**.
+1. In **Traffic**, click **Record activity**. Choose the app you want to measure. If it has yet to appear, choose **All apps**.
 2. Click **Start recording**. When you see **Recording in progress**, switch to the app and start your download. For a short transfer, start recording a couple of seconds early.
 3. A couple of seconds after the download finishes, return to Flow and click **Stop recording**. The recording summary shows the time range, duration and data totals. If you recorded all apps, find yours in the table.
-4. Click **Back to history** to return to the graph. Use **Recording summary** to see the result again.
+4. Click **Back to traffic** to return to the graph. Use **Recording summary** to see the result again.
 
 The total includes complete samples inside the recording period. It also includes background traffic from the selected app. If there are no complete samples, try recording again with a few extra seconds at each end.
 
@@ -164,11 +188,13 @@ Choose what should stop: transfers after a daily or monthly allowance runs out, 
 ### Set a daily or monthly quota
 
 1. Open **Limits → Add app** or click **Edit** on an existing rule. Enter, for example, **200** in **Quota (MB)**. Set Period to Day or Month. Downloads and uploads on covered connections count towards the same allowance.
-
-Flow charges bytes to the allowance when they are admitted for transfer. If the subsequent write fails, the remaining allowance can decrease even though the transfer failed. A quota read error stops the component and shows a reason. After addressing it, choose **Retry startup**.
 2. Choose what happens after 200 MB. Leave **Speed after quota (KB/s)** empty to block further transfers. Enter a value such as **100** to let them continue at a reduced rate. If you already set a lower cap for a direction, the lower cap applies.
 3. Set the rule duration, click **Save rule** and turn on the component. The app’s row shows the amount remaining and the next reset time. If the app downloads 120 MB and uploads 20 MB over covered connections, 60 MB of the 200 MB remains.
 4. A daily allowance resets at midnight on your Mac. A monthly allowance resets at the beginning of the next calendar month. Rule duration determines when the rule itself expires. Turning the component off and back on preserves usage for the current period. Use the trash button in the row to remove the rule.
+
+Flow charges bytes to your allowance before sending them. If the transfer fails, your remaining allowance may still decrease.
+
+If the component cannot read or write the quota database, it may fail to start or stop running. Other limits may also stop working. Check access to storage and free disk space, then click **Retry startup**. If Flow detects a missing or replaced database, startup may remain blocked. Keep the database files and their marker intact. Removing them to reset usage can prevent startup.
 
 ### Block new internet connections
 
@@ -187,10 +213,16 @@ Flow charges bytes to the allowance when they are admitted for transfer. If the 
 Refresh your provider’s list, compare exit latency and change settings shared by all servers in a subscription.
 
 1. In **VPN → Lists and Servers**, choose a list. Click **Refresh subscription** to fetch its current servers. Refresh is available for a saved subscription link. If it fails, the previously saved list remains available.
-2. Expand the row showing your selected server. **Check latency** measures the time for an HTTPS request to Apple through servers in the list. The measurement time is available alongside the result. Search filters the visible rows.
+2. Expand the row showing your selected server. **Check latency** measures the time for an HTTPS request to Apple through servers in the list. “Before network change” and “Previous session” mark older results. Run the check again for current latency. The tooltip includes the date and time.
 3. **Automatic** picks from servers that respond within the available time, up to 12 seconds for a normal connection. After connecting, **Primary server** shows which one Flow picked.
 
 Flow saves a routine refresh automatically. If a newly added server disables certificate verification, Review import opens. Read the warning. Cancel keeps your previous list. Save list accepts the update.
+
+### When Flow contacts Apple
+
+When you check latency or connect with Automatic selected, Flow requests `www.apple.com/library/test/success.html` over HTTPS through the servers it tests. It also uses this request to find a working Happ proxy. In system tunnel mode, Flow checks the main exit after connecting and about once a minute while the tunnel is ready for checks. Switching servers can trigger another check. Server groups run separate checks.
+
+Apple sees the exit IP address and normal HTTPS request details, including the page path and client headers. Flow does not add your subscription link or identifier, browsing history or traffic records to this request.
 
 ### Manage a list
 
@@ -202,7 +234,11 @@ For a single server, Flow accepts compatible SOCKS4/4a/5, HTTP/HTTPS, Shadowsock
 
 From a file or HTTPS subscription you can import plain text or Base64 link lists, Clash/Mihomo YAML server entries, and sing-box or Xray JSON. Compatible sing-box JSON also supports OpenConnect, Snell, Hysteria and password-based SSH with a pinned host key. Use a single-peer .conf for WireGuard or a client .ovpn with inline credentials for OpenVPN. External key files, interactive sign-in, scripts and AmneziaWG extensions are unsupported. After import, configure routes and DNS in Flow.
 
-When Flow checks or refreshes an HTTPS subscription, the provider receives a persistent Flow identifier, your Mac device type and the macOS version. The compatibility user agent is Potok/2.2. Links with the same scheme, host and port share one identifier. Redirects to another host or port do not receive that identifier.
+### What your subscription provider receives
+
+When you click Check subscription, Flow generates a random identifier (UUID) and saves it in the encrypted VPN store before the first request. If saving fails, Flow skips the request. Your provider may receive the UUID before you click Save list. It stays on your Mac even if the download fails or you cancel the import.
+
+When checking or refreshing links with the same scheme, host and port, Flow sends the same UUID in the `x-hwid` header. This lets the provider link those requests. Flow also sends the device type (Mac), operating system (macOS) and OS version. Flow omits the UUID and device headers on redirects to a different host or port. The compatibility user agent is `Potok/2.2`.
 
 ## Choose which traffic uses the VPN
 
@@ -213,7 +249,9 @@ Choose whether the server handles your whole internet connection, a site, an app
 3. To use the server for one site or app, choose **Selected sites and apps**. Expand VPN rules. For example, enter `notes.example.org` in the domain or link field and click Add site. For an app, click Add app… and select it in Finder. In its row, choose Main server or a named exit. Click **Save with the number of changes**. New matching connections use that exit. Other connections go directly unless another rule applies.
 
 If you see **Saved rules haven’t been applied**, read the reason. A notice that the previous route is still active means the tunnel is using the last confirmed settings. When Flow offers to retry, click **Retry Applying** or **Reconnect VPN**. If the VPN is off, **Connect with Saved Rules** may be available. To change the destination, click **Fix Rules…**. If Flow asks you to restore the VPN first, start with **Restore VPN**. A removed rule is still listed while it remains active in the tunnel.
-4. Confirm reconnection if Flow prompts you. After connecting, read **Active VPN scope**. If Flow shows saved changes underneath, the scope in this line is the one currently in effect.
+4. Confirm reconnection if Flow prompts you. After connecting, read **Active VPN scope**.
+
+If you see **VPN rules unconfirmed**, the current route is unknown. Neither the saved rules nor the last confirmed settings establish which route your traffic is taking. Pause sensitive transfers and wait for confirmation. If Flow asks you to reconnect, remember that Disconnect VPN releases kill switch protection and traffic may go directly to the internet. Check the VPN status and scope again after connecting.
 
 ### Choose an IP network
 
@@ -221,11 +259,13 @@ In IP networks and exclusions…, choose Selected networks only. Under Networks 
 
 To route connections to one LAN device differently, add its IPv6 address as a `/128`, for example `fd12:3456::20/128`. In Order and conditions…, choose an app or port and set its action. When a rule selects Direct, Flow checks whether the device is reachable on the local interface. For a direct connection to the captured address, Flow can use link-local addresses. This requires the neighbor to respond from its link-local address. If Flow cannot confirm the neighbor, the request fails. For the VPN server action, the device must be reachable from the VPN server.
 
+A full tunnel uses Cloudflare (`1.1.1.1`) by default for DNS over HTTPS. You can choose a different DNS provider in the list settings. This leaves the UDP test address for server groups unchanged.
+
 ### Add several sites and test your draft
 
 1. Under VPN rules, click **Paste a list…**. Enter one domain or link per line, then choose a server. Check how many sites will be added and how many rows are duplicates or invalid.
 2. Click **Add sites**. The new rows appear in the draft. Use Search apps and domains to find a rule. Click the minus button beside a rule to remove it from the draft.
-3. Click **Test a rule**. Enter a site and optionally choose an app. Expand IP, port and protocol to specify more details. Compare Now with After applying changes. Rule conflicts can show which earlier rule takes priority. The preview predicts the path for the conditions you enter.
+3. Click **Test a rule**. Enter a site and choose an app if needed. Expand IP, port and protocol to specify more details. Compare “Under saved rules” with “Under the draft rules” when you have unsaved changes. “Under active rules” shows the prediction for the confirmed connection settings. Rule conflicts shows which earlier rule takes priority. Record a new connection to check the actual path.
 4. Return to VPN. Click Save with the change count, or Cancel to discard the draft. After saving, **Restore previous rules** brings back the previous list when available. If protection is active, confirm with Restore rules.
 
 ### When several rules could match
@@ -236,11 +276,29 @@ A site rule includes its subdomains. Pasting a page link lets Flow look for rela
 
 In Rule details, Match this host exactly matches only the name you enter. For example, a rule for example.org would skip shop.example.org. To temporarily skip the entire rule, turn off Enable rule, click Done and save the draft.
 
+### Transfer rules between Mac and Linux
+
+In Order and conditions…, open **Transfer rules** next to Test a rule. SwiftPM builds without `FLOW_POLICY_ARCHIVE` hide this menu.
+
+1. Choose **Export draft to JSON…** → Export…. A version 1 `flow-routes` file (1 to 256 rules, up to 256 KiB) preserves rule order, actions, the default route, domains with or without subdomains, IP networks, ports and TCP or UDP conditions. **Domains and IP addresses appear in plain text.** Flow uses placeholders for app paths, group names and servers. It leaves out subscription links and keys.
+2. On the Mac, choose **Import rules from JSON…**. For each placeholder such as `app-1`, choose App (including built-in helpers) or Single process again. For a single process, enter the full path to its executable. Assign each placeholder such as `server-1` to a server or group in Flow on this Mac. Happ is unavailable here.
+3. Check the order and review direct routes, which bypass the VPN. Click **Replace draft**. If you have unsaved changes, confirm that you want to replace them. The active rules stay in place. Review the draft, click **Save** in the editor and check Active VPN scope.
+
+The file does not set tunnel scope. On a Mac, transfer requires a full tunnel with no exclusions and the main server as the default, or a local proxy with the original tunnel settings. A proxy covers only traffic that apps send through it.
+
+On Linux, an app rule matches an executable. By default, the Linux tunnel does not support app or launch group rules. The experimental **Internet traffic control** option is for a single user with local console access and one VPN server. In this mode, Flow blocks traffic from other users and unverified apps. This can interrupt some system services and remote access.
+
+The Mac importer requires Proxy as the default route and a domain, app or IP network in each rule. It cannot apply Linux launch groups. Flow cannot export a draft containing disabled rules or related domains in version 1.
+
 ### Choose and check a server group
 
 Open **Server groups → Choose group → New group** and name the group. Click Add server to group, choose a list, then a server. Use the arrows beside the servers to change their order. Primary and backups uses the first available server for new connections. Fastest available compares latency. Save the group, then select it in a site or app row in place of an individual server. If the whole group goes down, matching traffic pauses by default. The group editor lets you allow a direct connection. If a server assigned to a rule disappears from its subscription, matching connections are blocked until you assign a different exit.
 
 To find the server a group is using, open it again under Choose group. When status information is available, Flow shows the active server and why it was selected. Separate TCP and UDP lines appear if their results differ. Delete group asks for confirmation. Traffic matching rules assigned to a deleted group pauses until a different exit is assigned.
+
+When the tunnel or local proxy starts, Flow automatically checks servers in groups assigned to enabled rules, including backup servers. The next round starts 30 seconds after the previous round ends, even when you are not visiting any sites. For TCP, Flow requests Apple’s test page over HTTPS. For UDP, it sends a DNS query for the root name servers (NS) to `1.1.1.1:53`. This query contains no names of sites you visit.
+
+Flow tests only the protocols each server supports. After two consecutive failures on one protocol, Flow marks the server unavailable for that protocol and selects an exit for new connections again. While the kill switch is active, the group cannot fall back to a direct connection even if you allowed it in the group editor.
 
 ### Protect selected traffic during an outage
 
@@ -258,6 +316,10 @@ A proxy forwards requests on behalf of an app. Use it for an app that lets you e
 4. When finished, restore the app’s usual network settings and click **Disconnect** under Local proxy. To return the list to system VPN mode, turn TUN on again in the editor.
 
 During startup, click Cancel startup to stop the attempt. When the proxy is running, Primary server shows its current exit. If Reconnect appears, click it to apply the saved selection or settings. Check the server name and open your site again in the app using the proxy.
+
+If the standard local proxy engine stops unexpectedly after the port is ready, Flow tries to restart it up to three times, waiting 2, 4 and 8 seconds before successive attempts. After 60 seconds of uninterrupted operation, all three attempts are available again. Click **Cancel startup** while waiting to stop retries. If the attempts run out, check the server and start the proxy manually.
+
+These retries do not apply to the system tunnel, Happ, checks or server switches. Flow also skips retries if the first launch fails before the port is ready or the port is already in use.
 
 If you see “Startup error”, open **Rules and port…**, choose a free port and try starting the proxy again. Set the same port in your app. Local port ready confirms that Flow is listening on the Mac. Check site availability in the app using the proxy.
 
@@ -280,8 +342,15 @@ Change the language of Help, adjust the panel and find out what Flow keeps on yo
 1. Click the gear in the panel or Settings… at the bottom of the main window. With Flow active, ⌘, opens the same window.
 2. Choose Language. The interface and built-in Help switch together. Click Open Help in the Help section. With a Flow window active, you can also choose Help → Flow User Guide from the menu bar.
 3. Choose a theme under Appearance. The menu bar panel settings control transparency and animation. Flow respects the macOS Reduce Transparency and Reduce Motion settings. About shows the app version.
+4. In Updates, you can turn off **Check for Updates Automatically**. By default, Flow checks GitHub at launch and every 12 hours. If a check fails, Flow retries after 30 minutes. Stopping traffic monitoring leaves update checks on. You can use **Check for Updates** even with automatic checks off.
 
-History stores times, amounts and app names. Diagnostics keeps the domains you add and their test results. Flow encrypts subscription links, server settings and VPN rules and saves them in `~/Library/Application Support/io.github.therealacaii.Flow/VPN/profiles.sealed`. macOS Keychain holds the key to open it.
+**History.** On your Mac, `History.sqlite` stores transfer times and amounts, network interface data, app names and known app paths. Flow keeps about 5 extra minutes of one-second data beyond the usual 15 minutes for a graph you already have open. Cleanup removes one-second records older than about 20 minutes and one-minute records older than 30 days. Flow separately clears app details that no longer have archive entries. Cleanup runs at launch, about once an hour even with monitoring off, and during history writes. Data may remain longer while Flow is closed or the database is unavailable.
+
+**Quotas.** A separate database, `budget.sqlite3`, stores the rule identifier, period type and start date, and bytes charged. The `budget.sqlite3.initialized` marker stores the database file number. These records have no automatic expiry. Starting a new period or deleting a rule leaves earlier records in place.
+
+**Diagnostics and limits.** Flow keeps saved domains and test results in `routes.json` and app limits and paths in `rules.json`.
+
+**VPN.** Flow encrypts subscription links and identifiers, server settings and VPN rules and saves them in `~/Library/Application Support/io.github.therealacaii.Flow/VPN/profiles.sealed`. macOS Keychain holds the key. VPN profile encryption does not cover the history and quota databases or the diagnostics and limits files.
 
 ## macOS permissions
 
@@ -335,7 +404,7 @@ Find the symptom you see on screen and start with its first check.
 
 ### Data totals differ
 
-1. In History, check the interval below the graph. Click Full graph to clear a selection if you want to compare the whole period. Check how much time Flow actually recorded.
+1. In Traffic, check the interval below the graph. Click Full graph to clear a selection if you want to compare the whole period. Check how much time Flow actually recorded.
 2. Compare the same source over the same interval. The app table includes local connections, Mac network shows interface counters, and your provider counts traffic at its end. With a VPN, one transfer can appear under both the app and the VPN.
 
 ### The speed limit has no effect

@@ -1,5 +1,26 @@
 import SwiftUI
 
+extension VPNModel {
+    var quitConfirmationTitle: String? {
+        if tunnel.quitStopStatus != .stopped || tunnel.protectionActive || selectingTunnelServer {
+            return tr("Отключить VPN и выйти…")
+        }
+        if proxyAction != nil || engine.state == .starting || engine.state == .connected {
+            return tr("Остановить прокси и выйти…")
+        }
+        return nil
+    }
+}
+
+extension VPNTunnelSettings {
+    var trafficTitle: String {
+        if mode == .split {
+            return includedCIDRs.isEmpty ? tr("Выбрать трафик…") : tr("Выбранные IP-сети")
+        }
+        return defaultDirect ? tr("Отдельные сайты и приложения") : tr("Весь интернет с учётом правил")
+    }
+}
+
 struct FlowPanelVPN: View {
     @ObservedObject var model: VPNModel
     let scrolls: Bool

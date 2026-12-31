@@ -163,6 +163,7 @@ final class TunnelPeer: Sendable {
         var recoveryCount: UInt64 = 0
         var policyRevision: UInt64 = 0
         var exit: Int?
+        var channelLost = false
     }
     private let status = OSAllocatedUnfairLock(initialState: Status())
 
@@ -203,13 +204,24 @@ final class TunnelPeer: Sendable {
 
     func guardPolicyRevision() -> UInt64 { readStatus().policyRevision }
 
-    func exitStatus() -> Int? { readStatus().exit }
+    func confirmsPolicyRevision(_ expected: UInt64) -> Bool {
+        let value = readStatus()
+        return !value.channelLost && value.exit == nil && value.policyRevision == expected
+    }
+
+    // Transport loss ends supervision, but is not a terminal acknowledgement.
+    func exitStatus() -> Int? {
+        let value = readStatus()
+        return value.channelLost ? 21 : value.exit
+    }
+
+    func terminalStatus() -> Int? { readStatus().exit }
     func guardState() -> GuardState { readStatus().guardState }
     func guardRecoveryCount() -> UInt64 { readStatus().recoveryCount }
 
     private func readStatus() -> Status {
         status.withLock { value in
-            for _ in 0..<32 where value.exit == nil {
+            for _ in 0..<32 where value.exit == nil && !value.channelLost {
                 var byte: UInt8 = 0
                 let count = recv(handle.fileDescriptor, &byte, 1, MSG_DONTWAIT)
                 if count == 1 {
@@ -228,7 +240,7 @@ final class TunnelPeer: Sendable {
                     default: value.exit = Int(byte)
                     }
                 } else if count == 0 || (errno != EAGAIN && errno != EINTR) {
-                    value.exit = 21
+                    value.channelLost = true
                 } else {
                     break
                 }

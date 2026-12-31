@@ -1,0 +1,80 @@
+name: CodeQL
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 3 * * 2'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  analyze:
+    name: ${{ matrix.lang }} (${{ matrix.runner }})
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {lang: actions, mode: none, runner: ubuntu-24.04}
+          - {lang: javascript-typescript, mode: none, runner: ubuntu-24.04}
+          - {lang: python, mode: none, runner: ubuntu-24.04}
+          - {lang: rust, mode: none, runner: ubuntu-24.04}
+          - {lang: c-cpp, mode: manual, runner: ubuntu-24.04}
+          - {lang: c-cpp, mode: manual, runner: macos-26}
+          - {lang: swift, mode: manual, runner: macos-26}
+          - {lang: go, mode: manual, runner: ubuntu-24.04}
+          - {lang: go, mode: manual, runner: macos-26}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        if: matrix.lang == 'go'
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.lang }}
+          build-mode: ${{ matrix.mode }}
+          queries: security-extended
+      - name: Build SwiftUI, AppKit and XPC
+        if: matrix.lang == 'swift'
+        env:
+          RUSTUP_TOOLCHAIN: '1.95.0'
+          CARGO_PROFILE_DEV_BUILD_OVERRIDE_STRIP: none
+          CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP: none
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          FLOW_POLICY_ARCHIVE=$(bash Scripts/build-policy.sh arm64)
+          export FLOW_POLICY_ARCHIVE
+          # CodeQL may launch the build under Rosetta on an ARM64 runner.
+          lipo "$FLOW_POLICY_ARCHIVE" -verify_arch arm64
+          swift build --arch arm64 --force-resolved-versions
+      - name: Build Darwin host and peer checks
+        if: matrix.lang == 'c-cpp' && runner.os == 'macOS'
+        run: |
+          xcrun clang -c Scripts/vpn-engine-host.c -o "$RUNNER_TEMP/host.o"
+          xcrun clang -c Backend/native/capture/peer.c -o "$RUNNER_TEMP/peer.o"
+      - name: Build Linux system helper
+        if: matrix.lang == 'c-cpp' && runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsystemd-dev
+          make -B -C linux/flow-netd flow-netd tests/netd tests/client
+      - name: Trace the patched Linux engines in the workspace
+        if: matrix.lang == 'go' && runner.os == 'Linux'
+        run: FLOW_ENGINE_CACHE="$PWD/.build/engine-src" bash linux/engines/build.sh "$RUNNER_TEMP/bin" amd64
+      - name: Trace the patched macOS engines in the workspace
+        if: matrix.lang == 'go' && runner.os == 'macOS'
+        run: FLOW_ENGINE_CACHE="$PWD/.build/engine-src" bash Scripts/prepare-vpn-engine.sh "$RUNNER_TEMP/QA.app"
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          category: /language:${{ matrix.lang }}/runner:${{ matrix.runner }}

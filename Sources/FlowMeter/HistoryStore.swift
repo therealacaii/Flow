@@ -55,13 +55,15 @@ struct HistoryRow: Identifiable, Sendable {
     let owner: HistoryOwner
     let amount: HistoryAmount
     let measuredAmount: HistoryAmount
+    let adapterCovered: Double
     var id: String { owner.key }
     var order: Double { Double(amount.received) + Double(amount.sent) }
 
-    init(owner: HistoryOwner, amount: HistoryAmount, measuredAmount: HistoryAmount? = nil) {
+    init(owner: HistoryOwner, amount: HistoryAmount, measuredAmount: HistoryAmount? = nil, adapterCovered: Double = 0) {
         self.owner = owner
         self.amount = amount
         self.measuredAmount = measuredAmount ?? amount
+        self.adapterCovered = adapterCovered
     }
 }
 
@@ -88,6 +90,7 @@ struct HistoryReport: Sendable {
     let points: [HistoryPoint]
     let gaps: [DateInterval]
     let rows: [HistoryRow]
+    var adapterCovered: Double = 0
     var apps: [HistoryRow] { rows.filter { !$0.owner.isAdapter } }
     var adapters: [HistoryRow] { rows.filter { $0.owner.isAdapter } }
 }
@@ -95,6 +98,9 @@ struct HistoryReport: Sendable {
 struct HistoryDashboard: Sendable {
     let chart: HistoryReport
     let detail: HistoryReport
+    var saved: Date? = nil
+    var writePending = false
+    var previous: HistoryReport? = nil
 }
 
 struct HistoryArchiveError: LocalizedError {
@@ -106,12 +112,15 @@ private enum SQLValue {
     case integer(Int64), real(Double), text(String), null
 }
 
-// Accessed only from HistoryRepository's serial queue.
+// Each connection belongs to exactly one repository queue.
 final class HistoryStore {
     private let db: OpaquePointer
     private var statements: [String: OpaquePointer] = [:]
-    private var ids: [HistoryOwner: Int64] = [:]
+    private var ids: [String: (owner: HistoryOwner, id: Int64)] = [:]
+    private var ownerVersion: Int64?
+    private var needsOwnerSweep = true
     private var lastPrune = Date.distantPast
+    private var cachedChart: (version: Int64, cutoff: Int64, appID: String?, report: HistoryReport)?
     static let detailAge: TimeInterval = 15 * 60
     static let archiveAge: TimeInterval = 30 * 24 * 3600
     private static let detailRetentionGrace: TimeInterval = 5 * 60
@@ -119,17 +128,21 @@ final class HistoryStore {
     private static let chartBinWidths = [1, 2, 5, 10, 15, 30, 60, 120, 180, 300, 600, 900, 1800,
                                         3600, 7200, 10_800, 14_400, 21_600, 43_200, 86_400]
 
-    init(url: URL) throws {
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
-                                               attributes: [.posixPermissions: 0o700])
+    init(url: URL, readOnly: Bool = false, createIfMissing: Bool = true) throws {
+        if !readOnly && createIfMissing {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                                   attributes: [.posixPermissions: 0o700])
+        }
         var handle: OpaquePointer?
-        let status = sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX, nil)
+        let mode = readOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE | (createIfMissing ? SQLITE_OPEN_CREATE : 0)
+        let status = sqlite3_open_v2(url.path, &handle, mode | SQLITE_OPEN_NOMUTEX, nil)
         guard status == SQLITE_OK, let handle else {
             if let handle { sqlite3_close(handle) }
             throw HistoryArchiveError(detail: tr("Не удалось открыть базу данных."))
         }
         db = handle
-        sqlite3_busy_timeout(db, 3_000)
+        sqlite3_busy_timeout(db, 60)
+        guard !readOnly else { return }
         try executeSQL("""
             PRAGMA journal_mode=WAL;
             PRAGMA synchronous=NORMAL;
@@ -140,6 +153,9 @@ final class HistoryStore {
             CREATE TABLE IF NOT EXISTS archive_clock(t INTEGER PRIMARY KEY, covered REAL NOT NULL, rx INTEGER NOT NULL, tx INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS detail_untimed(t INTEGER NOT NULL, owner INTEGER NOT NULL, rx INTEGER NOT NULL, tx INTEGER NOT NULL, PRIMARY KEY(t,owner)) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS archive_untimed(t INTEGER NOT NULL, owner INTEGER NOT NULL, rx INTEGER NOT NULL, tx INTEGER NOT NULL, PRIMARY KEY(t,owner)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS detail_adapter_clock(t INTEGER NOT NULL, owner INTEGER NOT NULL, covered REAL NOT NULL, rx INTEGER NOT NULL, tx INTEGER NOT NULL, PRIMARY KEY(t,owner)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS archive_adapter_clock(t INTEGER NOT NULL, owner INTEGER NOT NULL, covered REAL NOT NULL, rx INTEGER NOT NULL, tx INTEGER NOT NULL, PRIMARY KEY(t,owner)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS history_status(id INTEGER PRIMARY KEY, saved REAL NOT NULL);
             """)
     }
 
@@ -189,7 +205,7 @@ final class HistoryStore {
     }
 
     private func ownerID(_ owner: HistoryOwner) throws -> Int64 {
-        if let id = ids[owner] { return id }
+        if let cached = ids[owner.key], cached.owner == owner { return cached.id }
         let sql = """
             INSERT INTO owner(key,name,path) VALUES(?,?,?)
             ON CONFLICT(key) DO UPDATE SET name=excluded.name,path=COALESCE(excluded.path,owner.path) RETURNING id
@@ -198,7 +214,7 @@ final class HistoryStore {
         try run(sql, [.text(owner.key), .text(owner.name), owner.path.map(SQLValue.text) ?? .null]) {
             id = sqlite3_column_int64($0, 0)
         }
-        ids[owner] = id
+        ids[owner.key] = (owner, id)
         return id
     }
 
@@ -207,28 +223,54 @@ final class HistoryStore {
         Int64(floor(now.timeIntervalSince1970 - detailAge - 2 - extraRetention))
     }
 
-    private func prune(now: Date) throws {
-        guard abs(now.timeIntervalSince(lastPrune)) >= 60 else { return }
+    private func prune(now: Date, scheduled: Bool) throws {
+        guard scheduled || abs(now.timeIntervalSince(lastPrune)) >= 60 else { return }
         let detailLimit = Self.detailCutoff(at: now, extraRetention: Self.detailRetentionGrace)
         let archiveLimit = Int64(now.addingTimeInterval(-Self.archiveAge).timeIntervalSince1970) / 60 * 60
         try run("DELETE FROM detail WHERE t < ?", [.integer(detailLimit)])
         try run("DELETE FROM detail_clock WHERE t < ?", [.integer(detailLimit)])
         try run("DELETE FROM detail_untimed WHERE t < ?", [.integer(detailLimit)])
+        try run("DELETE FROM detail_adapter_clock WHERE t < ?", [.integer(detailLimit)])
+        let before = sqlite3_total_changes64(db)
         try run("DELETE FROM archive WHERE t < ?", [.integer(archiveLimit)])
         try run("DELETE FROM archive_clock WHERE t < ?", [.integer(archiveLimit)])
         try run("DELETE FROM archive_untimed WHERE t < ?", [.integer(archiveLimit)])
-        if !Calendar.current.isDate(now, inSameDayAs: lastPrune) {
+        try run("DELETE FROM archive_adapter_clock WHERE t < ?", [.integer(archiveLimit)])
+        if sqlite3_total_changes64(db) != before { needsOwnerSweep = true }
+        // Avoid scanning a month of surviving rows on every chart refresh.
+        if needsOwnerSweep && (scheduled || !Calendar.current.isDate(now, inSameDayAs: lastPrune)) {
             try executeSQL("DELETE FROM owner WHERE id NOT IN (SELECT owner FROM archive UNION SELECT owner FROM archive_untimed)")
             ids.removeAll()
+            needsOwnerSweep = false
         }
         lastPrune = now
     }
 
+    // Housekeeping does not acknowledge samples or move the last successful save time.
+    func maintain(now: Date, scheduled: Bool = false) throws {
+        guard scheduled || abs(now.timeIntervalSince(lastPrune)) >= 60 else { return }
+        try transaction([], now: now, scheduled: scheduled)
+    }
+
     func write(_ frames: [HistoryFrame], now: Date) throws {
+        try transaction(frames, now: now, scheduled: false)
+    }
+
+    private func transaction(_ frames: [HistoryFrame], now: Date, scheduled: Bool) throws {
         let detailLimit = Self.detailCutoff(at: now, extraRetention: Self.detailRetentionGrace)
         let archiveLimit = Int64(now.addingTimeInterval(-Self.archiveAge).timeIntervalSince1970) / 60 * 60
         try executeSQL("BEGIN IMMEDIATE")
         do {
+            let before = sqlite3_total_changes64(db)
+            // Another writer may have pruned an owner and reused its integer ID.
+            // Check under the write lock, before using any cached IDs.
+            if !frames.isEmpty {
+                try run("PRAGMA data_version") { statement in
+                    let version = sqlite3_column_int64(statement, 0)
+                    if ownerVersion != version { ids.removeAll() }
+                    ownerVersion = version
+                }
+            }
             for frame in frames {
                 let timed = frame.seconds.isFinite && frame.seconds > 0 && !frame.untimedApplicationSample
                 guard timed || frame.untimedApplicationSample || !frame.measuresApplications else { continue }
@@ -241,15 +283,24 @@ final class HistoryStore {
                     try writeInterval(frame, start: start, end: end, table: "archive", step: 60, cutoff: archiveLimit)
                 } else {
                     let t = Int64(floor(end))
-                    try writeSlot(frame, table: "detail", time: t, seconds: frame.seconds, values: frame.values)
-                    try writeSlot(frame, table: "archive", time: t / 60 * 60, seconds: frame.seconds, values: frame.values)
+                    if t >= detailLimit {
+                        try writeSlot(frame, table: "detail", time: t, seconds: frame.seconds, values: frame.values)
+                    }
+                    if t >= archiveLimit {
+                        try writeSlot(frame, table: "archive", time: t / 60 * 60, seconds: frame.seconds, values: frame.values)
+                    }
                 }
             }
-            try prune(now: now)
+            try prune(now: now, scheduled: scheduled)
+            if !frames.isEmpty {
+                try run("INSERT OR REPLACE INTO history_status(id,saved) VALUES(1,?)", [.real(now.timeIntervalSince1970)])
+            }
             try executeSQL("COMMIT")
+            if sqlite3_total_changes64(db) != before { cachedChart = nil }
         } catch {
             try? executeSQL("ROLLBACK")
             ids.removeAll()
+            needsOwnerSweep = true
             lastPrune = .distantPast
             throw error
         }
@@ -265,7 +316,7 @@ final class HistoryStore {
             try writeSlot(frame, table: table, time: first, seconds: frame.seconds, values: frame.values)
             return
         }
-        let owners = frame.values.filter { !$0.value.isEmpty }
+        let owners = frame.values.filter { $0.key.isAdapter || !$0.value.isEmpty }
         let duration = frame.seconds
         func cumulative(_ total: Int64, at time: Double) -> Int64 {
             if time <= start { return 0 }
@@ -280,7 +331,7 @@ final class HistoryStore {
             let values = owners.mapValues { amount in
                 HistoryAmount(received: cumulative(amount.received, at: upper) - cumulative(amount.received, at: lower),
                               sent: cumulative(amount.sent, at: upper) - cumulative(amount.sent, at: lower))
-            }.filter { !$0.value.isEmpty }
+            }.filter { $0.key.isAdapter || !$0.value.isEmpty }
             try writeSlot(frame, table: table, time: time, seconds: covered, values: values)
         }
     }
@@ -289,14 +340,28 @@ final class HistoryStore {
                            values: [HistoryOwner: HistoryAmount]) throws {
         let suffix = frame.untimedApplicationSample ? "_untimed" : ""
         var appTotal = HistoryAmount()
+        var measuresAdapters = !frame.measuresApplications
+        func adapterClock(_ id: Int64, _ amount: HistoryAmount) throws {
+            guard seconds.isFinite, seconds > 0 else { return }
+            try run("""
+                INSERT INTO \(table)_adapter_clock(t,owner,covered,rx,tx) VALUES(?,?,?,?,?)
+                ON CONFLICT(t,owner) DO UPDATE SET covered=covered+excluded.covered,rx=rx+excluded.rx,tx=tx+excluded.tx
+                """, [.integer(time), .integer(id), .real(seconds), .integer(amount.received), .integer(amount.sent)])
+        }
         for (owner, amount) in values {
             let id = try ownerID(owner)
             try run("""
                 INSERT INTO \(table)\(suffix)(t,owner,rx,tx) VALUES(?,?,?,?)
                 ON CONFLICT(t,owner) DO UPDATE SET rx=rx+excluded.rx,tx=tx+excluded.tx
                 """, [.integer(time), .integer(id), .integer(amount.received), .integer(amount.sent)])
-            if !owner.isAdapter { appTotal.add(amount) }
+            if owner.isAdapter {
+                measuresAdapters = true
+                try adapterClock(id, amount)
+            } else { appTotal.add(amount) }
         }
+        // All physical interfaces are sampled together. Owner 0 counts this
+        // interval once, including a valid frame with no attributed changes.
+        if measuresAdapters { try adapterClock(0, .init()) }
         guard frame.measuresApplications, !frame.untimedApplicationSample else { return }
         try run("""
             INSERT INTO \(table)_clock(t,covered,rx,tx) VALUES(?,?,?,?)
@@ -309,33 +374,66 @@ final class HistoryStore {
     }
 
     func dashboard(_ requested: DateInterval, selection: DateInterval?, now: Date, appID: String? = nil,
-                   preferredResolution: Int? = nil) throws -> HistoryDashboard {
-        try prune(now: now)
+                   preferredResolution: Int? = nil, comparePrevious: Bool = false) throws -> HistoryDashboard {
+        func ranges(step: Int) -> (DateInterval, DateInterval, DateInterval?) {
+            let chart = Self.rounded(requested, step: step)
+            var detail = chart
+            if let selection, let clipped = chart.intersection(with: selection), clipped.duration > 0 {
+                detail = Self.rounded(clipped, step: step)
+            }
+            let previous = comparePrevious
+                ? DateInterval(start: detail.start.addingTimeInterval(-detail.duration), end: detail.start)
+                : nil
+            return (chart, detail, previous)
+        }
+
         // A chart can retain its resolution while the person explores a frozen range.
         // Once detail expires, both reports switch to the archive together.
         let extraRetention = preferredResolution == 1 ? Self.detailRetentionGrace : 0
         let cutoff = Self.detailCutoff(at: now, extraRetention: extraRetention)
         let canUseDetail = preferredResolution != 60 && Int64(floor(requested.start.timeIntervalSince1970)) >= cutoff
-        let step = canUseDetail ? 1 : 60
-        let range = Self.rounded(requested, step: step)
+        var step = canUseDetail ? 1 : 60
+        var (range, selectedRange, previousRange) = ranges(step: step)
+        if step == 1, let start = previousRange?.start, start.timeIntervalSince1970 < Double(cutoff) {
+            step = 60
+            (range, selectedRange, previousRange) = ranges(step: step)
+        }
+        // Reading must never need the write lock, even if monitoring is paused.
+        let archiveLimit = Int64(now.addingTimeInterval(-Self.archiveAge).timeIntervalSince1970) / 60 * 60
         try executeSQL("BEGIN")
         do {
-            let chart = try makeReport(range, step: step, appID: appID)
-            let detail: HistoryReport
-            if let selection {
-                let lower = max(range.start, selection.start)
-                let upper = min(range.end, selection.end)
-                if lower < upper {
-                    let selectedRange = Self.rounded(DateInterval(start: lower, end: upper), step: step)
-                    detail = selectedRange == range ? chart : try makeReport(selectedRange, step: step, appID: appID)
-                } else {
-                    detail = chart
-                }
+            var tables = Set<String>()
+            try run("SELECT name FROM sqlite_master WHERE type='table'") {
+                if let name = sqlite3_column_text($0, 0) { tables.insert(String(cString: name)) }
+            }
+            // Pin the read snapshot before checking whether the chart is reusable.
+            var version: Int64 = 0
+            try run("PRAGMA data_version") { version = sqlite3_column_int64($0, 0) }
+            // A legacy database may be locked before the writer can add the new tables.
+            let hasClocks = tables.contains(step == 1 ? "detail_adapter_clock" : "archive_adapter_clock")
+            let chart: HistoryReport
+            if let cachedChart, cachedChart.version == version, cachedChart.cutoff == archiveLimit, cachedChart.appID == appID,
+               cachedChart.report.range == range, cachedChart.report.resolution == step {
+                chart = cachedChart.report
             } else {
-                detail = chart
+                chart = try makeReport(range, step: step, appID: appID, cutoff: archiveLimit, hasClocks: hasClocks)
+                cachedChart = (version, archiveLimit, appID, chart)
+            }
+            let detail = selectedRange == range ? chart : try makeReport(selectedRange, step: step, appID: appID,
+                                                                         cutoff: archiveLimit, hasClocks: hasClocks)
+            var previous: HistoryReport?
+            if let previousRange, previousRange.start.timeIntervalSince1970 >= Double(archiveLimit) {
+                previous = try makeReport(previousRange, step: step, appID: appID,
+                                          cutoff: archiveLimit, hasClocks: hasClocks)
+            }
+            var saved: Date?
+            if tables.contains("history_status") {
+                try run("SELECT saved FROM history_status WHERE id=1") {
+                    saved = Date(timeIntervalSince1970: sqlite3_column_double($0, 0))
+                }
             }
             try executeSQL("COMMIT")
-            return HistoryDashboard(chart: chart, detail: detail)
+            return HistoryDashboard(chart: chart, detail: detail, saved: saved, previous: previous)
         } catch {
             try? executeSQL("ROLLBACK")
             throw error
@@ -348,7 +446,7 @@ final class HistoryStore {
         return DateInterval(start: Date(timeIntervalSince1970: Double(start)), end: Date(timeIntervalSince1970: Double(end)))
     }
 
-    private func makeReport(_ range: DateInterval, step: Int, appID: String?) throws -> HistoryReport {
+    private func makeReport(_ range: DateInterval, step: Int, appID: String?, cutoff: Int64, hasClocks: Bool) throws -> HistoryReport {
         let start = Int64(range.start.timeIntervalSince1970)
         let end = Int64(range.end.timeIntervalSince1970)
         // Rounding both endpoints can add one storage slot to a rolling window.
@@ -359,7 +457,7 @@ final class HistoryStore {
         let table = step == 1 ? "detail" : "archive"
         var points: [HistoryPoint] = []
         var rows: [HistoryRow] = []
-        let limits: [SQLValue] = [.integer(start), .integer(end)]
+        let limits: [SQLValue] = [.integer(max(start, cutoff)), .integer(end)]
         let appParameter = appID.map { [SQLValue.text($0)] } ?? []
         // Coverage belongs to the clock, even when a selected app was idle.
         let source = appID == nil ? "c" : "v"
@@ -367,21 +465,21 @@ final class HistoryStore {
             LEFT JOIN \(table) v ON v.t = c.t AND v.owner = (SELECT id FROM owner WHERE key = ?5)
             """
         try run("""
-            SELECT ?1 + ((c.t - ?1) / ?3) * ?3 AS bucket,SUM(MIN(c.covered,?4)),
+            SELECT ?6 + ((c.t - ?6) / ?3) * ?3 AS bucket,SUM(MIN(c.covered,?4)),
                    COALESCE(SUM(\(source).rx),0),COALESCE(SUM(\(source).tx),0)
             FROM \(table)_clock c \(join) WHERE c.t >= ?1 AND c.t < ?2 AND c.covered > 0
             GROUP BY bucket ORDER BY bucket
-            """, limits + [.integer(Int64(bin)), .integer(Int64(step))] + appParameter) {
+            """, limits + [.integer(Int64(bin)), .integer(Int64(step)), appParameter.first ?? .null, .integer(start)]) {
             points.append(HistoryPoint(time: sqlite3_column_double($0, 0), covered: sqlite3_column_double($0, 1),
                                        amount: .init(received: sqlite3_column_int64($0, 2), sent: sqlite3_column_int64($0, 3))))
         }
         let untimedFilter = appID == nil ? "" : "AND v.owner = (SELECT id FROM owner WHERE key = ?4)"
         var untimedPoints: [Double: HistoryAmount] = [:]
         try run("""
-            SELECT ?1 + ((v.t - ?1) / ?3) * ?3 AS bucket,SUM(v.rx),SUM(v.tx)
+            SELECT ?5 + ((v.t - ?5) / ?3) * ?3 AS bucket,SUM(v.rx),SUM(v.tx)
             FROM \(table)_untimed v WHERE v.t >= ?1 AND v.t < ?2 \(untimedFilter)
             GROUP BY bucket
-            """, limits + [.integer(Int64(bin))] + appParameter) {
+            """, limits + [.integer(Int64(bin)), appParameter.first ?? .null, .integer(start)]) {
             untimedPoints[sqlite3_column_double($0, 0)] = .init(received: sqlite3_column_int64($0, 1),
                                                                 sent: sqlite3_column_int64($0, 2))
         }
@@ -399,32 +497,56 @@ final class HistoryStore {
         // Keep the true coverage runs at storage resolution for the overlay.
         var gaps: [DateInterval] = []
         var cursor = start
+        // The clock primary key is already in chronological order. Reading
+        // its ticks once avoids sorting a month of intermediate window rows.
         try run("""
-            SELECT MIN(t),MAX(t)+?3 FROM
-                (SELECT t, t - ROW_NUMBER() OVER (ORDER BY t) * ?3 AS grp
-                 FROM \(table)_clock WHERE t >= ?1 AND t < ?2 AND covered > 0)
-            GROUP BY grp ORDER BY MIN(t)
-            """, limits + [.integer(Int64(step))]) {
+            SELECT t FROM \(table)_clock WHERE t >= ?1 AND t < ?2 AND covered > 0 ORDER BY t
+            """, limits) {
             let from = sqlite3_column_int64($0, 0)
             if from > cursor {
                 gaps.append(DateInterval(start: Date(timeIntervalSince1970: Double(cursor)), duration: Double(from - cursor)))
             }
-            cursor = sqlite3_column_int64($0, 1)
+            cursor = from + Int64(step)
         }
         if end > cursor {
             gaps.append(DateInterval(start: Date(timeIntervalSince1970: Double(cursor)), duration: Double(end - cursor)))
         }
-        let appFilter = appID == nil ? "" : "AND o.key = ?3"
+        let appFilter = appID == nil ? "" : "AND v.owner = (SELECT id FROM owner WHERE key = ?3)"
+        var adapterCovered = 0.0
+        var clocks: [Int64: (seconds: Double, bytes: HistoryAmount)] = [:]
+        if appID == nil && hasClocks {
+            try run("""
+                SELECT owner,SUM(MIN(covered,?3)),SUM(rx),SUM(tx)
+                FROM \(table)_adapter_clock WHERE t>=?1 AND t<?2 GROUP BY owner
+                """, limits + [.integer(Int64(step))]) {
+                let id = sqlite3_column_int64($0, 0)
+                let seconds = sqlite3_column_double($0, 1)
+                if id == 0 { adapterCovered = seconds }
+                else {
+                    clocks[id] = (seconds, .init(received: sqlite3_column_int64($0, 2), sent: sqlite3_column_int64($0, 3)))
+                }
+            }
+        }
+        // Group numeric keys before joining labels and paths. Adapter volume
+        // remains visible even when the application clock has a gap.
         try run("""
-            SELECT o.key,o.name,o.path,SUM(v.rx),SUM(v.tx) FROM \(table) v
-            JOIN owner o ON o.id=v.owner
-            LEFT JOIN \(table)_clock c ON c.t=v.t
-            WHERE v.t>=?1 AND v.t<?2 AND (o.key LIKE 'interface:%' OR c.covered > 0) \(appFilter)
-            GROUP BY o.id
+            WITH totals AS (
+                SELECT v.owner,SUM(v.rx) AS rx,SUM(v.tx) AS tx FROM \(table) v
+                LEFT JOIN \(table)_clock c ON c.t=v.t
+                WHERE v.t>=?1 AND v.t<?2 \(appFilter)
+                  AND (c.covered > 0 OR v.owner IN (SELECT id FROM owner WHERE key LIKE 'interface:%'))
+                GROUP BY v.owner
+            )
+            SELECT o.key,o.name,o.path,totals.rx,totals.tx,o.id FROM totals
+            JOIN owner o ON o.id=totals.owner
             """, limits + appParameter) {
             guard let key = sqlite3_column_text($0, 0), let name = sqlite3_column_text($0, 1) else { return }
             let owner = HistoryOwner(key: String(cString: key), name: String(cString: name), path: sqlite3_column_text($0, 2).map { String(cString: $0) })
-            rows.append(HistoryRow(owner: owner, amount: .init(received: sqlite3_column_int64($0, 3), sent: sqlite3_column_int64($0, 4))))
+            let clock = clocks[sqlite3_column_int64($0, 5)]
+            // Existing archives contain bytes but no physical sampling clock.
+            rows.append(HistoryRow(owner: owner, amount: .init(received: sqlite3_column_int64($0, 3), sent: sqlite3_column_int64($0, 4)),
+                                   measuredAmount: owner.isAdapter ? (clock?.bytes ?? .init()) : nil,
+                                   adapterCovered: clock?.seconds ?? 0))
         }
         var untimedRows: [String: HistoryRow] = [:]
         try run("""
@@ -448,6 +570,7 @@ final class HistoryStore {
         }
         rows.sort { $0.order == $1.order ? $0.owner.name < $1.owner.name : $0.order > $1.order }
         return HistoryReport(range: range, resolution: step, binWidth: bin,
-                             covered: points.reduce(0) { $0 + $1.covered }, points: points, gaps: gaps, rows: rows)
+                             covered: points.reduce(0) { $0 + $1.covered }, points: points, gaps: gaps, rows: rows,
+                             adapterCovered: adapterCovered)
     }
 }

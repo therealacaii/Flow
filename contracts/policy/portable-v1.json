@@ -1,0 +1,10 @@
+{
+  "format": "flow-routes",
+  "version": 1,
+  "fallback": "proxy",
+  "rules": [
+    {"id":"rule-1","domain":"intranet.example","app":"app-1","action":"block","exact":true},
+    {"id":"rule-2","domain":"example.test","ports":"443-445","app":"app-1","network":"tcp","action":"proxy","server":"server-1","exact":false},
+    {"id":"rule-3","cidr":"192.0.2.0/24","action":"direct","exact":false}
+  ]
+}

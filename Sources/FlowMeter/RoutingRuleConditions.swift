@@ -35,6 +35,21 @@ enum RoutingRuleDecision: Equatable {
     case matched(VPNRouteRule), defaultRoute, uncertain(VPNRouteRule, [String])
 }
 
+extension TunnelPrefix {
+    /// sing-box unmaps the destination before evaluating an IPv4 rule.
+    /// Normalize only route predicates, never the address of a tunnel server.
+    static func routing(_ text: String) throws -> Self {
+        let prefix = try Self(text)
+        guard text.contains(":"), let literal = text.split(separator: "/").first else { return prefix }
+        let address = try Self(String(literal))
+        guard address.bytes.count == 16, address.bytes.prefix(10).allSatisfy({ $0 == 0 }),
+              address.bytes[10...11].allSatisfy({ $0 == 0xff }) else { return prefix }
+        guard prefix.bits >= 96 else { throw VPNIssue("Проверьте IP-адрес и длину префикса.") }
+        let ipv4 = address.bytes.suffix(4).map(String.init).joined(separator: ".")
+        return try Self(ipv4 + "/" + String(prefix.bits - 96))
+    }
+}
+
 /// Build the predicates once for the simulator, conflict detector and both runtime modes.
 struct RoutingRuleConditions {
     let domain: String?
@@ -53,7 +68,7 @@ struct RoutingRuleConditions {
         appSource = rule.routingApp
         app = rule.routingApp.map(Self.physicalPath)
         bundle = rule.routingApp?.lowercased().hasSuffix(".app") == true
-        prefix = try rule.routingCIDR.map(TunnelPrefix.init)
+        prefix = try rule.routingCIDR.map(TunnelPrefix.routing)
         port = try rule.ports.map(RoutingRulePort.init)
         network = rule.network
     }
@@ -86,7 +101,7 @@ struct RoutingRuleConditions {
         return host == domain || (!exact && host.hasSuffix("." + domain))
     }
 
-    private static func physicalPath(_ raw: String) -> String {
+    static func physicalPath(_ raw: String) -> String {
         URL(fileURLWithPath: raw).resolvingSymlinksInPath().standardizedFileURL.path
     }
 
@@ -122,7 +137,7 @@ struct RoutingRuleConditions {
             } else { missing.append(tr("Приложение")) }
         }
         if checkingAddress, let prefix {
-            if let ip = input.ip, !ip.contains("/"), let address = try? TunnelPrefix(ip) {
+            if let ip = input.ip, !ip.contains("/"), let address = try? TunnelPrefix.routing(ip) {
                 if !prefix.contains(address) { return nil }
             } else { missing.append(tr("IP-адрес")) }
         }
@@ -249,6 +264,13 @@ enum RoutingRulePreview {
 
     static func evaluate(rules: [VPNRouteRule], flow: RoutingRuleInput) -> RoutingRuleDecision {
         let enabled = rules.filter(\.isEnabled)
+        #if FLOW_PORTABLE_POLICY
+        if let result = PortablePolicy.preview(enabled, input: flow) { return result }
+        #endif
+        return nativePreview(enabled, flow: flow)
+    }
+
+    static func nativePreview(_ enabled: [VPNRouteRule], flow: RoutingRuleInput) -> RoutingRuleDecision {
         for (index, rule) in enabled.enumerated() {
             guard let conditions = try? RoutingRuleMatcher(rule, laterRules: enabled[(index + 1)...]) else {
                 return .uncertain(rule, [tr("Условия правила")])

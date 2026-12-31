@@ -1,16 +1,25 @@
 import Darwin
 import Foundation
 
+@MainActor
+protocol ProtectedPrimaryEngine: AnyObject {
+    var state: VPNEngineState { get }
+    func start(primaryRelay: ProtectedPrimaryRelay)
+    func stop()
+}
+
+extension VPNEngine: ProtectedPrimaryEngine {}
+
 /// The retained router owns the TUN. Only the unprivileged process behind
 /// its authenticated loopback outbound is replaced here.
 @MainActor
 final class ProtectedPrimarySession {
-    private let engine: VPNEngine
+    private let engine: any ProtectedPrimaryEngine
     private(set) var committed: ProtectedPrimaryRelay
     private var operation: UUID?
     private var cutOver = false
     private var stopped = false
-    private var nextRetry = ContinuousClock.now
+    private var retry = GuardedRetry()
     private var missedProofs = 0
 
     var isSwitching: Bool { operation != nil }
@@ -18,7 +27,7 @@ final class ProtectedPrimarySession {
     var stoppedForQuit: Bool { stopped && engine.state == .off }
     var servingCommitted: Bool { !cutOver && isRunning }
 
-    init(_ initial: ProtectedPrimaryRelay, engine: VPNEngine = VPNEngine()) {
+    init(_ initial: ProtectedPrimaryRelay, engine: any ProtectedPrimaryEngine = VPNEngine()) {
         self.engine = engine
         committed = initial
         engine.start(primaryRelay: initial)
@@ -42,7 +51,9 @@ final class ProtectedPrimarySession {
             let candidate = try committed.replacing(node: node, addresses: addresses)
             try check()
             cutOver = true
+            retry.observe(ready: false)
             onCutover()
+            try check()
             engine.start(primaryRelay: candidate)
             let deadline = ContinuousClock.now + .seconds(20)
             while ContinuousClock.now < deadline {
@@ -57,6 +68,7 @@ final class ProtectedPrimarySession {
                         try check()
                         guard reachable && isRunning else { throw unavailable }
                         committed = candidate
+                        retry = GuardedRetry()
                         operation = nil
                         cutOver = false
                         missedProofs = 0
@@ -110,12 +122,12 @@ final class ProtectedPrimarySession {
         return Array(gateways.prefix(64))
     }
 
-    func maintain(proofResponded: Bool) {
+    func maintain(proofResponded: Bool, at now: ContinuousClock.Instant = .now) {
         guard !stopped, !isSwitching else { return }
+        retry.observe(ready: isRunning && proofResponded, at: now)
         if isRunning { missedProofs = proofResponded ? 0 : missedProofs + 1 }
-        guard engine.state == .failed || missedProofs >= 3, ContinuousClock.now >= nextRetry else { return }
+        guard engine.state == .failed || missedProofs >= 3, retry.allowRestart(at: now) else { return }
         missedProofs = 0
-        nextRetry = .now + .seconds(2)
         engine.start(primaryRelay: committed)
     }
 

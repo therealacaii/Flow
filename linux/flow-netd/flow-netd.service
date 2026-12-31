@@ -1,0 +1,28 @@
+[Unit]
+Description=Flow system tunnel
+After=dbus.service systemd-resolved.service
+
+[Service]
+Type=dbus
+BusName=org.flowvpn.Net1
+ExecStart=/usr/libexec/flow/flow-netd
+Restart=always
+RestartSec=2
+RuntimeDirectory=flow-netd
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+DevicePolicy=closed
+DeviceAllow=/dev/net/tun rw
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+LimitCORE=0

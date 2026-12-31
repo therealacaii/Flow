@@ -6,6 +6,140 @@ import Testing
 @testable import FlowMeter
 
 struct TunnelEngineTests {
+    private func localPeer() throws -> (TunnelPeer, FileHandle) {
+        var sockets: [Int32] = [-1, -1]
+        try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &sockets) == 0)
+        return (TunnelPeer(fd: sockets[0]), FileHandle(fileDescriptor: sockets[1], closeOnDealloc: true))
+    }
+
+    @Test(arguments: [UInt8(0), UInt8(21), nil]) @MainActor
+    func delayedOwnerCommitSurvivesHelperOutcome(helperStatus: UInt8?) async throws {
+        let (owner, host) = try localPeer()
+        let (update, helper) = try localPeer()
+        let engine = TunnelEngine()
+        engine.didConnect(protected: true)
+        try host.write(contentsOf: Data([0x83, 0x81]))
+        var pending = false
+        let result = try await TunnelPolicyUpdate.commit(peer: update, owner: owner, timeout: .zero,
+                                                         reconciliationTimeout: .zero, sessionActive: { true }) {
+            do {
+                var command: UInt8 = 0
+                let count = recv(helper.fileDescriptor, &command, 1, MSG_DONTWAIT)
+                #expect(count == 1 && command == UInt8(ascii: "C"))
+                if let helperStatus { try helper.write(contentsOf: Data([helperStatus])) }
+                else { try helper.close() }
+                engine.markPolicyUnconfirmed()
+                pending = true
+                #expect(!engine.routingConfirmed)
+                #expect(engine.policyCommitUnconfirmed)
+                // Only the owner can advance this session's revision.
+                try host.write(contentsOf: Data([0x83, 0x82]))
+            } catch { Issue.record(error) }
+        }
+        #expect(pending)
+        #expect(result == .confirmed(expectedRevision: 2))
+        #expect(owner.guardPolicyRevision() == 2)
+    }
+
+    @Test @MainActor
+    func timedOutCommitRemainsUnconfirmedUntilExactOwnerRevision() async throws {
+        let (owner, host) = try localPeer()
+        let (update, helper) = try localPeer()
+        let result = try await TunnelPolicyUpdate.commit(peer: update, owner: owner, timeout: .zero,
+                                                         reconciliationTimeout: .zero, sessionActive: { true }) {
+            do {
+                try helper.write(contentsOf: Data([0]))
+                try host.write(contentsOf: Data([0x82]))
+            } catch { Issue.record(error) }
+        }
+        #expect(result == .unconfirmed(expectedRevision: 1))
+        #expect(!result.isConfirmed(by: owner))
+        try host.write(contentsOf: Data([0x83]))
+        #expect(result.isConfirmed(by: owner))
+        try host.write(contentsOf: Data([0x83]))
+        #expect(!result.isConfirmed(by: owner))
+    }
+
+    @Test @MainActor
+    func cancellationAfterCommitDoesNotDiscardOwnerRevision() async throws {
+        let (owner, host) = try localPeer()
+        let (update, helper) = try localPeer()
+        let task = Task { @MainActor in
+            try await TunnelPolicyUpdate.commit(peer: update, owner: owner, timeout: .zero,
+                                                reconciliationTimeout: .zero, sessionActive: { true }) {
+                withUnsafeCurrentTask { $0?.cancel() }
+                do {
+                    try helper.close()
+                    try host.write(contentsOf: Data([0x83]))
+                } catch { Issue.record(error) }
+            }
+        }
+        let result = try await task.value
+        #expect(task.isCancelled)
+        #expect(result == .confirmed(expectedRevision: 1))
+    }
+
+    @Test @MainActor
+    func ownerLossAfterCommitCannotConfirmPolicy() async throws {
+        let (owner, host) = try localPeer()
+        let (update, helper) = try localPeer()
+        let result = try await TunnelPolicyUpdate.commit(peer: update, owner: owner, timeout: .zero,
+                                                         reconciliationTimeout: .zero, sessionActive: { true }) {
+            do {
+                try helper.write(contentsOf: Data([0]))
+                try host.write(contentsOf: Data([0x83]))
+                try host.close()
+            } catch { Issue.record(error) }
+        }
+        #expect(result == .unconfirmed(expectedRevision: 1))
+        #expect(!result.isConfirmed(by: owner))
+    }
+
+    @Test(arguments: [false, true]) @MainActor
+    func ordinaryChannelLossCannotConfirmQuit(stopping: Bool) throws {
+        let (peer, host) = try localPeer()
+        let engine = TunnelEngine()
+        engine.didConnect(protected: false)
+        if stopping { engine.beginStopping(message: "test") }
+        try host.close()
+        #expect(peer.exitStatus() == 21)
+        #expect(peer.terminalStatus() == nil)
+        do {
+            try engine.verifySessionEnd(sentPayload: true, protected: false, peer: peer)
+            Issue.record("EOF accepted as a stop acknowledgement")
+        } catch {
+            engine.handleSessionFailure(error, retained: false)
+        }
+        #expect(engine.state == .failed)
+        #expect(!engine.routingConfirmed)
+        #expect(engine.quitStopStatus == .unconfirmed)
+        // Cancelling a later authorization before delivery gives no new
+        // evidence about the lost session.
+        engine.beginStopping(message: "test")
+        #expect(throws: (any Error).self) {
+            try engine.verifySessionEnd(sentPayload: false, protected: false, peer: nil)
+        }
+        engine.off()
+        #expect(engine.quitStopStatus == .stopped)
+    }
+
+    @Test @MainActor
+    func ordinaryChannelDistinguishesTerminalBytesFromEOF() throws {
+        let engine = TunnelEngine()
+        let (peer, host) = try localPeer()
+        try host.write(contentsOf: Data([0]))
+        try host.close()
+        #expect(peer.terminalStatus() == 0)
+        try engine.verifySessionEnd(sentPayload: true, protected: false, peer: peer)
+        let (errorPeer, errorHost) = try localPeer()
+        try errorHost.write(contentsOf: Data([21]))
+        try errorHost.close()
+        #expect(errorPeer.terminalStatus() == 21)
+        let (unused, disconnected) = try localPeer()
+        try disconnected.close()
+        try engine.verifySessionEnd(sentPayload: false, protected: false, peer: unused)
+    }
+
     @Test(arguments: [false, true]) @MainActor
     func sentSystemProfileRequiresATerminalStopAcknowledgement(protected: Bool) throws {
         try TunnelEngine.confirmStop(sentPayload: false, protected: protected, status: nil)

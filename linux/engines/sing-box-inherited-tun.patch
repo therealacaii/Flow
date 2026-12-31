@@ -1,0 +1,16 @@
+--- a/protocol/tun/inbound.go
++++ b/protocol/tun/inbound.go
+@@ -445,6 +445,13 @@
+ 		if t.usePlatformInterface {
+ 			tunInterface, err = t.platformInterface.OpenInterface(&tunOptions, t.platformOptions)
+ 		} else {
++			// Flow's helper owns the link, DNS, policy routes and firewall.
++			// The packet engine may only use the verified inherited TUN.
++			if err = useFlowTunnel(&tunOptions); err != nil {
++				return err
++			}
++			t.tunOptions = tunOptions
++
+ 			tunInterface, err = tun.New(tunOptions)
+ 		}
+ 		monitor.Finish()

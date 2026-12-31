@@ -1,0 +1,240 @@
+{
+  "diagnostics": [
+    "diagnostic-arm64-udp-perf.json",
+    "diagnostic-arm64-old-udp-perf.json"
+  ],
+  "historical_prototypes": [
+    {
+      "file": "earlier-toolkit30-wayland-1.json",
+      "sha256": "c594e53e3925ad00fdb846902682e09cb3a594981074504f41b5a1a8b341af5f"
+    },
+    {
+      "file": "earlier-toolkit30-wayland-2.json",
+      "sha256": "0f96970932dbe23ca7aed2627b24ff10aba842ea73332914473590d8876dc7c6"
+    },
+    {
+      "file": "earlier-toolkit30-x11-1.json",
+      "sha256": "b37389c3bdf8660de55b8ada63b86a33831b8e8e4d7e7ad869a0aa75a0209564"
+    },
+    {
+      "file": "earlier-toolkit30-x11-2.json",
+      "sha256": "600b4fe36e8b4965990a4506d6611dd9c8c9d2c0e2ed28691417cb869fabac39"
+    }
+  ],
+  "raw": {
+    "earlier-arm64-database.json": "78ee4d13f38767263b7a77029e07bfd068419c575e44460680acf9063decbe48",
+    "earlier-arm64-gtk.json": "7fac91edfa48b40dde5f77bd623653bbffb87af1549f045b2dc226ab01604e2f",
+    "earlier-arm64-idle.json": "e638c3dd698d594d696b2f23729cf79d89da8699f728c3cf315656d3497df25e",
+    "earlier-arm64-old-idle.json": "6a939d6f0a8b03d0a612d9b534c352bfc43f99828a829ea8e7585d625cd55955",
+    "earlier-arm64-old-profile.json": "bc0e4540ae7774c2d38989546df49d52a72669053eb16952ee878c3d2c65db93",
+    "earlier-arm64-old-stream.json": "112131cc9992b022b55647a3ff811f1636fb8bca0b6b1bc6ae5880507a180c0f",
+    "earlier-arm64-old-udp-perf.json": "ef5df6c2a1462fca83ab7ba15291ec48a21d8b2c34ba767b4df9d617a6869a9e",
+    "earlier-arm64-profile.json": "15dbd3781417a18b9775ba3af8faf260932354446e8ffcda922f7e706b571d66",
+    "earlier-arm64-stream.json": "f658479e6543f9241eb9521143e54f9c39e1342294bf8c2d5bb1c64bbff05bcc",
+    "earlier-arm64-udp-perf.json": "1f40d5abdc5c4e39095cf3cb0db47a1a44ccd8f1eeced9a2e9fae69dd810b1c5",
+    "earlier-mac-arm64.json": "c556285495e335a54068eb11b3997e82c2487335dbb6077845f3efcf96d0c290",
+    "earlier-mac-history-arm64.json": "8ff565916d0a29c0601916653398dff4ac9df71956c6d8c607349b0f2b53cd98",
+    "earlier-mac-history-old-arm64.json": "78e6ea6619aef19f1ab284250dfb29531dcee5fc16a52cc2252ea7d5fde65ee2",
+    "earlier-mac-history-old-x86_64.json": "ff0fa3aab31963fc585a807b9af516b259ea27e18ecd67876c1c1ffc1a1e42a8",
+    "earlier-mac-history-x86_64.json": "fcee3786d646f113e70ce94a3759484ed39ff8866de6c2cbfa157af02e388d61",
+    "earlier-mac-old-arm64.json": "4b423060eb4056b5a8c970e45b89761d2e157000507c9b7fd10fa5065c4a0122",
+    "earlier-mac-old-x86_64.json": "63705617e2e3f41fadc506a5f1d5a55f6edfa85fc5ffcc735fab3bdce4c0b1a4",
+    "earlier-mac-relay-arm64.json": "6a87c1ff66c0c8663a6032bc9db37f66ac8fd8a0e88e980b8b5c39078380a1e5",
+    "earlier-mac-relay-x86_64.json": "0cfbafff57b85fcd6c168aa0158b80fa6e01856a6578381977d11622bc61c344",
+    "earlier-mac-x86_64.json": "5967bd7bed45a27f62e79b589f8ace30390513733f9ee2aee78dcf32b6e19b31"
+  },
+  "scope": "Secondary, incomplete run: 10 macOS and 8 Linux ARM64 results, two Linux UDP timeouts, two Swift architecture refusals. Older recorder. Two generator diagnostics used the original hard cutoff. Historical prototype files predate the run receipts. Never pooled into the primary run.",
+  "series": "release-58-10",
+  "steps": [
+    {
+      "exit": 1,
+      "name": "mac-old-arm64",
+      "sha256": null,
+      "start": "2026-12-30T21:04:45.352850+00:00",
+      "wall_s": 1.146
+    },
+    {
+      "exit": 1,
+      "name": "mac-arm64",
+      "sha256": null,
+      "start": "2026-12-30T21:04:46.498878+00:00",
+      "wall_s": 0.735
+    },
+    {
+      "exit": 0,
+      "name": "mac-x86_64",
+      "sha256": "5967bd7bed45a27f62e79b589f8ace30390513733f9ee2aee78dcf32b6e19b31",
+      "start": "2026-12-30T21:04:47.234520+00:00",
+      "swift": {
+        "arch": "x86_64",
+        "fixture_sha256": "2e3a2656ad5ffaa45f7efa59d0c003f8f09472676c67cb868b4d2a2381edbfdb",
+        "output_sha256": "5967bd7bed45a27f62e79b589f8ace30390513733f9ee2aee78dcf32b6e19b31",
+        "policy_sha256": "115d658945f200ea0c9edbeae8c233c935420e6c9548ca2b2333dcb6ea03667a",
+        "prior": false,
+        "test_sha256": "3f53f78d156433a5f07d3fe8899327e0c922aceec245314fdf04a165b84e0d39",
+        "version": "2.7.2"
+      },
+      "wall_s": 110.705
+    },
+    {
+      "exit": 0,
+      "name": "mac-old-x86_64",
+      "sha256": "63705617e2e3f41fadc506a5f1d5a55f6edfa85fc5ffcc735fab3bdce4c0b1a4",
+      "start": "2026-12-30T21:06:37.941204+00:00",
+      "swift": {
+        "arch": "x86_64",
+        "fixture_sha256": "2e3a2656ad5ffaa45f7efa59d0c003f8f09472676c67cb868b4d2a2381edbfdb",
+        "output_sha256": "63705617e2e3f41fadc506a5f1d5a55f6edfa85fc5ffcc735fab3bdce4c0b1a4",
+        "policy_sha256": null,
+        "prior": true,
+        "test_sha256": "41feab9fbfb1683f22f7872f6ce848206e3d97e8882382f66bcda13f8ab16281",
+        "version": "2.7.1"
+      },
+      "wall_s": 113.705
+    },
+    {
+      "exit": 0,
+      "name": "mac-history-old-arm64",
+      "sha256": "78e6ea6619aef19f1ab284250dfb29531dcee5fc16a52cc2252ea7d5fde65ee2",
+      "start": "2026-12-30T21:08:31.647530+00:00",
+      "wall_s": 91.759
+    },
+    {
+      "exit": 0,
+      "name": "mac-history-arm64",
+      "sha256": "8ff565916d0a29c0601916653398dff4ac9df71956c6d8c607349b0f2b53cd98",
+      "start": "2026-12-30T21:10:03.407474+00:00",
+      "wall_s": 21.397
+    },
+    {
+      "exit": 0,
+      "name": "mac-history-x86_64",
+      "sha256": "fcee3786d646f113e70ce94a3759484ed39ff8866de6c2cbfa157af02e388d61",
+      "start": "2026-12-30T21:10:24.805333+00:00",
+      "wall_s": 31.493
+    },
+    {
+      "exit": 0,
+      "name": "mac-history-old-x86_64",
+      "sha256": "ff0fa3aab31963fc585a807b9af516b259ea27e18ecd67876c1c1ffc1a1e42a8",
+      "start": "2026-12-30T21:10:56.298535+00:00",
+      "wall_s": 123.487
+    },
+    {
+      "exit": 0,
+      "name": "mac-relay-arm64",
+      "sha256": "6a87c1ff66c0c8663a6032bc9db37f66ac8fd8a0e88e980b8b5c39078380a1e5",
+      "start": "2026-12-30T21:12:59.786247+00:00",
+      "wall_s": 54.077
+    },
+    {
+      "exit": 0,
+      "name": "mac-relay-x86_64",
+      "sha256": "0cfbafff57b85fcd6c168aa0158b80fa6e01856a6578381977d11622bc61c344",
+      "start": "2026-12-30T21:13:53.864154+00:00",
+      "wall_s": 82.678
+    },
+    {
+      "exit": 0,
+      "name": "mac-old-arm64",
+      "sha256": "4b423060eb4056b5a8c970e45b89761d2e157000507c9b7fd10fa5065c4a0122",
+      "start": "2026-12-30T21:18:21.205443+00:00",
+      "swift": {
+        "arch": "arm64",
+        "fixture_sha256": "2e3a2656ad5ffaa45f7efa59d0c003f8f09472676c67cb868b4d2a2381edbfdb",
+        "output_sha256": "4b423060eb4056b5a8c970e45b89761d2e157000507c9b7fd10fa5065c4a0122",
+        "policy_sha256": null,
+        "prior": true,
+        "test_sha256": "bcc09f2796abfee01de5905c41b403df02e7c1a63dab722efdd57aae378aebb0",
+        "version": "2.7.1"
+      },
+      "wall_s": 84.295
+    },
+    {
+      "exit": 0,
+      "name": "mac-arm64",
+      "sha256": "c556285495e335a54068eb11b3997e82c2487335dbb6077845f3efcf96d0c290",
+      "start": "2026-12-30T21:19:45.500954+00:00",
+      "swift": {
+        "arch": "arm64",
+        "fixture_sha256": "2e3a2656ad5ffaa45f7efa59d0c003f8f09472676c67cb868b4d2a2381edbfdb",
+        "output_sha256": "c556285495e335a54068eb11b3997e82c2487335dbb6077845f3efcf96d0c290",
+        "policy_sha256": "fbb19e6be90a745ca1bebb86b99dbfd9d4bd9bbef1590761a4806aa07bfe718b",
+        "prior": false,
+        "test_sha256": "ada8989ab16cccd2bda53712bc307dfcaab1b7d2f3196de4980e9a827636c4fb",
+        "version": "2.7.2"
+      },
+      "wall_s": 90.801
+    },
+    {
+      "exit": 0,
+      "name": "arm64-old-idle",
+      "sha256": "6a939d6f0a8b03d0a612d9b534c352bfc43f99828a829ea8e7585d625cd55955",
+      "start": "2026-12-30T21:22:39.500279+00:00",
+      "wall_s": 219.273
+    },
+    {
+      "exit": 0,
+      "name": "arm64-idle",
+      "sha256": "e638c3dd698d594d696b2f23729cf79d89da8699f728c3cf315656d3497df25e",
+      "start": "2026-12-30T21:26:18.774277+00:00",
+      "wall_s": 217.956
+    },
+    {
+      "exit": 0,
+      "name": "arm64-gtk",
+      "sha256": "7fac91edfa48b40dde5f77bd623653bbffb87af1549f045b2dc226ab01604e2f",
+      "start": "2026-12-30T21:29:56.731549+00:00",
+      "wall_s": 19.683
+    },
+    {
+      "exit": 0,
+      "name": "arm64-database",
+      "sha256": "78ee4d13f38767263b7a77029e07bfd068419c575e44460680acf9063decbe48",
+      "start": "2026-12-30T21:30:16.415342+00:00",
+      "wall_s": 10.169
+    },
+    {
+      "exit": 0,
+      "name": "arm64-old-profile",
+      "sha256": "bc0e4540ae7774c2d38989546df49d52a72669053eb16952ee878c3d2c65db93",
+      "start": "2026-12-30T21:30:26.584300+00:00",
+      "wall_s": 17.936
+    },
+    {
+      "exit": 0,
+      "name": "arm64-profile",
+      "sha256": "15dbd3781417a18b9775ba3af8faf260932354446e8ffcda922f7e706b571d66",
+      "start": "2026-12-30T21:30:44.520524+00:00",
+      "wall_s": 17.899
+    },
+    {
+      "exit": 0,
+      "name": "arm64-old-stream",
+      "sha256": "112131cc9992b022b55647a3ff811f1636fb8bca0b6b1bc6ae5880507a180c0f",
+      "start": "2026-12-30T21:31:02.420291+00:00",
+      "wall_s": 232.511
+    },
+    {
+      "exit": 0,
+      "name": "arm64-stream",
+      "sha256": "f658479e6543f9241eb9521143e54f9c39e1342294bf8c2d5bb1c64bbff05bcc",
+      "start": "2026-12-30T21:34:54.932271+00:00",
+      "wall_s": 232.247
+    },
+    {
+      "exit": 1,
+      "name": "arm64-old-udp-perf",
+      "sha256": null,
+      "start": "2026-12-30T21:38:47.180402+00:00",
+      "wall_s": 162.845
+    },
+    {
+      "exit": 1,
+      "name": "arm64-udp-perf",
+      "sha256": null,
+      "start": "2026-12-30T21:41:30.026666+00:00",
+      "wall_s": 163.861
+    }
+  ]
+}

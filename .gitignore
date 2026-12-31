@@ -2,3 +2,9 @@
 .swiftpm/
 build/
 .DS_Store
+/target/
+/linux/flow-netd/flow-netd
+/linux/flow-netd/tests/netd
+/linux/flow-netd/tests/client
+__pycache__/
+*.pyc

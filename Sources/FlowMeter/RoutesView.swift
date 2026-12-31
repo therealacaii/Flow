@@ -11,6 +11,14 @@ struct RoutesView: View {
         model.visibleTargets.first { $0.id == selection } ?? model.visibleTargets.first
     }
 
+    private var hasInput: Bool { !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var enteredTarget: RouteTarget? {
+        guard let domain = RouteProbe.domain(input) else { return nil }
+        let id = model.preferredService.targetID(for: domain)
+        return model.targets.first { $0.id == id }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             WorkspacePageHeader(title: WorkspacePage.routes.title) {
@@ -22,7 +30,7 @@ struct RoutesView: View {
             HStack(spacing: 10) {
                 TextField(tr("Домен"), text: $input, prompt: Text(tr("Домен, например example.org")))
                     .textFieldStyle(.roundedBorder)
-                    .onSubmit(add)
+                    .onSubmit(addAndCheck)
                     .accessibilityLabel(tr("Домен для проверки"))
                 Picker(selection: Binding(get: { model.preferredService }, set: { model.setPreferredService($0) })) {
                     ForEach(RouteService.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -31,8 +39,8 @@ struct RoutesView: View {
                 .accessibilityLabel(tr("Служба для проверки"))
                 .help(tr("Почтовые службы проверяются с немедленным TLS. STARTTLS на 143 и 587 не поддерживается."))
                 .fixedSize()
-                Button(tr("Добавить домен"), action: add)
-                    .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button(enteredTarget == nil ? tr("Добавить и проверить") : tr("Проверить снова"), action: addAndCheck)
+                    .disabled(!hasInput || enteredTarget.map { model.busy.contains($0.id) } == true)
             }
             Toggle(tr("Проверять список при смене сети"), isOn: Binding(
                 get: { model.automatic }, set: { model.setAutomatic($0) }
@@ -105,8 +113,9 @@ struct RoutesView: View {
         } message: { Text(tr("Последняя проверка станет новой точкой сравнения.")) }
     }
 
-    private func add() {
-        if let id = model.add(input, service: model.preferredService) {
+    private func addAndCheck() {
+        guard hasInput, enteredTarget.map({ model.busy.contains($0.id) }) != true else { return }
+        if let id = model.addAndCheck(input, service: model.preferredService) {
             selection = id
             input = ""
         }
@@ -115,17 +124,16 @@ struct RoutesView: View {
     private func detail(_ target: RouteTarget) -> some View {
         let isTemporary = model.temporaryTarget?.id == target.id
         return VStack(alignment: .leading, spacing: 12) {
+            Text(target.domain).font(.title2.bold())
+                .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                .accessibilityAddTraits(.isHeader).help(target.domain)
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(target.domain).font(.title2.bold())
-                        .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
-                        .accessibilityAddTraits(.isHeader).help(target.domain)
-                    Text(target.probeService.title).font(.callout).foregroundStyle(.secondary)
-                }
+                Text(target.probeService.title).font(.callout)
                 Spacer(minLength: 4)
-                Button(tr("Проверить")) { model.check([target.id]) }
+                Button(target.latest == nil ? tr("Проверить") : tr("Проверить снова")) { model.check([target.id]) }
                     .buttonStyle(.borderedProminent)
-                    .disabled(model.busy.contains(target.id))
+                    .disabled(hasInput || model.busy.contains(target.id))
+                    .help("\(target.domain) · \(target.probeService.title)")
                     .fixedSize()
                 if isTemporary {
                     Button {
@@ -149,7 +157,7 @@ struct RoutesView: View {
             }
             if target.probeService == .https {
                 Text(tr("Результат показывает путь Flow. У других приложений и внутри VPN путь может отличаться."))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption)
             } else {
                 Text(tr("Почтовые службы проверяются с немедленным TLS. STARTTLS на 143 и 587 не поддерживается."))
                     .font(.caption).foregroundStyle(.secondary)
@@ -167,6 +175,12 @@ struct RoutesView: View {
             if let latest = target.latest {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(latest.connectionSummary).font(.headline)
+                    if target.probeService == .https, latest.web == nil {
+                        Text(tr("Flow проверил соединение без HTTP-запроса. Ответ сайта неизвестен."))
+                            .font(.caption)
+                    }
+                    Text(tr("Путь Flow · \(latest.observedPath)"))
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
                     Text(tr("Проверено \(localizedDate(latest.date))"))
                         .font(.caption).foregroundStyle(.secondary)
                     if let verdict = latest.verdict(for: target.expectation) {
@@ -188,8 +202,10 @@ struct RoutesView: View {
                         if let detail = web.https.technicalDetail { technicalDetail(detail) }
                         if let path = web.path { Text(path.label) }
                         else { Text(tr("Интерфейс соединения не подтверждён")) }
-                        Text(tr("Семейство адреса назначения за прокси определяет посредник."))
-                            .foregroundStyle(.secondary)
+                        if web.proxyUsed == true {
+                            Text(tr("Семейство адреса назначения за прокси определяет посредник."))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .font(.callout).textSelection(.enabled)
                 }

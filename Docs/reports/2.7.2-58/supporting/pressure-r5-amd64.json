@@ -1,0 +1,95 @@
+{
+  "arch": "amd64",
+  "cases": [
+    {
+      "added_fds": 0,
+      "child_exits": 0,
+      "churn": false,
+      "closed": [],
+      "elapsed_ns": 77269184,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 0,
+      "child_exits": 96,
+      "churn": true,
+      "closed": [],
+      "elapsed_ns": 77309183,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 1024,
+      "child_exits": 0,
+      "churn": false,
+      "closed": [],
+      "elapsed_ns": 406821195,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 1024,
+      "child_exits": 96,
+      "churn": true,
+      "closed": [],
+      "elapsed_ns": 421360431,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 4096,
+      "child_exits": 0,
+      "churn": false,
+      "closed": [],
+      "elapsed_ns": 1491117645,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 4096,
+      "child_exits": 96,
+      "churn": true,
+      "closed": [],
+      "elapsed_ns": 1454334169,
+      "received": 96,
+      "sent": 96
+    }
+  ],
+  "connections": 8,
+  "emulated": true,
+  "exit": 0,
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 5
+  },
+  "nofile": 8192,
+  "ok": true,
+  "rounds": 12,
+  "script_sha256": "c40dbf616790ec7f51a88c7c8fafa0d339039c8ec8597e50140b0309607510e0",
+  "sha256": {
+    "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+    "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+    "qemu-x86_64": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+    "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+    "x86_64-linux-gnu/ld-linux-x86-64.so.2": "d333bf967c0aeddd2acf189144c7adbfc0ebcc75e41a65309c94a6e4d2cf67cd",
+    "x86_64-linux-gnu/libc.so.6": "88070ddfe757b6cfbc03185317c49cae60028f4fca12d17a3fcc2a224ce8712b",
+    "x86_64-linux-gnu/libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+    "x86_64-linux-gnu/libm.so.6": "a0f8308a939c2ec794ad21a5994f1ae65109834e79ba96ddb2e4415091054fe2",
+    "x86_64-linux-gnu/libsqlite3.so.0": "2e6eef9a727f081f0d453b4e5e6cbd8b9ef8b6f86cbf7681cbad444d3b0b55c8",
+    "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+  },
+  "source_sha256": {
+    "linux/integration/association_load.py": "c40dbf616790ec7f51a88c7c8fafa0d339039c8ec8597e50140b0309607510e0",
+    "linux/integration/perf.py": "2b90acddf8967eb646a2222accea89d08dccaf53f2d11c7ea8d9171bb983d3e6",
+    "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a",
+    "linux/integration/udp.py": "704729fc02d2dc057dca1a444c039817514acdc43832811ad943833b537ae7bf",
+    "linux/integration/udp_perf.py": "7109d53f9f6d4fe1f797adf0e3977192318fd6d0ec8e2006d51dd3e2c9c44b73"
+  },
+  "stage": "done",
+  "start": "2026-12-31T05:35:09.845504+00:00",
+  "version": "0.1.0-2",
+  "wall_s": 10.690509582999994
+}

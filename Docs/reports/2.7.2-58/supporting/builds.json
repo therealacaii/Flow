@@ -1,0 +1,312 @@
+{
+  "baseline_packages": {
+    "amd64": {
+      "flow-0.1.0-1.x86_64.rpm": "9bd58910f2cb95466d16f927cb27c63636df474288ed2d7124c2bb186fb63147",
+      "flow-headless-0.1.0-1.x86_64.rpm": "139f703df91551e1904facd47dc39e8c1a5d03cdeb23b81a4e9456582521609a",
+      "flow-headless_0.1.0-1_amd64.deb": "f3ef1728bdcc538f23e21795db9c88fd6bc98a28edf36c97037f09e6eb235f1a",
+      "flow-ui-0.1.0-1.x86_64.rpm": "f084bab3136ebab2041b4d09755f404fed923c9311207b2d2d2fe7d4ed2a2ad6",
+      "flow-ui_0.1.0-1_amd64.deb": "3928b786f477dccd39f7a276f331e3a7c29cec87e9b51ef07f3151194cdbd87e",
+      "flow-xray-0.1.0-1.x86_64.rpm": "735803c23a5850e35ff976572f0cd49b22b8f9d2d4b1a4ff777e7c25d6a9b7e9",
+      "flow-xray_0.1.0-1_amd64.deb": "34ad311740e37dd99b1880508f2c6c5aaa9a6d8bd5962a49cd233f9c281831ca",
+      "flow_0.1.0-1_amd64.deb": "d878f3604042b29b25586bb02ec7a21eb7a0ea00abddee30e02b7a714f291f53"
+    },
+    "arm64": {
+      "flow-0.1.0-1.aarch64.rpm": "23d99edd7ddc3af60814ff5644aacbd4f70924ebd085eb5defaad9ba8e5678d8",
+      "flow-headless-0.1.0-1.aarch64.rpm": "02cea316b5b12a1ed690d392f61dac13de5e2637778d39daa8f51857158300aa",
+      "flow-headless_0.1.0-1_arm64.deb": "cf5bf90c076b193083ffb248bb8f2cba500e895649d745bf98a407cfd4ce60e8",
+      "flow-ui-0.1.0-1.aarch64.rpm": "54de0ca0fc769ceb704e2e71e2c7541d2ec7e657405635f75513da778915ec48",
+      "flow-ui_0.1.0-1_arm64.deb": "e65366cf97d4e6b2c4bd99cb14428157be81948de71ebc970f22b15449993784",
+      "flow-xray-0.1.0-1.aarch64.rpm": "edc128dd80af9f54e1a30fd4e4efe473e575c656c4866a6126869313a2e6161d",
+      "flow-xray_0.1.0-1_arm64.deb": "d63515a26567613911307cd53f2de92a87c718812725706a97d4603e2555d171",
+      "flow_0.1.0-1_arm64.deb": "f12c3468cb9a8ac4fa41afccd276239c4661b0e4057ccaaea627b3cf390563e6"
+    }
+  },
+  "clean": {
+    "amd64": {
+      "changed": [],
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-0.1.0-2.x86_64.rpm": "7a125aeef71f8bc460e2f44b43a739256105607dcc28a7969414df17a8a05f45",
+        "flow-headless-0.1.0-2.x86_64.rpm": "4f80791087be2653fd9309164b6eccb49ad41edef11111c8cdf233d18eef695a",
+        "flow-headless_0.1.0-2_amd64.deb": "c381ec9084bc25595959fda616f58f114b3f74a3cfbbd3eb32332fbe7759111b",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flow-ui-0.1.0-2.x86_64.rpm": "2febe75af53244d62229883bbeee51121c70c73e2d99e56b46eb6fe6b2623313",
+        "flow-ui_0.1.0-2_amd64.deb": "832900d495b4ec52223b79265285dc0f784d1fc8bfe6a9cae91208492bf9edc7",
+        "flow-xray-0.1.0-2.x86_64.rpm": "af22dac5dc4f999dc8a8edc0c762209a6267321b7ad1ce84028b0dfac9bdc78b",
+        "flow-xray_0.1.0-2_amd64.deb": "d5cd0a5126c367927fb53ab13daa74c021932c900c6546a7da9bf1369781d382",
+        "flow_0.1.0-2_amd64.deb": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      }
+    },
+    "arm64": {
+      "changed": [],
+      "sha256": {
+        "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+        "flow-0.1.0-2.aarch64.rpm": "d14dcf471990b85607d9e2bb7a63d9af78a6f1e822a38901865a723b883f658f",
+        "flow-headless-0.1.0-2.aarch64.rpm": "45ed5a4ad68e26b00eb37bd49162eee55b50db26af0061db558be57b6c119a00",
+        "flow-headless_0.1.0-2_arm64.deb": "6ace4613a3dccfe972416d7e8235e524f8d580e4c36a377a1dfe2cebc08dbeb3",
+        "flow-netd": "462d2ec0e5415727ea644ce93c76dab0754f2a75ca3c752ad85a8cdff208c82d",
+        "flow-ui-0.1.0-2.aarch64.rpm": "9c13797eb2ae052753742a680732e7e7af069d115daa13d207fd7ec1d1037cbf",
+        "flow-ui_0.1.0-2_arm64.deb": "e2c9dc5fd40042090d93e483c636cf454f952b93b4a356b315c8754e05c05780",
+        "flow-xray-0.1.0-2.aarch64.rpm": "630f01ba6af82ecf5a70f0bc94f03ad0d55e4045ff3671ffb88c91b5fc540c46",
+        "flow-xray_0.1.0-2_arm64.deb": "69bc0f3d752193279ac707a4b0d249056dfa40c945735d90658300d16bb2bc91",
+        "flow_0.1.0-2_arm64.deb": "b2d59101e0c907f4f263c21294473aaddcd140ddc09a567e76adbf59340eebbe",
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      }
+    }
+  },
+  "clean_builder": "Debian 12.14, Rust 1.95.0 and Go 1.27.5. Fresh build caches, offline verified dependency archives. Cross compiler for amd64.",
+  "file_payload_B": {
+    "Flow-2.7.2-x86_64.dmg": 157098512,
+    "Flow-2.7.2.dmg": 151691051,
+    "flow-0.1.0-2.aarch64.rpm": 84851605,
+    "flow-0.1.0-2.x86_64.rpm": 91183548,
+    "flow-headless-0.1.0-2.aarch64.rpm": 51849796,
+    "flow-headless-0.1.0-2.x86_64.rpm": 55695347,
+    "flow-headless_0.1.0-2_amd64.deb": 55695347,
+    "flow-headless_0.1.0-2_arm64.deb": 51849796,
+    "flow-ui-0.1.0-2.aarch64.rpm": 1829628,
+    "flow-ui-0.1.0-2.x86_64.rpm": 1948531,
+    "flow-ui_0.1.0-2_amd64.deb": 1948531,
+    "flow-ui_0.1.0-2_arm64.deb": 1829628,
+    "flow-xray-0.1.0-2.aarch64.rpm": 31364331,
+    "flow-xray-0.1.0-2.x86_64.rpm": 33731818,
+    "flow-xray_0.1.0-2_amd64.deb": 33731818,
+    "flow-xray_0.1.0-2_arm64.deb": 31364331,
+    "flow_0.1.0-2_amd64.deb": 91183548,
+    "flow_0.1.0-2_arm64.deb": 84851605
+  },
+  "go_archives": {
+    "amd64": {
+      "programs": {
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "sha256": "e8b9b39c7203b06da5b623ad78be121c170a44b3d711d3ec485306278df9b45b"
+    },
+    "arm64": {
+      "programs": {
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "sha256": "fc9c7ec72a33ca906d02f19d0ebc816ab1381629de11e50896629c9acb36e339"
+    }
+  },
+  "linux_emulation": {
+    "debian_patch_sha256": "3f4b8dbfcb69c8a3e07843963610e9853697ca73c03a0131e92ef22b9f38136f",
+    "fixture_patch_sha256": "c7271915d8bff93fd27da018ba93e347bb9b3a50098f230ed5c2621a85a057b7",
+    "kernel": "6.8.0-117-generic aarch64",
+    "mark": "24cdb10ad26b78bdb3d304b2d9756e0074961602c8ee377fa2479d632ae1923a",
+    "notification": "157be37e4a8b8244d2a14f642067c1f78951e24e810ee97de82c5bfd6428db8d",
+    "package_tests": "Colima binfmt 7.0.0 plus explicit Ubuntu QEMU 10.2.1 for selected processes",
+    "sockets": "QEMU 10.2.1 with SO_MARK forwarding, plus NETLINK_NETFILTER socket support for flow-netd",
+    "source": "Ubuntu qemu 10.2.1+ds-1ubuntu3.4",
+    "stock": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+    "syscall_after": "b6fd1261dac5228fb514c52439a31df9b9170cfa17cfdd24c1f84c1bd38ffccb",
+    "syscall_before": "071900580a747f090fb55569ff4bd3a1e7735e3581bb58eacb68463643bbdd94",
+    "upstream_sha256": "4f495c2a523f78f50cc83327cabf01e7e89c6b9a5d3d6cadd9e78de94b25c416"
+  },
+  "macos": {
+    "arm64": {
+      "app_bytes": 151691051,
+      "arch": "arm64",
+      "bytes": 68068140,
+      "image_sha256": "8aea9aa223af58035b431f99f082bcb687e93db290328f4f92fa07bd02ac46b9",
+      "notarized": false,
+      "signature": "ad hoc",
+      "verification": "hdiutil verify; codesign --verify --deep --strict; Scripts/qa/verify-dmg.sh --static"
+    },
+    "x86_64": {
+      "app_bytes": 157098512,
+      "arch": "x86_64",
+      "bytes": 71509844,
+      "image_sha256": "36d572832a366ce55743f8203ea956b2d0e4295a2a3fb78799d7970e0dd74960",
+      "notarized": false,
+      "signature": "ad hoc",
+      "verification": "hdiutil verify; codesign --verify --deep --strict; Scripts/qa/verify-dmg.sh --static"
+    }
+  },
+  "path_scans": {
+    "image": {
+      "files": {
+        "Flow-2.7.2-x86_64.dmg": {
+          "arch": "x86_64",
+          "checks": [
+            "Checked disk image root and installation link",
+            "Checked 875 files for private paths",
+            "CFBundleIdentifier: io.github.therealacaii.Flow",
+            "CFBundleShortVersionString: 2.7.2",
+            "CFBundleVersion: 58",
+            "LSMinimumSystemVersion: 15.0",
+            "PASS: x86_64 image, metadata, signature, helpers, backend and policy (--static)"
+          ],
+          "sha256": "36d572832a366ce55743f8203ea956b2d0e4295a2a3fb78799d7970e0dd74960"
+        },
+        "Flow-2.7.2.dmg": {
+          "arch": "arm64",
+          "checks": [
+            "Checked disk image root and installation link",
+            "Checked 875 files for private paths",
+            "CFBundleIdentifier: io.github.therealacaii.Flow",
+            "CFBundleShortVersionString: 2.7.2",
+            "CFBundleVersion: 58",
+            "LSMinimumSystemVersion: 15.0",
+            "PASS: arm64 image, metadata, signature, helpers, backend and policy (--static)"
+          ],
+          "sha256": "8aea9aa223af58035b431f99f082bcb687e93db290328f4f92fa07bd02ac46b9"
+        }
+      },
+      "scanner_sha256": "22ff831dab25cbde3f8fee2017ae43c074307a01a6aa33e2374844afc2346f32",
+      "verify_sha256": "9704df2ebf7dd2aa836f7c4c5294e04bd25ce2bdc16d4ecd58da02548c6f26ea"
+    },
+    "package": {
+      "files": {
+        "flow-0.1.0-2.aarch64.rpm": {
+          "control_B": 3974,
+          "package_B": 30479213,
+          "payload_stream_B": 84857820,
+          "sha256": "d14dcf471990b85607d9e2bb7a63d9af78a6f1e822a38901865a723b883f658f"
+        },
+        "flow-0.1.0-2.x86_64.rpm": {
+          "control_B": 3974,
+          "package_B": 33593178,
+          "payload_stream_B": 91189764,
+          "sha256": "7a125aeef71f8bc460e2f44b43a739256105607dcc28a7969414df17a8a05f45"
+        },
+        "flow-headless-0.1.0-2.aarch64.rpm": {
+          "control_B": 3974,
+          "package_B": 18526473,
+          "payload_stream_B": 51854668,
+          "sha256": "45ed5a4ad68e26b00eb37bd49162eee55b50db26af0061db558be57b6c119a00"
+        },
+        "flow-headless-0.1.0-2.x86_64.rpm": {
+          "control_B": 3974,
+          "package_B": 20311283,
+          "payload_stream_B": 55700216,
+          "sha256": "4f80791087be2653fd9309164b6eccb49ad41edef11111c8cdf233d18eef695a"
+        },
+        "flow-headless_0.1.0-2_amd64.deb": {
+          "control_B": 10240,
+          "package_B": 14393820,
+          "payload_stream_B": 55736320,
+          "sha256": "c381ec9084bc25595959fda616f58f114b3f74a3cfbbd3eb32332fbe7759111b"
+        },
+        "flow-headless_0.1.0-2_arm64.deb": {
+          "control_B": 10240,
+          "package_B": 12264292,
+          "payload_stream_B": 51886080,
+          "sha256": "6ace4613a3dccfe972416d7e8235e524f8d580e4c36a377a1dfe2cebc08dbeb3"
+        },
+        "flow-ui-0.1.0-2.aarch64.rpm": {
+          "control_B": 0,
+          "package_B": 623557,
+          "payload_stream_B": 1830956,
+          "sha256": "9c13797eb2ae052753742a680732e7e7af069d115daa13d207fd7ec1d1037cbf"
+        },
+        "flow-ui-0.1.0-2.x86_64.rpm": {
+          "control_B": 0,
+          "package_B": 667020,
+          "payload_stream_B": 1949856,
+          "sha256": "2febe75af53244d62229883bbeee51121c70c73e2d99e56b46eb6fe6b2623313"
+        },
+        "flow-ui_0.1.0-2_amd64.deb": {
+          "control_B": 10240,
+          "package_B": 515912,
+          "payload_stream_B": 1966080,
+          "sha256": "832900d495b4ec52223b79265285dc0f784d1fc8bfe6a9cae91208492bf9edc7"
+        },
+        "flow-ui_0.1.0-2_arm64.deb": {
+          "control_B": 10240,
+          "package_B": 448196,
+          "payload_stream_B": 1843200,
+          "sha256": "e2c9dc5fd40042090d93e483c636cf454f952b93b4a356b315c8754e05c05780"
+        },
+        "flow-xray-0.1.0-2.aarch64.rpm": {
+          "control_B": 3974,
+          "package_B": 11350124,
+          "payload_stream_B": 31366136,
+          "sha256": "630f01ba6af82ecf5a70f0bc94f03ad0d55e4045ff3671ffb88c91b5fc540c46"
+        },
+        "flow-xray-0.1.0-2.x86_64.rpm": {
+          "control_B": 3974,
+          "package_B": 12636955,
+          "payload_stream_B": 33733620,
+          "sha256": "af22dac5dc4f999dc8a8edc0c762209a6267321b7ad1ce84028b0dfac9bdc78b"
+        },
+        "flow-xray_0.1.0-2_amd64.deb": {
+          "control_B": 10240,
+          "package_B": 9342704,
+          "payload_stream_B": 33751040,
+          "sha256": "d5cd0a5126c367927fb53ab13daa74c021932c900c6546a7da9bf1369781d382"
+        },
+        "flow-xray_0.1.0-2_arm64.deb": {
+          "control_B": 10240,
+          "package_B": 7886984,
+          "payload_stream_B": 31385600,
+          "sha256": "69bc0f3d752193279ac707a4b0d249056dfa40c945735d90658300d16bb2bc91"
+        },
+        "flow_0.1.0-2_amd64.deb": {
+          "control_B": 10240,
+          "package_B": 23992884,
+          "payload_stream_B": 91228160,
+          "sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a"
+        },
+        "flow_0.1.0-2_arm64.deb": {
+          "control_B": 10240,
+          "package_B": 20434752,
+          "payload_stream_B": 84899840,
+          "sha256": "b2d59101e0c907f4f263c21294473aaddcd140ddc09a567e76adbf59340eebbe"
+        }
+      },
+      "scanner_sha256": "22ff831dab25cbde3f8fee2017ae43c074307a01a6aa33e2374844afc2346f32"
+    }
+  },
+  "repack": {
+    "identical": true,
+    "sha256": {
+      "flow-0.1.0-2.aarch64.rpm": "d14dcf471990b85607d9e2bb7a63d9af78a6f1e822a38901865a723b883f658f",
+      "flow-0.1.0-2.x86_64.rpm": "7a125aeef71f8bc460e2f44b43a739256105607dcc28a7969414df17a8a05f45",
+      "flow-headless-0.1.0-2.aarch64.rpm": "45ed5a4ad68e26b00eb37bd49162eee55b50db26af0061db558be57b6c119a00",
+      "flow-headless-0.1.0-2.x86_64.rpm": "4f80791087be2653fd9309164b6eccb49ad41edef11111c8cdf233d18eef695a",
+      "flow-headless_0.1.0-2_amd64.deb": "c381ec9084bc25595959fda616f58f114b3f74a3cfbbd3eb32332fbe7759111b",
+      "flow-headless_0.1.0-2_arm64.deb": "6ace4613a3dccfe972416d7e8235e524f8d580e4c36a377a1dfe2cebc08dbeb3",
+      "flow-ui-0.1.0-2.aarch64.rpm": "9c13797eb2ae052753742a680732e7e7af069d115daa13d207fd7ec1d1037cbf",
+      "flow-ui-0.1.0-2.x86_64.rpm": "2febe75af53244d62229883bbeee51121c70c73e2d99e56b46eb6fe6b2623313",
+      "flow-ui_0.1.0-2_amd64.deb": "832900d495b4ec52223b79265285dc0f784d1fc8bfe6a9cae91208492bf9edc7",
+      "flow-ui_0.1.0-2_arm64.deb": "e2c9dc5fd40042090d93e483c636cf454f952b93b4a356b315c8754e05c05780",
+      "flow-xray-0.1.0-2.aarch64.rpm": "630f01ba6af82ecf5a70f0bc94f03ad0d55e4045ff3671ffb88c91b5fc540c46",
+      "flow-xray-0.1.0-2.x86_64.rpm": "af22dac5dc4f999dc8a8edc0c762209a6267321b7ad1ce84028b0dfac9bdc78b",
+      "flow-xray_0.1.0-2_amd64.deb": "d5cd0a5126c367927fb53ab13daa74c021932c900c6546a7da9bf1369781d382",
+      "flow-xray_0.1.0-2_arm64.deb": "69bc0f3d752193279ac707a4b0d249056dfa40c945735d90658300d16bb2bc91",
+      "flow_0.1.0-2_amd64.deb": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "flow_0.1.0-2_arm64.deb": "b2d59101e0c907f4f263c21294473aaddcd140ddc09a567e76adbf59340eebbe"
+    },
+    "source_date_epoch": 1797513523,
+    "toolchain_image_sha256": "69f29551b648afdd2c68e651eaf0c636e194d068d1d6372baf4ed786028ea829"
+  },
+  "sha256": {
+    "flow-0.1.0-2.aarch64.rpm": "d14dcf471990b85607d9e2bb7a63d9af78a6f1e822a38901865a723b883f658f",
+    "flow-0.1.0-2.x86_64.rpm": "7a125aeef71f8bc460e2f44b43a739256105607dcc28a7969414df17a8a05f45",
+    "flow-headless-0.1.0-2.aarch64.rpm": "45ed5a4ad68e26b00eb37bd49162eee55b50db26af0061db558be57b6c119a00",
+    "flow-headless-0.1.0-2.x86_64.rpm": "4f80791087be2653fd9309164b6eccb49ad41edef11111c8cdf233d18eef695a",
+    "flow-headless_0.1.0-2_amd64.deb": "c381ec9084bc25595959fda616f58f114b3f74a3cfbbd3eb32332fbe7759111b",
+    "flow-headless_0.1.0-2_arm64.deb": "6ace4613a3dccfe972416d7e8235e524f8d580e4c36a377a1dfe2cebc08dbeb3",
+    "flow-ui-0.1.0-2.aarch64.rpm": "9c13797eb2ae052753742a680732e7e7af069d115daa13d207fd7ec1d1037cbf",
+    "flow-ui-0.1.0-2.x86_64.rpm": "2febe75af53244d62229883bbeee51121c70c73e2d99e56b46eb6fe6b2623313",
+    "flow-ui_0.1.0-2_amd64.deb": "832900d495b4ec52223b79265285dc0f784d1fc8bfe6a9cae91208492bf9edc7",
+    "flow-ui_0.1.0-2_arm64.deb": "e2c9dc5fd40042090d93e483c636cf454f952b93b4a356b315c8754e05c05780",
+    "flow-xray-0.1.0-2.aarch64.rpm": "630f01ba6af82ecf5a70f0bc94f03ad0d55e4045ff3671ffb88c91b5fc540c46",
+    "flow-xray-0.1.0-2.x86_64.rpm": "af22dac5dc4f999dc8a8edc0c762209a6267321b7ad1ce84028b0dfac9bdc78b",
+    "flow-xray_0.1.0-2_amd64.deb": "d5cd0a5126c367927fb53ab13daa74c021932c900c6546a7da9bf1369781d382",
+    "flow-xray_0.1.0-2_arm64.deb": "69bc0f3d752193279ac707a4b0d249056dfa40c945735d90658300d16bb2bc91",
+    "flow_0.1.0-2_amd64.deb": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+    "flow_0.1.0-2_arm64.deb": "b2d59101e0c907f4f263c21294473aaddcd140ddc09a567e76adbf59340eebbe"
+  },
+  "toolchain_image_sha256": "69f29551b648afdd2c68e651eaf0c636e194d068d1d6372baf4ed786028ea829"
+}

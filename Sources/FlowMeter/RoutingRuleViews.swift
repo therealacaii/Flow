@@ -188,7 +188,7 @@ struct VPNRuleDomainCoverage: View {
     }
 }
 
-private struct RuleAppPicker: View {
+struct RuleAppPicker: View {
     @Binding var path: String?
     var required = false
     @State private var choosing = false
@@ -428,12 +428,15 @@ struct RoutingRulesPreviewForm: View {
     @State private var port = ""
     @State private var network: RoutingNetwork?
     @State private var extras = false
+    @State private var recording = false
 
-    init(model: VPNModel, draft: [VPNRouteRule]) {
+    init(model: VPNModel, draft: [VPNRouteRule], site: String = "", appPath: String? = nil) {
         self.model = model
         self.tunnel = model.tunnel
         self.engine = model.engine
         self.draft = draft
+        _site = State(initialValue: site)
+        _appPath = State(initialValue: appPath)
     }
 
     private var input: RoutingRuleInput {
@@ -449,9 +452,11 @@ struct RoutingRulesPreviewForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(tr("Проверить правило")).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text(tr("Прогноз маршрута")).font(.title2.bold()).accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
+                    Text(tr("Расчёт по правилам не отправляет запросов. Чтобы узнать фактический маршрут, запишите новое соединение."))
+                        .font(.callout)
                     TextField(tr("Сайт"), text: $site, prompt: Text("example.org"))
                     LabeledContent(tr("Приложение")) { RuleAppPicker(path: $appPath) }
                     DisclosureGroup(tr("IP, порт и протокол"), isExpanded: $extras) {
@@ -484,6 +489,10 @@ struct RoutingRulesPreviewForm: View {
                             result(tr("По сохранённым правилам"), rules: draft, settings: settings)
                         }
                     } else { Text(tr("Укажите сайт или приложение для проверки.")).foregroundStyle(.secondary) }
+                    if draft == model.routes, invalidInput == nil, !site.isEmpty || appPath != nil {
+                        Button(tr("Записать соединения…"), systemImage: "waveform") { recording = true }
+                            .disabled(model.observationEndpoint == nil)
+                    }
                     let issues = RoutingRulePreview.conflicts(rules: draft, serverExists: model.hasRouteServer)
                     if !issues.isEmpty {
                         Divider()
@@ -503,6 +512,9 @@ struct RoutingRulesPreviewForm: View {
             Divider()
             HStack { Spacer(); Button(tr("Готово")) { dismiss() }.keyboardShortcut(.cancelAction) }
         }.padding(20).frame(width: 492, height: 435)
+        .sheet(isPresented: $recording) {
+            ServiceCheckView(model: model, site: input.domain ?? "", applicationPath: appPath)
+        }
     }
 
     private func result(_ title: String, rules: [VPNRouteRule], settings: VPNTunnelSettings?) -> some View {

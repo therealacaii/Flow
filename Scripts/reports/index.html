@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-{{HASH}}'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f5f7">
+<title>Flow {{TITLE}} · Отчёт о проверке</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<a href="#overview" id="skip"></a>
+<div class="workspace">
+<aside>
+  <div class="railTop">
+    <div class="brand"><img width="40" height="40" src="data:image/png;base64,{{ICON}}" alt=""><strong>Flow</strong></div>
+    <button id="toc" aria-controls="nav" aria-expanded="false" type="button" hidden></button>
+  </div>
+  <nav id="nav"></nav>
+  <div class="railFoot"><div id="origin"></div><code id="head"></code><div id="date"></div></div>
+</aside>
+<main>
+  <header>
+    <div id="version"></div>
+    <div class="tools">
+      <button id="language" type="button"></button>
+      <button id="theme" type="button"></button>
+      <button id="print" type="button"></button>
+    </div>
+  </header>
+  <noscript>Для интерактивного отчёта включите JavaScript. <a href="security-audit.md">Сводка</a> · <a href="security-audit.en.md">Summary</a> · <a href="performance.csv">CSV</a></noscript>
+  <section id="overview" tabindex="-1">
+    <h1></h1>
+    <p id="verdict" class="lead"></p>
+    <div class="scope" id="coverage"></div>
+    <div id="spotlight">
+      <div class="row">
+        <h2 id="chartTitle"></h2>
+        <div class="segments" id="cpu" role="group"></div>
+      </div>
+      <select id="comparison"></select>
+      <p class="printOnly" id="chartChoice"></p>
+      <p class="hint" id="chartNote"></p>
+      <div id="chart" aria-live="polite"></div>
+    </div>
+    <h2 id="changed"></h2><ul id="changes"></ul>
+    <h2 id="limitsTitle"></h2><ul id="limits"></ul>
+  </section>
+  <section id="security" tabindex="-1">
+    <h2></h2><p id="review"></p>
+    <div class="toolbar" id="riskControls"></div>
+    <p class="count" id="riskCount" aria-live="polite"></p>
+    <div id="findings"></div>
+  </section>
+  <section id="dataflow" tabindex="-1" hidden>
+    <h2></h2>
+    <p id="flowNote"></p>
+    <label class="picker"><span id="diagramLabel"></span><select id="diagram"></select></label>
+    <div id="connections"></div>
+    <details id="mermaid"><summary id="mermaidLabel"></summary><pre><code id="mermaidText"></code></pre></details>
+    <h3 id="privacyTitle"></h3>
+    <p id="privacyNote"></p>
+    <label class="picker"><span id="policyLabel"></span><select id="policy"></select></label>
+    <div id="policyBody"></div>
+  </section>
+  <section id="compatibility" tabindex="-1">
+    <h2></h2><p id="compatNote"></p><div id="platforms"></div>
+  </section>
+  <section id="checks" tabindex="-1">
+    <h2></h2>
+    <div id="network" hidden></div>
+    <p id="checkNote"></p>
+    <div id="outcomes"></div>
+    <div class="toolbar" id="testControls"></div>
+    <p class="count" id="testCount" aria-live="polite"></p><div id="tests"></div><div id="testPages"></div>
+  </section>
+  <section id="performance" tabindex="-1">
+    <h2></h2><p id="benchNote"></p>
+    <div id="observations"></div>
+    <div id="differences"></div>
+    <div id="targets"></div>
+    <div class="toolbar" id="benchControls"></div>
+    <div id="linked" hidden></div>
+    <p class="count" id="benchCount" aria-live="polite"></p>
+    <div class="scroll" tabindex="0" id="numbers"></div><div id="benchPages"></div>
+  </section>
+  <section id="distribution" tabindex="-1">
+    <h2></h2><p id="hashNote"></p>
+    <div class="toolbar" id="fileControls"></div>
+    <div id="packages"></div>
+    <h3 id="ingredients"></h3><div id="tools"></div>
+    <h3 id="sourceTitle"></h3><div id="source"></div>
+    <h3 id="readMore"></h3><div id="files"></div>
+  </section>
+  <footer><span id="endNote"></span><a id="top" href="#overview"></a></footer>
+</main>
+</div>
+<script type="application/json" id="model">{{DATA}}</script>
+<script>{{JS}}</script>
+</body>
+</html>

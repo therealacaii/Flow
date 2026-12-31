@@ -1,0 +1,315 @@
+{
+  "desktop": {
+    "atspi-1-amd64": {
+      "arch": "amd64",
+      "both_arch_wall_s": 46.395,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.60s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.66s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.20s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 6.55s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": true,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "8eff87a201a405e69264442ea70a36afa2a30f566a9762f436fd112b2eaec5bf",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16"
+      },
+      "start": "2026-12-31T05:18:03.334919+00:00",
+      "warnings": [
+        "DRI3"
+      ]
+    },
+    "atspi-1-arm64": {
+      "arch": "arm64",
+      "both_arch_wall_s": 46.395,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.19s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.23s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.97s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.38s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": false,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "8eff87a201a405e69264442ea70a36afa2a30f566a9762f436fd112b2eaec5bf",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91"
+      },
+      "start": "2026-12-31T05:18:03.334919+00:00",
+      "warnings": [
+        "DRI3"
+      ]
+    },
+    "atspi-2-amd64": {
+      "arch": "amd64",
+      "both_arch_wall_s": 47.731,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.75s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.83s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.39s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 6.77s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": true,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "8eff87a201a405e69264442ea70a36afa2a30f566a9762f436fd112b2eaec5bf",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16"
+      },
+      "start": "2026-12-31T05:18:49.731339+00:00",
+      "warnings": [
+        "DRI3"
+      ]
+    },
+    "atspi-2-arm64": {
+      "arch": "arm64",
+      "both_arch_wall_s": 47.731,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.13s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.25s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.96s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.34s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, focus restoration and panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": false,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "8eff87a201a405e69264442ea70a36afa2a30f566a9762f436fd112b2eaec5bf",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91"
+      },
+      "start": "2026-12-31T05:18:49.731339+00:00",
+      "warnings": [
+        "DRI3"
+      ]
+    }
+  },
+  "focus": {
+    "focus-atspi-1-amd64": {
+      "arch": "amd64",
+      "both_arch_wall_s": 47.235,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.73s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.56s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.22s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 6.48s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": true,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "59f7ad0fc20d0280f65e9181299f9be782a1a5ad6f1b1b52ccc4d97862f04b09",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16"
+      },
+      "start": "2026-12-31T05:36:58.586288+00:00",
+      "tree": [
+        "test_cycle_is_bounded",
+        "test_missing_child_before_matching_sibling",
+        "test_missing_control_times_out",
+        "test_retry_missing_desktop_and_application",
+        "test_unexpected_error_propagates"
+      ],
+      "warnings": [
+        "DRI3"
+      ]
+    },
+    "focus-atspi-1-arm64": {
+      "arch": "arm64",
+      "both_arch_wall_s": 47.235,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.18s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.22s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.95s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.36s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": false,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "59f7ad0fc20d0280f65e9181299f9be782a1a5ad6f1b1b52ccc4d97862f04b09",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91"
+      },
+      "start": "2026-12-31T05:36:58.586288+00:00",
+      "tree": [
+        "test_cycle_is_bounded",
+        "test_missing_child_before_matching_sibling",
+        "test_missing_control_times_out",
+        "test_retry_missing_desktop_and_application",
+        "test_unexpected_error_propagates"
+      ],
+      "warnings": [
+        "DRI3"
+      ]
+    },
+    "focus-atspi-2-amd64": {
+      "arch": "amd64",
+      "both_arch_wall_s": 46.55,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.83s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.54s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 4.23s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 6.51s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": true,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "59f7ad0fc20d0280f65e9181299f9be782a1a5ad6f1b1b52ccc4d97862f04b09",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16"
+      },
+      "start": "2026-12-31T05:37:45.824010+00:00",
+      "tree": [
+        "test_cycle_is_bounded",
+        "test_missing_child_before_matching_sibling",
+        "test_missing_control_times_out",
+        "test_retry_missing_desktop_and_application",
+        "test_unexpected_error_propagates"
+      ],
+      "warnings": [
+        "DRI3"
+      ]
+    },
+    "focus-atspi-2-arm64": {
+      "arch": "arm64",
+      "both_arch_wall_s": 46.55,
+      "checks": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.16s",
+        "PASS: GTK X11 en session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.24s",
+        "PASS: GTK X11 ru session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.99s",
+        "PASS: GTK Wayland en scale 1 session",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.36s",
+        "PASS: GTK Wayland ru scale 2 session",
+        "PASS: Secret Service rollback, superseded import, replacement and temporary profiles",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: AT-SPI names, X11 keyboard navigation, upload to panel and back, panel close",
+        "PASS: native desktop"
+      ],
+      "emulated": false,
+      "script_sha256": {
+        "linux/integration/accessibility.py": "59f7ad0fc20d0280f65e9181299f9be782a1a5ad6f1b1b52ccc4d97862f04b09",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+      },
+      "sha256": {
+        "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91"
+      },
+      "start": "2026-12-31T05:37:45.824010+00:00",
+      "tree": [
+        "test_cycle_is_bounded",
+        "test_missing_child_before_matching_sibling",
+        "test_missing_control_times_out",
+        "test_retry_missing_desktop_and_application",
+        "test_unexpected_error_propagates"
+      ],
+      "warnings": [
+        "DRI3"
+      ]
+    }
+  },
+  "scope": "AT-SPI X11 and GTK/Wayland are different tests. The two architecture jobs share each elapsed interval.",
+  "tree": {
+    "changes": {
+      "linux/integration/accessibility.py": "8eff87a201a405e69264442ea70a36afa2a30f566a9762f436fd112b2eaec5bf",
+      "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+      "linux/integration/test_accessibility_tree.py": "25c953cbe44d8b18e07e17e11fb14af1843a35a38413365999653910cc4e7382"
+    },
+    "exit": 0,
+    "passed": 5,
+    "tests": [
+      "test_cycle_is_bounded",
+      "test_missing_child_before_matching_sibling",
+      "test_missing_control_times_out",
+      "test_retry_missing_desktop_and_application",
+      "test_unexpected_error_propagates"
+    ]
+  }
+}

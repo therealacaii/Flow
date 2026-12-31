@@ -1,0 +1,1870 @@
+{
+  "images": [
+    {
+      "arch": "arm64",
+      "emulated": false,
+      "image_created": "2026-12-30T16:56:30.455672495+03:00",
+      "image_sha256": "2276f906b9c49df4aa9f7414295ae8990a9651758e2bca9c0b0e8f0cc183d78e",
+      "inspected_at": "2026-12-30T23:20:04.002852+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "arm64",
+          "name": "curl",
+          "version": "8.5.0-2ubuntu10.18"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus-daemon",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "dpkg",
+          "version": "1.22.6ubuntu6.6"
+        },
+        {
+          "arch": "arm64",
+          "name": "iproute2",
+          "version": "6.1.0-1ubuntu6.4"
+        },
+        {
+          "arch": "arm64",
+          "name": "libadwaita-1-0",
+          "version": "1.5.0-1ubuntu2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libc6",
+          "version": "2.39-0ubuntu8.13"
+        },
+        {
+          "arch": "arm64",
+          "name": "libcairo2",
+          "version": "1.18.0-3build1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgcc-s1",
+          "version": "14.2.0-4ubuntu2~24.04.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libglib2.0-0t64",
+          "version": "2.80.0-6ubuntu3.10"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgtk-4-1",
+          "version": "4.14.5+ds-0ubuntu0.10"
+        },
+        {
+          "arch": "arm64",
+          "name": "libpango-1.0-0",
+          "version": "1.52.1+ds-1ubuntu0.24.04.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsecret-tools",
+          "version": "0.21.4-1build3"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsqlite3-0",
+          "version": "3.45.1-1ubuntu2.15"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsystemd0",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "arm64",
+          "name": "nftables",
+          "version": "1.0.9-1ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "openssl",
+          "version": "3.0.13-0ubuntu3.18"
+        },
+        {
+          "arch": "arm64",
+          "name": "polkitd",
+          "version": "124-2ubuntu1.24.04.4"
+        },
+        {
+          "arch": "arm64",
+          "name": "python3",
+          "version": "3.12.3-0ubuntu2.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd-resolved",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "arm64",
+          "name": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "xvfb",
+          "version": "2:21.1.12-1ubuntu1.9"
+        }
+      ],
+      "release": "24.04",
+      "reported_process_arch": "aarch64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "amd64",
+      "emulated": true,
+      "image_created": "2026-12-30T16:56:13.678523569+03:00",
+      "image_sha256": "4fd49768f6a8fb8073285644bed6eb4f8c940c71b4d6f9283c862a44f2b1dde4",
+      "inspected_at": "2026-12-30T23:20:04.567393+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "amd64",
+          "name": "curl",
+          "version": "8.5.0-2ubuntu10.18"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus-daemon",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "dpkg",
+          "version": "1.22.6ubuntu6.6"
+        },
+        {
+          "arch": "amd64",
+          "name": "iproute2",
+          "version": "6.1.0-1ubuntu6.4"
+        },
+        {
+          "arch": "amd64",
+          "name": "libadwaita-1-0",
+          "version": "1.5.0-1ubuntu2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libc6",
+          "version": "2.39-0ubuntu8.14"
+        },
+        {
+          "arch": "amd64",
+          "name": "libcairo2",
+          "version": "1.18.0-3build1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgcc-s1",
+          "version": "14.2.0-4ubuntu2~24.04.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libglib2.0-0t64",
+          "version": "2.80.0-6ubuntu3.10"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgtk-4-1",
+          "version": "4.14.5+ds-0ubuntu0.10"
+        },
+        {
+          "arch": "amd64",
+          "name": "libpango-1.0-0",
+          "version": "1.52.1+ds-1ubuntu0.24.04.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsecret-tools",
+          "version": "0.21.4-1build3"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsqlite3-0",
+          "version": "3.45.1-1ubuntu2.15"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsystemd0",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "amd64",
+          "name": "nftables",
+          "version": "1.0.9-1ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "openssl",
+          "version": "3.0.13-0ubuntu3.18"
+        },
+        {
+          "arch": "amd64",
+          "name": "polkitd",
+          "version": "124-2ubuntu1.24.04.4"
+        },
+        {
+          "arch": "amd64",
+          "name": "python3",
+          "version": "3.12.3-0ubuntu2.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd-resolved",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "amd64",
+          "name": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "xvfb",
+          "version": "2:21.1.12-1ubuntu1.9"
+        }
+      ],
+      "release": "24.04",
+      "reported_process_arch": "x86_64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "arm64",
+      "emulated": false,
+      "image_created": "2026-12-30T16:55:57.860602863+03:00",
+      "image_sha256": "74ff5b14653c1c61e83ebafc7f807b640d9f80fa0eca6653a812f5f2db8fdff2",
+      "inspected_at": "2026-12-30T23:20:04.721641+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "arm64",
+          "name": "curl",
+          "version": "8.18.0-1ubuntu2.9"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus-daemon",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dpkg",
+          "version": "1.23.7ubuntu1"
+        },
+        {
+          "arch": "arm64",
+          "name": "iproute2",
+          "version": "6.19.0-1ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libadwaita-1-0",
+          "version": "1.9.1-0ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libc6",
+          "version": "2.43-2ubuntu2.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "libcairo2",
+          "version": "1.18.4-3"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgcc-s1",
+          "version": "16-20260322-1ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libglib2.0-0t64",
+          "version": "2.88.0-1ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgtk-4-1",
+          "version": "4.22.4+ds-0ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libpango-1.0-0",
+          "version": "1.57.0-1ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-2build1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-9ubuntu0.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsystemd0",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "nftables",
+          "version": "1.1.6-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "openssl",
+          "version": "3.5.5-1ubuntu3.8"
+        },
+        {
+          "arch": "arm64",
+          "name": "polkitd",
+          "version": "127-2ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "python3",
+          "version": "3.14.3-0ubuntu2"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd-resolved",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "util-linux",
+          "version": "2.41.3-3ubuntu2.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "xvfb",
+          "version": "2:21.1.22-1ubuntu1.3"
+        }
+      ],
+      "release": "26.04",
+      "reported_process_arch": "aarch64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "amd64",
+      "emulated": true,
+      "image_created": "2026-12-30T16:56:49.12937351+03:00",
+      "image_sha256": "c95307db1355dfb1e4b8ba602ca7a7c54c7932f6b16167bf9365f091379844c0",
+      "inspected_at": "2026-12-30T23:20:05.371656+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "amd64",
+          "name": "curl",
+          "version": "8.18.0-1ubuntu2.9"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus-daemon",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dpkg",
+          "version": "1.23.7ubuntu1"
+        },
+        {
+          "arch": "amd64",
+          "name": "iproute2",
+          "version": "6.19.0-1ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libadwaita-1-0",
+          "version": "1.9.1-0ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libc6",
+          "version": "2.43-2ubuntu2.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "libcairo2",
+          "version": "1.18.4-3"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgcc-s1",
+          "version": "16-20260322-1ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libglib2.0-0t64",
+          "version": "2.88.0-1ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgtk-4-1",
+          "version": "4.22.4+ds-0ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libpango-1.0-0",
+          "version": "1.57.0-1ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-2build1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-9ubuntu0.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsystemd0",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "nftables",
+          "version": "1.1.6-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "openssl",
+          "version": "3.5.5-1ubuntu3.8"
+        },
+        {
+          "arch": "amd64",
+          "name": "polkitd",
+          "version": "127-2ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "python3",
+          "version": "3.14.3-0ubuntu2"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd-resolved",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "util-linux",
+          "version": "2.41.3-3ubuntu2.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "xvfb",
+          "version": "2:21.1.22-1ubuntu1.3"
+        }
+      ],
+      "release": "26.04",
+      "reported_process_arch": "x86_64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "arm64",
+      "emulated": false,
+      "image_created": "2026-12-30T16:57:02.709624472+03:00",
+      "image_sha256": "eaa49d529f77f09377a553c41e555a8266b3e4ebf59ea366badcdc7a1129957e",
+      "inspected_at": "2026-12-30T23:20:05.536205+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "debian",
+      "packages": [
+        {
+          "arch": "arm64",
+          "name": "curl",
+          "version": "8.14.1-2+deb13u7"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus",
+          "version": "1.16.6-0+deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus-daemon",
+          "version": "1.16.6-0+deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dpkg",
+          "version": "1.22.22"
+        },
+        {
+          "arch": "arm64",
+          "name": "iproute2",
+          "version": "6.15.0-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libadwaita-1-0",
+          "version": "1.7.6-1~deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libc6",
+          "version": "2.41-12+deb13u6"
+        },
+        {
+          "arch": "arm64",
+          "name": "libcairo2",
+          "version": "1.18.4-1+b1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgcc-s1",
+          "version": "14.2.0-19"
+        },
+        {
+          "arch": "arm64",
+          "name": "libglib2.0-0t64",
+          "version": "2.84.4-3~deb13u5"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgtk-4-1",
+          "version": "4.18.6+ds-2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libpango-1.0-0",
+          "version": "1.56.3-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-7+deb13u2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsystemd0",
+          "version": "257.13-1~deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "nftables",
+          "version": "1.1.3-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "openssl",
+          "version": "3.5.10-1~deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "polkitd",
+          "version": "126-2"
+        },
+        {
+          "arch": "arm64",
+          "name": "python3",
+          "version": "3.13.5-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd",
+          "version": "257.13-1~deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd-resolved",
+          "version": "257.13-1~deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "util-linux",
+          "version": "2.41.5-0+deb13u1"
+        },
+        {
+          "arch": "arm64",
+          "name": "xvfb",
+          "version": "2:21.1.16-1.3+deb13u4"
+        }
+      ],
+      "release": "13",
+      "reported_process_arch": "aarch64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "amd64",
+      "emulated": true,
+      "image_created": "2026-12-30T16:56:52.752872083+03:00",
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "inspected_at": "2026-12-30T23:20:06.093238+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "debian",
+      "packages": [
+        {
+          "arch": "amd64",
+          "name": "curl",
+          "version": "8.14.1-2+deb13u7"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus",
+          "version": "1.16.6-0+deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus-daemon",
+          "version": "1.16.6-0+deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dpkg",
+          "version": "1.22.22"
+        },
+        {
+          "arch": "amd64",
+          "name": "iproute2",
+          "version": "6.15.0-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libadwaita-1-0",
+          "version": "1.7.6-1~deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libc6",
+          "version": "2.41-12+deb13u4"
+        },
+        {
+          "arch": "amd64",
+          "name": "libcairo2",
+          "version": "1.18.4-1+b1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgcc-s1",
+          "version": "14.2.0-19"
+        },
+        {
+          "arch": "amd64",
+          "name": "libglib2.0-0t64",
+          "version": "2.84.4-3~deb13u5"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgtk-4-1",
+          "version": "4.18.6+ds-2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libpango-1.0-0",
+          "version": "1.56.3-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-7+deb13u2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsystemd0",
+          "version": "257.13-1~deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "nftables",
+          "version": "1.1.3-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "openssl",
+          "version": "3.5.10-1~deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "polkitd",
+          "version": "126-2"
+        },
+        {
+          "arch": "amd64",
+          "name": "python3",
+          "version": "3.13.5-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd",
+          "version": "257.13-1~deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd-resolved",
+          "version": "257.13-1~deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "util-linux",
+          "version": "2.41.5-0+deb13u1"
+        },
+        {
+          "arch": "amd64",
+          "name": "xvfb",
+          "version": "2:21.1.16-1.3+deb13u4"
+        }
+      ],
+      "release": "13",
+      "reported_process_arch": "x86_64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "arm64",
+      "emulated": false,
+      "image_created": "2026-12-30T16:56:24.215717784+03:00",
+      "image_sha256": "75a1024601758920b6fcfea9524cc80a0c807dbdc66baf2da64a92629e9c157b",
+      "inspected_at": "2026-12-30T23:20:06.308827+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "fedora",
+      "packages": [
+        {
+          "arch": "aarch64",
+          "name": "cairo",
+          "version": "1.18.6-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "curl",
+          "version": "8.21.0-8.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "dbus",
+          "version": "1.16.6-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "dbus-daemon",
+          "version": "1.16.6-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "glib2",
+          "version": "2.90.1-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "glibc",
+          "version": "2.44-2.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "gtk4",
+          "version": "4.24.2-2.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "iproute",
+          "version": "7.0.0-2.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "libadwaita",
+          "version": "1.10.0-2.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "libgcc",
+          "version": "16.2.1-3.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "libsecret",
+          "version": "0.21.8.2-2.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "nftables",
+          "version": "1.1.6-4.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "openssl",
+          "version": "4.0.4-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "pango",
+          "version": "1.58.3-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "polkit",
+          "version": "127-5.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "python3",
+          "version": "3.15.3-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "rpm",
+          "version": "6.1.0-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "sqlite-libs",
+          "version": "3.53.4-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "systemd",
+          "version": "262.2-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "systemd-libs",
+          "version": "262.2-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "systemd-resolved",
+          "version": "262.2-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "util-linux",
+          "version": "2.42.4-1.fc45"
+        },
+        {
+          "arch": "aarch64",
+          "name": "xorg-x11-server-Xvfb",
+          "version": "21.1.26-1.fc45"
+        }
+      ],
+      "release": "45",
+      "reported_process_arch": "aarch64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "amd64",
+      "emulated": true,
+      "image_created": "2026-12-30T16:57:31.441764326+03:00",
+      "image_sha256": "bd8158aa188a290cd2e51d7fbb22d5f8e13e29a1a31a4fccfe9b465974e8f1c5",
+      "inspected_at": "2026-12-30T23:20:07.648867+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "fedora",
+      "packages": [
+        {
+          "arch": "x86_64",
+          "name": "cairo",
+          "version": "1.18.6-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "curl",
+          "version": "8.21.0-8.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "dbus",
+          "version": "1.16.6-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "dbus-daemon",
+          "version": "1.16.6-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "glib2",
+          "version": "2.90.1-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "glibc",
+          "version": "2.44-2.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "gtk4",
+          "version": "4.24.2-2.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "iproute",
+          "version": "7.0.0-2.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "libadwaita",
+          "version": "1.10.0-2.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "libgcc",
+          "version": "16.2.1-3.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "libsecret",
+          "version": "0.21.8.2-2.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "nftables",
+          "version": "1.1.6-4.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "openssl",
+          "version": "4.0.4-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "pango",
+          "version": "1.58.3-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "polkit",
+          "version": "127-5.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "python3",
+          "version": "3.15.3-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "rpm",
+          "version": "6.1.0-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "sqlite-libs",
+          "version": "3.53.4-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "systemd",
+          "version": "262.2-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "systemd-libs",
+          "version": "262.2-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "systemd-resolved",
+          "version": "262.2-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "util-linux",
+          "version": "2.42.4-1.fc45"
+        },
+        {
+          "arch": "x86_64",
+          "name": "xorg-x11-server-Xvfb",
+          "version": "21.1.26-1.fc45"
+        }
+      ],
+      "release": "45",
+      "reported_process_arch": "x86_64",
+      "role": "package",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "arm64",
+      "emulated": false,
+      "image_created": "2026-12-30T17:05:05.932567503+03:00",
+      "image_sha256": "a3109a7de4fb92fca908352352cd7cdf56c3d4cee31dbd87a114862dfb17b54e",
+      "inspected_at": "2026-12-30T23:20:07.804403+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "arm64",
+          "name": "at-spi2-core",
+          "version": "2.60.4-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "curl",
+          "version": "8.18.0-1ubuntu2.9"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus-daemon",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dpkg",
+          "version": "1.23.7ubuntu1"
+        },
+        {
+          "arch": "arm64",
+          "name": "gnome-keyring",
+          "version": "50.0-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "iproute2",
+          "version": "6.19.0-1ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libadwaita-1-0",
+          "version": "1.9.1-0ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libc6",
+          "version": "2.43-2ubuntu2.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "libcairo2",
+          "version": "1.18.4-3"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgcc-s1",
+          "version": "16-20260322-1ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libglib2.0-0t64",
+          "version": "2.88.0-1ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgtk-4-1",
+          "version": "4.22.4+ds-0ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libpango-1.0-0",
+          "version": "1.57.0-1ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-2build1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-9ubuntu0.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsystemd0",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "nftables",
+          "version": "1.1.6-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "openssl",
+          "version": "3.5.5-1ubuntu3.8"
+        },
+        {
+          "arch": "arm64",
+          "name": "polkitd",
+          "version": "127-2ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "python3",
+          "version": "3.14.3-0ubuntu2"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd-resolved",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "util-linux",
+          "version": "2.41.3-3ubuntu2.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "weston",
+          "version": "14.0.2-5"
+        },
+        {
+          "arch": "arm64",
+          "name": "xvfb",
+          "version": "2:21.1.22-1ubuntu1.3"
+        }
+      ],
+      "release": "26.04",
+      "reported_process_arch": "aarch64",
+      "role": "desktop",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "amd64",
+      "emulated": true,
+      "image_created": "2026-12-30T19:48:37.341623271+03:00",
+      "image_sha256": "faeb8c544f44ee3c035fde6e54fb6401754f5717cdc4ad4f61cd87ffd3d90afc",
+      "inspected_at": "2026-12-30T23:20:08.371285+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "amd64",
+          "name": "at-spi2-core",
+          "version": "2.60.4-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "curl",
+          "version": "8.18.0-1ubuntu2.9"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus-daemon",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dpkg",
+          "version": "1.23.7ubuntu1"
+        },
+        {
+          "arch": "amd64",
+          "name": "gnome-keyring",
+          "version": "50.0-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "iproute2",
+          "version": "6.19.0-1ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libadwaita-1-0",
+          "version": "1.9.1-0ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libc6",
+          "version": "2.43-2ubuntu2.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "libcairo2",
+          "version": "1.18.4-3"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgcc-s1",
+          "version": "16-20260322-1ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libglib2.0-0t64",
+          "version": "2.88.0-1ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgtk-4-1",
+          "version": "4.22.4+ds-0ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libpango-1.0-0",
+          "version": "1.57.0-1ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-2build1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-9ubuntu0.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsystemd0",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "nftables",
+          "version": "1.1.6-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "openssl",
+          "version": "3.5.5-1ubuntu3.8"
+        },
+        {
+          "arch": "amd64",
+          "name": "polkitd",
+          "version": "127-2ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "python3",
+          "version": "3.14.3-0ubuntu2"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd-resolved",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "util-linux",
+          "version": "2.41.3-3ubuntu2.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "weston",
+          "version": "14.0.2-5"
+        },
+        {
+          "arch": "amd64",
+          "name": "xvfb",
+          "version": "2:21.1.22-1ubuntu1.3"
+        }
+      ],
+      "release": "26.04",
+      "reported_process_arch": "x86_64",
+      "role": "desktop",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "arm64",
+      "emulated": false,
+      "image_created": "2026-12-30T16:36:47.978070198+03:00",
+      "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+      "inspected_at": "2026-12-30T23:20:08.528641+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "arm64",
+          "name": "curl",
+          "version": "8.5.0-2ubuntu10.18"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus-daemon",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "dpkg",
+          "version": "1.22.6ubuntu6.6"
+        },
+        {
+          "arch": "arm64",
+          "name": "iproute2",
+          "version": "6.1.0-1ubuntu6.4"
+        },
+        {
+          "arch": "arm64",
+          "name": "libadwaita-1-0",
+          "version": "1.5.0-1ubuntu2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libc6",
+          "version": "2.39-0ubuntu8.13"
+        },
+        {
+          "arch": "arm64",
+          "name": "libcairo2",
+          "version": "1.18.0-3build1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgcc-s1",
+          "version": "14.2.0-4ubuntu2~24.04.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libglib2.0-0t64",
+          "version": "2.80.0-6ubuntu3.10"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgtk-4-1",
+          "version": "4.14.5+ds-0ubuntu0.10"
+        },
+        {
+          "arch": "arm64",
+          "name": "libpango-1.0-0",
+          "version": "1.52.1+ds-1ubuntu0.24.04.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsecret-tools",
+          "version": "0.21.4-1build3"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsqlite3-0",
+          "version": "3.45.1-1ubuntu2.15"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsystemd0",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "arm64",
+          "name": "nftables",
+          "version": "1.0.9-1ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "openssl",
+          "version": "3.0.13-0ubuntu3.18"
+        },
+        {
+          "arch": "arm64",
+          "name": "polkitd",
+          "version": "124-2ubuntu1.24.04.4"
+        },
+        {
+          "arch": "arm64",
+          "name": "python3",
+          "version": "3.12.3-0ubuntu2.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "arm64",
+          "name": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "xvfb",
+          "version": "2:21.1.12-1ubuntu1.9"
+        }
+      ],
+      "release": "24.04",
+      "reported_process_arch": "aarch64",
+      "role": "generator",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "amd64",
+      "emulated": true,
+      "image_created": "2026-12-30T20:42:42.234158649+03:00",
+      "image_sha256": "b2c4899633e1c7cc2be5a1c483fb3d262f73bb9825dd1c9beb81fbf345fc4b3d",
+      "inspected_at": "2026-12-30T23:23:13.368878+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "amd64",
+          "name": "at-spi2-core",
+          "version": "2.60.4-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "curl",
+          "version": "8.18.0-1ubuntu2.9"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus-daemon",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "dpkg",
+          "version": "1.23.7ubuntu1"
+        },
+        {
+          "arch": "amd64",
+          "name": "gnome-keyring",
+          "version": "50.0-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "iproute2",
+          "version": "6.19.0-1ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libadwaita-1-0",
+          "version": "1.9.1-0ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libc6",
+          "version": "2.43-2ubuntu2.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "libcairo2",
+          "version": "1.18.4-3"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgcc-s1",
+          "version": "16-20260322-1ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libglib2.0-0t64",
+          "version": "2.88.0-1ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgtk-4-1",
+          "version": "4.22.4+ds-0ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libpango-1.0-0",
+          "version": "1.57.0-1ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-2build1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-9ubuntu0.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsystemd0",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "nftables",
+          "version": "1.1.6-1"
+        },
+        {
+          "arch": "amd64",
+          "name": "openssl",
+          "version": "3.5.5-1ubuntu3.8"
+        },
+        {
+          "arch": "amd64",
+          "name": "polkitd",
+          "version": "127-2ubuntu1.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "python3",
+          "version": "3.14.3-0ubuntu2"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd-resolved",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "util-linux",
+          "version": "2.41.3-3ubuntu2.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "weston",
+          "version": "14.0.2-5"
+        },
+        {
+          "arch": "amd64",
+          "name": "xvfb",
+          "version": "2:21.1.22-1ubuntu1.3"
+        }
+      ],
+      "release": "26.04",
+      "reported_process_arch": "x86_64",
+      "role": "accessibility",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "amd64",
+      "emulated": true,
+      "image_created": "2026-12-30T16:29:44.448955837+03:00",
+      "image_sha256": "9ff5b24c44f67761d1ccbedad760b8aeaacd478fb9d014079d5aca56e9dd5d3e",
+      "inspected_at": "2026-12-30T23:23:14.008469+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "amd64",
+          "name": "curl",
+          "version": "8.5.0-2ubuntu10.18"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "dbus-daemon",
+          "version": "1.14.10-4ubuntu4.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "dpkg",
+          "version": "1.22.6ubuntu6.6"
+        },
+        {
+          "arch": "amd64",
+          "name": "iproute2",
+          "version": "6.1.0-1ubuntu6.4"
+        },
+        {
+          "arch": "amd64",
+          "name": "libadwaita-1-0",
+          "version": "1.5.0-1ubuntu2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libc6",
+          "version": "2.39-0ubuntu8.14"
+        },
+        {
+          "arch": "amd64",
+          "name": "libcairo2",
+          "version": "1.18.0-3build1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgcc-s1",
+          "version": "14.2.0-4ubuntu2~24.04.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "libglib2.0-0t64",
+          "version": "2.80.0-6ubuntu3.10"
+        },
+        {
+          "arch": "amd64",
+          "name": "libgtk-4-1",
+          "version": "4.14.5+ds-0ubuntu0.10"
+        },
+        {
+          "arch": "amd64",
+          "name": "libpango-1.0-0",
+          "version": "1.52.1+ds-1ubuntu0.24.04.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsecret-tools",
+          "version": "0.21.4-1build3"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsqlite3-0",
+          "version": "3.45.1-1ubuntu2.15"
+        },
+        {
+          "arch": "amd64",
+          "name": "libsystemd0",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "amd64",
+          "name": "nftables",
+          "version": "1.0.9-1ubuntu0.2"
+        },
+        {
+          "arch": "amd64",
+          "name": "openssl",
+          "version": "3.0.13-0ubuntu3.18"
+        },
+        {
+          "arch": "amd64",
+          "name": "polkitd",
+          "version": "124-2ubuntu1.24.04.4"
+        },
+        {
+          "arch": "amd64",
+          "name": "python3",
+          "version": "3.12.3-0ubuntu2.1"
+        },
+        {
+          "arch": "amd64",
+          "name": "systemd",
+          "version": "255.4-1ubuntu8.19"
+        },
+        {
+          "arch": "amd64",
+          "name": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "arch": "amd64",
+          "name": "xvfb",
+          "version": "2:21.1.12-1ubuntu1.9"
+        }
+      ],
+      "release": "24.04",
+      "reported_process_arch": "x86_64",
+      "role": "proxy",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    },
+    {
+      "arch": "arm64",
+      "emulated": false,
+      "image_created": "2026-12-30T16:29:39.698499549+03:00",
+      "image_sha256": "6d80107cf6784880aac9d67a6fcb927d26481760b2e3bdd7cbf485ac5f9653c3",
+      "inspected_at": "2026-12-30T23:23:14.204590+00:00",
+      "kernel_release": "6.8.0-117-generic",
+      "os": "ubuntu",
+      "packages": [
+        {
+          "arch": "arm64",
+          "name": "curl",
+          "version": "8.18.0-1ubuntu2.9"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dbus-daemon",
+          "version": "1.16.2-2ubuntu4.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "dpkg",
+          "version": "1.23.7ubuntu1"
+        },
+        {
+          "arch": "arm64",
+          "name": "iproute2",
+          "version": "6.19.0-1ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libadwaita-1-0",
+          "version": "1.9.1-0ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libc6",
+          "version": "2.43-2ubuntu2.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "libcairo2",
+          "version": "1.18.4-3"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgcc-s1",
+          "version": "16-20260322-1ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libglib2.0-0t64",
+          "version": "2.88.0-1ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libgtk-4-1",
+          "version": "4.22.4+ds-0ubuntu0.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "libpango-1.0-0",
+          "version": "1.57.0-1ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsecret-tools",
+          "version": "0.21.7-2build1"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsqlite3-0",
+          "version": "3.46.1-9ubuntu0.7"
+        },
+        {
+          "arch": "arm64",
+          "name": "libsystemd0",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "nftables",
+          "version": "1.1.6-1"
+        },
+        {
+          "arch": "arm64",
+          "name": "openssl",
+          "version": "3.5.5-1ubuntu3.8"
+        },
+        {
+          "arch": "arm64",
+          "name": "polkitd",
+          "version": "127-2ubuntu1.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "python3",
+          "version": "3.14.3-0ubuntu2"
+        },
+        {
+          "arch": "arm64",
+          "name": "systemd",
+          "version": "259.9-0ubuntu0.1"
+        },
+        {
+          "arch": "arm64",
+          "name": "util-linux",
+          "version": "2.41.3-3ubuntu2.2"
+        },
+        {
+          "arch": "arm64",
+          "name": "xvfb",
+          "version": "2:21.1.22-1ubuntu1.3"
+        }
+      ],
+      "release": "26.04",
+      "reported_process_arch": "aarch64",
+      "role": "helper",
+      "schema": 1,
+      "script_sha256": "17b6de57d06b4faaa2ae3ef16d999a0c70f572f5a46e6fcf83b0d1247dc0704d"
+    }
+  ],
+  "kernel": "Linux 6.8.0-117-generic aarch64",
+  "scope": "Post-run inventory of the retained local test images. Selected installed OS packages only. ARM64 kernel shared by all cases. Does not verify PID 1, desktop sessions or an earlier mutable tag."
+}

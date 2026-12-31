@@ -7,6 +7,33 @@ private enum VPNImportMode: String, CaseIterable {
     case servers = "Ссылки серверов"
 }
 
+enum VPNProfileFile {
+    static func decode(_ bytes: Data) throws -> String {
+        guard bytes.count <= VPNImport.maxBytes else { throw VPNImportError.tooLarge }
+        guard let text = String(data: bytes, encoding: .utf8) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let trim = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}"))
+        let content = text.trimmingCharacters(in: trim)
+        guard !content.isEmpty else { throw VPNImportError.emptyList }
+        return content
+    }
+
+    static func message(for error: Error) -> String? {
+        if vpnFileSelectionCancelled(error) { return nil }
+        switch error as? VPNImportError {
+        case .emptyList: return VPNImportError.emptyList.errorDescription
+        case .tooLarge: return tr("Список должен занимать не больше 4 МБ.")
+        default: return tr("Выберите доступный файл профиля в UTF-8 размером до 4 МБ.")
+        }
+    }
+}
+
+func vpnFileSelectionCancelled(_ error: Error) -> Bool {
+    error is CancellationError || (error as? CocoaError)?.code == .userCancelled
+        || (error as? URLError)?.code == .cancelled
+}
+
 // Examine only the TLS flag. No connection fields, keys or source links are returned to the view.
 func vpnUnverifiedCertificateCount(_ nodes: [VPNNode]) -> Int {
     nodes.reduce(into: 0) { count, node in
@@ -73,16 +100,25 @@ struct VPNImportForm: View {
                     .flowScrollGutter()
                     .frame(maxHeight: 180)
                 }
-                Text(tr("После сохранения выберите сервер и нажмите «Подключить VPN»."))
-                    .font(.callout).foregroundStyle(.secondary)
+                Text(tr("После сохранения проверьте сервер и охват VPN перед подключением."))
+                    .font(.callout)
             } else {
-                Picker(tr("Источник"), selection: $mode) {
-                    ForEach(VPNImportMode.allCases, id: \.self) { Text(tr(verbatim: $0.rawValue)).tag($0) }
+                HStack {
+                    Picker(tr("Источник"), selection: Binding(get: { mode }, set: { choice in
+                        guard choice != mode else { return }
+                        mode = choice
+                        secret = ""
+                        localError = nil
+                        model.problem = nil
+                    })) {
+                        ForEach(VPNImportMode.allCases, id: \.self) { Text(tr(verbatim: $0.rawValue)).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    .accessibilityLabel(tr("Источник серверов"))
+                    Button(tr("Открыть файл…"), systemImage: "doc") { selectFile = true }
+                        .help(tr("Подойдут TXT, JSON, Clash YAML, WireGuard (.conf) и OpenVPN (.ovpn)."))
                 }
-                .pickerStyle(.segmented).labelsHidden()
-                .accessibilityLabel(tr("Источник серверов"))
                 .disabled(waiting)
-                .onChange(of: mode) { secret = ""; localError = nil; model.problem = nil }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("Название списка")).font(.callout.weight(.medium))
                     TextField(tr("Например, «Основной»"), text: $name)
@@ -99,11 +135,6 @@ struct VPNImportForm: View {
                         .onSubmit { preview(secret) }
                 }
                 if mode == .servers {
-                    HStack {
-                        Button(tr("Открыть файл…"), systemImage: "doc") { selectFile = true }
-                            .disabled(waiting)
-                        Spacer()
-                    }
                     Text(tr("Подойдут TXT, JSON, Clash YAML, WireGuard (.conf) и OpenVPN (.ovpn)."))
                         .font(.caption).foregroundStyle(.secondary)
                 } else if mode == .subscription {
@@ -151,12 +182,17 @@ struct VPNImportForm: View {
         }
         .fileImporter(isPresented: $selectFile,
                       allowedContentTypes: ["txt", "json", "yaml", "yml", "conf", "ovpn"].compactMap { UTType(filenameExtension: $0) }) { result in
-            guard case .success(let url) = result else { return }
-            read(url)
+            guard !closed else { return }
+            switch result {
+            case .success(let url):
+                read(url)
+            case .failure(let error):
+                if let message = VPNProfileFile.message(for: error) { localError = message }
+            }
         }
     }
 
-    private func preview(_ raw: String) {
+    private func preview(_ raw: String, fromFile: Bool = false) {
         guard !waiting else { return }
         guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         guard raw.utf8.count <= maxBytes else {
@@ -165,7 +201,7 @@ struct VPNImportForm: View {
         }
         localError = nil
         model.problem = nil
-        let isSubscription = mode == .subscription
+        let isSubscription = !fromFile && mode == .subscription
         importing = true
         Task {
             await model.preview(raw, name: name, subscription: isSubscription)
@@ -186,21 +222,17 @@ struct VPNImportForm: View {
                     let handle = try FileHandle(forReadingFrom: url)
                     defer { try? handle.close() }
                     let bytes = try handle.read(upToCount: limit + 1) ?? Data()
-                    guard bytes.count <= limit, let text = String(data: bytes, encoding: .utf8) else {
-                        throw CocoaError(.fileReadCorruptFile)
-                    }
-                    guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw VPNImportError.emptyList }
-                    return text
+                    return try VPNProfileFile.decode(bytes)
                 }.value
                 readingFile = false
                 guard !closed else { return }
-                preview(content.trimmingCharacters(in: CharacterSet(charactersIn: "\u{feff}")))
-            } catch let error as VPNImportError {
-                readingFile = false
-                localError = error.errorDescription
+                if mode != .servers { secret = "" }
+                mode = .servers
+                preview(content, fromFile: true)
             } catch {
                 readingFile = false
-                localError = tr("Выберите доступный файл профиля в UTF-8 размером до 4 МБ.")
+                guard !closed else { return }
+                localError = VPNProfileFile.message(for: error)
             }
         }
     }
@@ -246,6 +278,9 @@ struct VPNSettingsForm: View {
     @State private var previewing = false
     @State private var original: [VPNRouteRule]
     @State private var initialWebsiteRules: [UUID: VPNRouteRule]
+    #if FLOW_PORTABLE_POLICY
+    @State private var importCheck: PortableRoutes.ImportCheck?
+    #endif
     @State private var removing: UUID?
     @State private var choosingAppFor: UUID?
     @State private var showingAppChooser = false
@@ -409,6 +444,19 @@ struct VPNSettingsForm: View {
             Divider()
             HStack {
                 Button(tr("Проверить правило")) { previewing = true }
+                #if FLOW_PORTABLE_POLICY
+                PortableRoutesMenu(model: model, draft: $rules, original: original) { incoming, check in
+                    importCheck = check
+                    websiteDiscovery.reset()
+                    reviewedWebsiteRules.removeAll()
+                    reviewingLookupResults = false
+                    initialWebsiteRules = Dictionary(incoming.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                    search = ""
+                    localError = nil
+                    rules = incoming
+                }
+                .disabled(websiteDiscovery.isBusy)
+                #endif
                 Spacer()
                 if model.savingVault { ProgressView().controlSize(.small) }
                 Button(tr("Отмена")) { dismiss() }.keyboardShortcut(.cancelAction)
@@ -443,6 +491,9 @@ struct VPNSettingsForm: View {
             }
         }
         .fileImporter(isPresented: $showingAppChooser, allowedContentTypes: [.applicationBundle]) { result in
+            if case let .failure(error) = result, !vpnFileSelectionCancelled(error) {
+                localError = tr("Не удалось выбрать приложение. Проверьте права доступа и повторите попытку.")
+            }
             guard case let .success(url) = result else { return }
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
@@ -506,7 +557,13 @@ struct VPNSettingsForm: View {
         model.problem = nil
         let preparedRules = rules
         Task {
-            guard !model.savingVault, original == model.routes else { return }
+            guard !model.savingVault, rules == preparedRules, original == model.routes else { return }
+            #if FLOW_PORTABLE_POLICY
+            if let issue = importCheck?.issue(for: preparedRules, scope: model.portableScope, catalog: model.portableCatalog) {
+                localError = issue
+                return
+            }
+            #endif
             if await model.updateSettings(port: number, routes: preparedRules) {
                 onApply()
                 dismiss()

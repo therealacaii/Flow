@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Combine
 
 /// A short-lived candidate can use its own outer connection while the user's
 /// normal traffic continues through the running system tunnel.
@@ -21,14 +22,32 @@ struct VPNProbeBinding {
 /// outbound. A user's active proxy, system routes and proxy preferences stay independent.
 @MainActor
 enum VPNProbe {
+    private static var runningProbes = 0
+    static var hasRunningProbes: Bool { runningProbes > 0 }
+
     static func measure(_ node: VPNNode) async -> Int? {
         await measure(node, engine: VPNEngine())
     }
 
     static func measure(_ node: VPNNode, engine: VPNEngine) async -> Int? {
-        guard !Task.isCancelled, let port = ephemeralPort(), let binding = VPNProbeBinding.forNode(node) else { return nil }
+        guard !Task.isCancelled, let port = ephemeralPort(), let binding = VPNProbeBinding.forNode(node),
+              !Task.isCancelled else { return nil }
+        runningProbes += 1
+        defer { runningProbes -= 1 }
         engine.start(node: node, port: port, probeBinding: binding)
-        defer { engine.stop() }
+        let result = await measureResponse(engine: engine, port: port)
+        engine.stop()
+        if engine.state != .off {
+            // A cancelled caller must still retain the engine until both supervisors exit.
+            // Published replays the current state if teardown finishes before subscription.
+            await Task { @MainActor in
+                for await state in engine.$state.values where state == .off { return }
+            }.value
+        }
+        return Task.isCancelled ? nil : result
+    }
+
+    private static func measureResponse(engine: VPNEngine, port: Int) async -> Int? {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(5))
         while engine.state == .starting && clock.now < deadline {
@@ -49,15 +68,21 @@ enum VPNProbe {
         curl.standardInput = FileHandle.nullDevice
         let start = clock.now
         do {
+            try Task.checkCancellation()
             try curl.run()
-            defer { if curl.isRunning { curl.terminate() } }
             while curl.isRunning { try await Task.sleep(for: .milliseconds(20)) }
             guard !Task.isCancelled, curl.terminationStatus == 0,
                   let data = try result.fileHandleForReading.readToEnd(), data.count <= 4096,
                   String(decoding: data, as: UTF8.self).localizedCaseInsensitiveContains("<body>success</body>") else { return nil }
             let elapsed = start.duration(to: clock.now).components
             return max(1, Int(elapsed.seconds) * 1000 + Int(elapsed.attoseconds / 1_000_000_000_000_000))
-        } catch { return nil }
+        } catch {
+            if curl.isRunning {
+                curl.terminate()
+                await Task.detached { curl.waitUntilExit() }.value
+            }
+            return nil
+        }
     }
 
     static func ephemeralPort() -> Int? {

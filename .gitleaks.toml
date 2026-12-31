@@ -1,0 +1,36 @@
+[extend]
+useDefault = true
+
+# Public SHA-256 of the Xray source tarball. A changed value must be reviewed.
+[[allowlists]]
+description = "Xray 26.12.22 archive checksum"
+condition = "AND"
+paths = ['''^linux/engines/pins/sources\.sh$''']
+regexTarget = "line"
+regexes = ['''^FLOW_XRAY_SHA=afc60fed6a42fe60e9206ebf29a3137a84367ab7df68c9e99dee5acbd8e9152f$''']
+
+# Gitleaks uses "xray" as a JFrog keyword. Restrict this exception to the
+# reviewed report, the one rule and the full key/digest match. Other values
+# on the same JSON or HTML line still go through normal scanning.
+[[allowlists]]
+description = "Verified Xray executable, package and Swift source digests for Flow 2.7.2 (58)"
+targetRules = ["jfrog-identity-token"]
+condition = "AND"
+paths = ['''^Docs/reports/2\.7\.2-58/(?:index\.html|report\.json|test-results\.json|(?:raw|supporting)/[a-z0-9][a-z0-9_.-]*\.json)$''']
+regexTarget = "match"
+regexes = [
+    '''^xray": ?"(?:1b7eecced7419dd0c1fe4c885b5ded8fefdead678f391fefa015df97def30e52|f1efabdb79acbba63024e8912add97b1dcbf8b910d129c0b98717fcfd72fc2ac)"$''',
+    '''^xray": ?"(?:4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89|cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540)"$''',
+    '''^xray": ?"(?:c2d1e66a130556d32089adcf38202fcb6f9027e41fb456cc2cda9a5fabdc093a|e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d)"$''',
+    '''^flow-xray_0\.1\.0-1_arm64\.deb": ?"d63515a26567613911307cd53f2de92a87c718812725706a97d4603e2555d171"$''',
+    '''^flow-xray_0\.1\.0-1_amd64\.deb": ?"34ad311740e37dd99b1880508f2c6c5aaa9a6d8bd5962a49cd233f9c281831ca"$''',
+    '''^flow-xray-0\.1\.0-1\.aarch64\.rpm": ?"edc128dd80af9f54e1a30fd4e4efe473e575c656c4866a6126869313a2e6161d"$''',
+    '''^flow-xray-0\.1\.0-1\.x86_64\.rpm": ?"735803c23a5850e35ff976572f0cd49b22b8f9d2d4b1a4ff777e7c25d6a9b7e9"$''',
+    '''^flow-xray_0\.1\.0-2_arm64\.deb": ?"69bc0f3d752193279ac707a4b0d249056dfa40c945735d90658300d16bb2bc91"$''',
+    '''^flow-xray_0\.1\.0-2_amd64\.deb": ?"d5cd0a5126c367927fb53ab13daa74c021932c900c6546a7da9bf1369781d382"$''',
+    '''^flow-xray-0\.1\.0-2\.aarch64\.rpm": ?"630f01ba6af82ecf5a70f0bc94f03ad0d55e4045ff3671ffb88c91b5fc540c46"$''',
+    '''^flow-xray-0\.1\.0-2\.x86_64\.rpm": ?"af22dac5dc4f999dc8a8edc0c762209a6267321b7ad1ce84028b0dfac9bdc78b"$''',
+    '''^VPNXrayImport\.swift": ?"383784b4778f5a29fdb463fb57200f872c6a3e5f969a4a0925ca795e5fbdacdd"$''',
+    '''^XrayBridge\.swift": ?"ce61b082641782c4af08008b91b42c75cb489fe1e42ee248d6d8b2d9fbecefa4"$''',
+    '''^XrayProcess\.swift": ?"8dd568636a931ed325b8a1e8aaa75afd69ef7d3e5f498ef3187645a6c60a1477"$''',
+]

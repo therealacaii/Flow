@@ -3,6 +3,15 @@ import Foundation
 /// Extract one standalone Xray outbound using the same validators as share links.
 enum VPNXrayImport {
     typealias Object = [String: Any]
+
+    private static func removeAccountMetadata(_ fields: inout Object) throws {
+        if let level = fields.removeValue(forKey: "level"),
+           VPNEndpointImport.int(level, in: 0...Int(UInt32.max)) == nil { throw VPNImportError.malformed }
+        if let email = fields.removeValue(forKey: "email") {
+            guard let text = email as? String, text.utf8.count <= 1024 else { throw VPNImportError.malformed }
+        }
+    }
+
     static func parse(_ raw: Object) throws -> VPNNode {
         try VPNEndpointImport.keys(raw, ["tag", "protocol", "settings", "streamSettings"])
         guard let kind = raw["protocol"] as? String,
@@ -10,9 +19,34 @@ enum VPNXrayImport {
               let settings = raw["settings"] as? Object else { throw VPNImportError.unsupported }
         let vnext = ["vless", "vmess"].contains(kind)
         let key = vnext ? "vnext" : "servers"
-        try VPNEndpointImport.keys(settings, [key])
-        guard let list = settings[key] as? [Object], list.count == 1, var server = list.first,
-              let address = server.removeValue(forKey: "address") as? String,
+        var server: Object
+        if let legacy = settings[key] {
+            try VPNEndpointImport.keys(settings, [key])
+            guard let list = legacy as? [Object], list.count == 1, let endpoint = list.first else { throw VPNImportError.malformed }
+            server = endpoint
+        } else {
+            // Both input formats must pass the same single-user validation.
+            guard settings["users"] == nil else { throw VPNImportError.unsupported }
+            server = settings
+            try removeAccountMetadata(&server)
+            let fields: [String]
+            switch kind {
+            case "vless": fields = ["id", "flow", "encryption"]
+            case "vmess": fields = ["id", "security"]
+            case "socks", "http": fields = ["user", "pass"]
+            default: fields = []
+            }
+            var user: Object = [:]
+            for field in fields where server[field] != nil {
+                guard let text = server.removeValue(forKey: field) as? String else { throw VPNImportError.malformed }
+                user[field] = text
+            }
+            if !user.isEmpty {
+                guard user[vnext ? "id" : "user"] != nil else { throw VPNImportError.malformed }
+                server["users"] = [user]
+            }
+        }
+        guard let address = server.removeValue(forKey: "address") as? String,
               let port = VPNEndpointImport.int(server.removeValue(forKey: "port"), in: 1...65535) else { throw VPNImportError.malformed }
         var link = URLComponents()
         let host = try VPNOutboundParser.canonicalHost(address)
@@ -23,8 +57,7 @@ enum VPNXrayImport {
         var q: [String: String] = [:]
         if let users = server.removeValue(forKey: "users") {
             guard let list = users as? [Object], list.count == 1, var user = list.first else { throw VPNImportError.unsupported }
-            user.removeValue(forKey: "level")
-            user.removeValue(forKey: "email")
+            try removeAccountMetadata(&user)
             if vnext {
                 link.user = user.removeValue(forKey: "id") as? String
                 q["encryption"] = user.removeValue(forKey: kind == "vmess" ? "security" : "encryption") as? String

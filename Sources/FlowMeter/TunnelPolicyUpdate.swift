@@ -43,11 +43,23 @@ final class RunningTunnelPolicy {
     }
 }
 
+enum TunnelPolicyCommit: Equatable, Sendable {
+    case confirmed(expectedRevision: UInt64)
+    case unconfirmed(expectedRevision: UInt64)
+
+    func isConfirmed(by owner: TunnelPeer) -> Bool {
+        switch self {
+        case .confirmed(let expected), .unconfirmed(let expected): return owner.confirmsPolicyRevision(expected)
+        }
+    }
+}
+
 @MainActor
 enum TunnelPolicyUpdate {
     static func apply(_ candidate: RunningTunnelPolicy, session: String, owner: TunnelPeer, checkExit: Bool,
                       launchTunnel: (String, Data) throws -> TunnelInvocation,
-                      checkSession: () throws -> Void) async throws {
+                      checkSession: () throws -> Void, sessionActive: @escaping @MainActor () -> Bool,
+                      onCommitSent: () -> Void) async throws -> TunnelPolicyCommit {
         let failed = VPNIssue("Не удалось применить новые правила VPN.")
         let request = try TunnelPolicyReplacement(session: session, payload: candidate.prepared.payload).encoded()
         var listener: TunnelControl? = try TunnelControl()
@@ -81,23 +93,33 @@ enum TunnelPolicyUpdate {
             guard await candidate.prepared.upstreamProbe.responds() else { throw failed }
             try checkSession()
         }
-        let previousRevision = owner.guardPolicyRevision()
-        guard peer.commitPolicy() else { throw failed }
-        // Once the commit has been sent, cancellation must not roll the Swift
-        // snapshot back while the privileged router is committing the new one.
-        let committed = await Task.detached(priority: .userInitiated) {
-            let commitDeadline = ContinuousClock.now + .seconds(10)
-            while ContinuousClock.now < commitDeadline {
-                let code = peer.exitStatus()
-                if owner.guardPolicyRevision() != previousRevision || code == 0 { return true }
-                if code != nil || owner.exitStatus() != nil { break }
-                try? await Task.sleep(for: .milliseconds(50))
-            }
-            peer.stop()
-            // The owning host publishes its revision before acknowledging the
-            // temporary helper. This also resolves a lost helper acknowledgement.
-            return owner.guardPolicyRevision() != previousRevision
-        }.value
-        guard committed else { throw failed }
+        return try await commit(peer: peer, owner: owner, sessionActive: sessionActive, onCommitSent: onCommitSent)
+    }
+
+    static func commit(peer: TunnelPeer, owner: TunnelPeer, timeout: Duration = .seconds(10),
+                       reconciliationTimeout: Duration = .seconds(35),
+                       sessionActive: @escaping @MainActor () -> Bool,
+                       onCommitSent: () -> Void) async throws -> TunnelPolicyCommit {
+        let expected = owner.guardPolicyRevision() &+ 1
+        guard sessionActive(), owner.exitStatus() == nil, peer.commitPolicy() else {
+            throw VPNIssue("Не удалось применить новые правила VPN.")
+        }
+        // After C the caller can still disconnect, but cancellation cannot
+        // undo the write. Publish that state before the first suspension.
+        onCommitSent()
+        func wait(_ duration: Duration) async -> Bool {
+            let deadline = ContinuousClock.now + duration
+            return await Task { @MainActor in
+                while sessionActive(), owner.exitStatus() == nil {
+                    if owner.confirmsPolicyRevision(expected) { return true }
+                    guard ContinuousClock.now < deadline else { break }
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                return false
+            }.value
+        }
+        if await wait(timeout) { return .confirmed(expectedRevision: expected) }
+        if sessionActive(), await wait(reconciliationTimeout) { return .confirmed(expectedRevision: expected) }
+        return .unconfirmed(expectedRevision: expected)
     }
 }

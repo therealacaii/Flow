@@ -1,0 +1,746 @@
+{
+  "cargo_deny": {
+    "adapter": {
+      "exit": 0,
+      "warnings": [
+        "warning[license-not-encountered",
+        "warning[duplicate",
+        "warning[duplicate",
+        "warning[duplicate"
+      ]
+    },
+    "workspace": {
+      "exit": 0,
+      "warnings": [
+        "warning[duplicate",
+        "warning[duplicate",
+        "warning[duplicate"
+      ]
+    }
+  },
+  "databases": {
+    "Go_zip_sha256": "d82a544118d716854fe2e8a09956cab7cb8f952deda59885a927e3b4f271b5cc",
+    "OSV_SwiftURL_zip_sha256": "947be9a01172f9f361bdb9e8ea9e037341a098ce39a5230ea39fc3ba5ecf516b",
+    "RustSec_tar_sha256": "c862b79773ec3a9729f41f56273dd05ee521ca616deae85a9db820cd4c502266"
+  },
+  "earlier": {
+    "go": [
+      {
+        "arch": "arm64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "sing-box",
+        "go": "go1.26.10",
+        "module_only": [],
+        "modules": 129,
+        "package_only": [],
+        "platform": "macos",
+        "sha256": "4f994ab5af34741d50ca3248972145b74ec8848a9c7417b54d8bf40c3c67e2e2",
+        "symbol_matches": [
+          "GO-2026-4762",
+          "GO-2026-4945",
+          "GO-2026-5774",
+          "GO-2026-5775",
+          "GO-2026-5777",
+          "GO-2026-5932",
+          "GO-2026-6061",
+          "GO-2026-6179",
+          "GO-2026-6180",
+          "GO-2026-6237",
+          "GO-2026-6303",
+          "GO-2026-6348",
+          "GO-2026-6354",
+          "GO-2026-6355",
+          "GO-2026-6441",
+          "GO-2026-6443",
+          "GO-2026-6603",
+          "GO-2026-6610",
+          "GO-2026-6611",
+          "GO-2026-6612",
+          "GO-2026-6617",
+          "GO-2026-6629",
+          "GO-2026-6810",
+          "GO-2026-6811",
+          "GO-2026-6812",
+          "GO-2026-6813",
+          "GO-2026-6824",
+          "GO-2026-6859",
+          "GO-2026-6860",
+          "GO-2026-6865",
+          "GO-2026-6866",
+          "GO-2026-6888",
+          "GO-2026-7037",
+          "GO-2026-7039",
+          "GO-2026-7040",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052",
+          "GO-2026-7056",
+          "GO-2026-7057",
+          "GO-2026-7066",
+          "GO-2026-7068",
+          "GO-2026-7069",
+          "GO-2026-7077"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      },
+      {
+        "arch": "arm64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "xray",
+        "go": "go1.27.3",
+        "module_only": [],
+        "modules": 44,
+        "package_only": [],
+        "platform": "macos",
+        "sha256": "61678b5f76c1c9a18f3f4ecf8b26a62d9ee7bf182d9b759332f0aceae88c87bc",
+        "symbol_matches": [
+          "GO-2026-5932",
+          "GO-2026-6859",
+          "GO-2026-6865",
+          "GO-2026-7037",
+          "GO-2026-7038",
+          "GO-2026-7039",
+          "GO-2026-7040",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052",
+          "GO-2026-7056",
+          "GO-2026-7057",
+          "GO-2026-7066",
+          "GO-2026-7068",
+          "GO-2026-7069"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      },
+      {
+        "arch": "x86_64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "sing-box",
+        "go": "go1.26.10",
+        "module_only": [],
+        "modules": 129,
+        "package_only": [],
+        "platform": "macos",
+        "sha256": "4aecfec7dd83ff16eb4d4e67816a9565241e90d8bb8b46b5ab1239518af3be7a",
+        "symbol_matches": [
+          "GO-2026-4762",
+          "GO-2026-4945",
+          "GO-2026-5774",
+          "GO-2026-5775",
+          "GO-2026-5777",
+          "GO-2026-5932",
+          "GO-2026-6061",
+          "GO-2026-6179",
+          "GO-2026-6180",
+          "GO-2026-6237",
+          "GO-2026-6303",
+          "GO-2026-6348",
+          "GO-2026-6354",
+          "GO-2026-6355",
+          "GO-2026-6441",
+          "GO-2026-6443",
+          "GO-2026-6603",
+          "GO-2026-6610",
+          "GO-2026-6611",
+          "GO-2026-6612",
+          "GO-2026-6617",
+          "GO-2026-6629",
+          "GO-2026-6810",
+          "GO-2026-6811",
+          "GO-2026-6812",
+          "GO-2026-6813",
+          "GO-2026-6824",
+          "GO-2026-6859",
+          "GO-2026-6860",
+          "GO-2026-6865",
+          "GO-2026-6866",
+          "GO-2026-6888",
+          "GO-2026-7037",
+          "GO-2026-7039",
+          "GO-2026-7040",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052",
+          "GO-2026-7056",
+          "GO-2026-7057",
+          "GO-2026-7066",
+          "GO-2026-7068",
+          "GO-2026-7069",
+          "GO-2026-7077"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      },
+      {
+        "arch": "x86_64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "xray",
+        "go": "go1.27.3",
+        "module_only": [],
+        "modules": 44,
+        "package_only": [],
+        "platform": "macos",
+        "sha256": "1af2f781983bd7d28bddae802bd9d2f95635ae2958dd7206448ac8ea6e6eb3a2",
+        "symbol_matches": [
+          "GO-2026-5932",
+          "GO-2026-6859",
+          "GO-2026-6865",
+          "GO-2026-7037",
+          "GO-2026-7038",
+          "GO-2026-7039",
+          "GO-2026-7040",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052",
+          "GO-2026-7056",
+          "GO-2026-7057",
+          "GO-2026-7066",
+          "GO-2026-7068",
+          "GO-2026-7069"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      },
+      {
+        "arch": "arm64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "sing-box",
+        "go": "go1.26.10",
+        "module_only": [],
+        "modules": 81,
+        "package_only": [],
+        "platform": "linux",
+        "sha256": "5c09ba02c536a3e077b16a6ff77779a9545ad9664342edc1b0df45e1a2920cfc",
+        "symbol_matches": [
+          "GO-2026-4762",
+          "GO-2026-5774",
+          "GO-2026-5775",
+          "GO-2026-5777",
+          "GO-2026-5932",
+          "GO-2026-6061",
+          "GO-2026-6179",
+          "GO-2026-6180",
+          "GO-2026-6303",
+          "GO-2026-6348",
+          "GO-2026-6354",
+          "GO-2026-6355",
+          "GO-2026-6441",
+          "GO-2026-6443",
+          "GO-2026-6603",
+          "GO-2026-6610",
+          "GO-2026-6611",
+          "GO-2026-6612",
+          "GO-2026-6617",
+          "GO-2026-6629",
+          "GO-2026-6824",
+          "GO-2026-6859",
+          "GO-2026-6860",
+          "GO-2026-6865",
+          "GO-2026-6866",
+          "GO-2026-6888",
+          "GO-2026-7037",
+          "GO-2026-7039",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      },
+      {
+        "arch": "arm64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "xray",
+        "go": "go1.27.3",
+        "module_only": [],
+        "modules": 46,
+        "package_only": [],
+        "platform": "linux",
+        "sha256": "c2d1e66a130556d32089adcf38202fcb6f9027e41fb456cc2cda9a5fabdc093a",
+        "symbol_matches": [
+          "GO-2026-5932",
+          "GO-2026-6859",
+          "GO-2026-6865",
+          "GO-2026-7037",
+          "GO-2026-7038",
+          "GO-2026-7039",
+          "GO-2026-7040",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052",
+          "GO-2026-7056",
+          "GO-2026-7057",
+          "GO-2026-7066",
+          "GO-2026-7068",
+          "GO-2026-7069"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      },
+      {
+        "arch": "x86_64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "sing-box",
+        "go": "go1.26.10",
+        "module_only": [],
+        "modules": 81,
+        "package_only": [],
+        "platform": "linux",
+        "sha256": "5c6501a9514acf30ab2a6219ca8ad9ab978ca1513e1d7b40585308e664193543",
+        "symbol_matches": [
+          "GO-2026-4762",
+          "GO-2026-5774",
+          "GO-2026-5775",
+          "GO-2026-5777",
+          "GO-2026-5932",
+          "GO-2026-6061",
+          "GO-2026-6179",
+          "GO-2026-6180",
+          "GO-2026-6303",
+          "GO-2026-6348",
+          "GO-2026-6354",
+          "GO-2026-6355",
+          "GO-2026-6441",
+          "GO-2026-6443",
+          "GO-2026-6603",
+          "GO-2026-6610",
+          "GO-2026-6611",
+          "GO-2026-6612",
+          "GO-2026-6617",
+          "GO-2026-6629",
+          "GO-2026-6824",
+          "GO-2026-6859",
+          "GO-2026-6860",
+          "GO-2026-6865",
+          "GO-2026-6866",
+          "GO-2026-6888",
+          "GO-2026-7037",
+          "GO-2026-7039",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      },
+      {
+        "arch": "x86_64",
+        "db_updated": "2026-12-16T21:59:06Z",
+        "executable": "xray",
+        "go": "go1.27.3",
+        "module_only": [],
+        "modules": 46,
+        "package_only": [],
+        "platform": "linux",
+        "sha256": "e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d",
+        "symbol_matches": [
+          "GO-2026-5932",
+          "GO-2026-6859",
+          "GO-2026-6865",
+          "GO-2026-7037",
+          "GO-2026-7038",
+          "GO-2026-7039",
+          "GO-2026-7040",
+          "GO-2026-7049",
+          "GO-2026-7051",
+          "GO-2026-7052",
+          "GO-2026-7056",
+          "GO-2026-7057",
+          "GO-2026-7066",
+          "GO-2026-7068",
+          "GO-2026-7069"
+        ],
+        "tool": "govulncheck",
+        "version": "v1.11.0"
+      }
+    ],
+    "scope": "Earlier development inputs. Compare by exact digest. This is separate from the performance baselines and the final eight program hashes.",
+    "workspace": {
+      "database": {
+        "advisory-count": 1712,
+        "last-commit": null,
+        "last-updated": null
+      },
+      "lockfile": {
+        "dependency-count": 184
+      },
+      "vulnerabilities": [
+        "RUSTSEC-2026-0459"
+      ],
+      "warnings": {
+        "unmaintained": [
+          "RUSTSEC-2026-0371",
+          "RUSTSEC-2026-0370",
+          "RUSTSEC-2026-0372"
+        ]
+      }
+    }
+  },
+  "go": [
+    {
+      "arch": "arm64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "sing-box",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 87,
+      "package_only": [],
+      "platform": "macos",
+      "sha256": "2edff99769cceb6e4fbcd287b2b7648c876e2377137801613c73cb7685eb67ee",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    },
+    {
+      "arch": "arm64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "xray",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 45,
+      "package_only": [],
+      "platform": "macos",
+      "sha256": "f1efabdb79acbba63024e8912add97b1dcbf8b910d129c0b98717fcfd72fc2ac",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    },
+    {
+      "arch": "x86_64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "sing-box",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 87,
+      "package_only": [],
+      "platform": "macos",
+      "sha256": "625c11e02c09f94ba969d03d2b302e6e1553e7061b88eb3201e1a3cb2cac5ef0",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    },
+    {
+      "arch": "x86_64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "xray",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 45,
+      "package_only": [],
+      "platform": "macos",
+      "sha256": "1b7eecced7419dd0c1fe4c885b5ded8fefdead678f391fefa015df97def30e52",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    },
+    {
+      "arch": "arm64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "sing-box",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 81,
+      "package_only": [],
+      "platform": "linux",
+      "sha256": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    },
+    {
+      "arch": "arm64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "xray",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 47,
+      "package_only": [],
+      "platform": "linux",
+      "sha256": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    },
+    {
+      "arch": "x86_64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "sing-box",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 81,
+      "package_only": [],
+      "platform": "linux",
+      "sha256": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    },
+    {
+      "arch": "x86_64",
+      "db_updated": "2026-12-16T21:59:06Z",
+      "executable": "xray",
+      "go": "go1.27.5",
+      "module_only": [],
+      "modules": 47,
+      "package_only": [],
+      "platform": "linux",
+      "sha256": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540",
+      "symbol_matches": [],
+      "tool": "govulncheck",
+      "version": "v1.11.0"
+    }
+  ],
+  "python": {
+    "app": [
+      {
+        "name": "mitmproxy-macos",
+        "version": "0.12.16",
+        "vulns": []
+      }
+    ],
+    "tools": [
+      {
+        "name": "boolean-py",
+        "version": "5.0",
+        "vulns": []
+      },
+      {
+        "name": "cachecontrol",
+        "version": "0.15.0",
+        "vulns": []
+      },
+      {
+        "name": "certifi",
+        "version": "2026.11.20",
+        "vulns": []
+      },
+      {
+        "name": "charset-normalizer",
+        "version": "3.5.3",
+        "vulns": []
+      },
+      {
+        "name": "cyclonedx-python-lib",
+        "version": "11.14.0",
+        "vulns": []
+      },
+      {
+        "name": "defusedxml",
+        "version": "0.7.1",
+        "vulns": []
+      },
+      {
+        "name": "fastjsonschema",
+        "version": "2.22.3",
+        "vulns": []
+      },
+      {
+        "name": "filelock",
+        "version": "4.7.0",
+        "vulns": []
+      },
+      {
+        "name": "idna",
+        "version": "3.22",
+        "vulns": []
+      },
+      {
+        "name": "license-expression",
+        "version": "30.4.4",
+        "vulns": []
+      },
+      {
+        "name": "markdown-it-py",
+        "version": "4.4.0",
+        "vulns": []
+      },
+      {
+        "name": "mdurl",
+        "version": "0.1.2",
+        "vulns": []
+      },
+      {
+        "name": "msgpack",
+        "version": "1.2.4",
+        "vulns": []
+      },
+      {
+        "name": "packageurl-python",
+        "version": "0.17.6",
+        "vulns": []
+      },
+      {
+        "name": "packaging",
+        "version": "26.4",
+        "vulns": []
+      },
+      {
+        "name": "pip",
+        "version": "26.3.1",
+        "vulns": []
+      },
+      {
+        "name": "pip-api",
+        "version": "0.0.35",
+        "vulns": []
+      },
+      {
+        "name": "pip-audit",
+        "version": "2.10.1",
+        "vulns": []
+      },
+      {
+        "name": "pip-requirements-parser",
+        "version": "32.0.1",
+        "vulns": []
+      },
+      {
+        "name": "platformdirs",
+        "version": "4.16.0",
+        "vulns": []
+      },
+      {
+        "name": "py-serializable",
+        "version": "2.2.0",
+        "vulns": []
+      },
+      {
+        "name": "pygments",
+        "version": "2.21.1",
+        "vulns": []
+      },
+      {
+        "name": "pyparsing",
+        "version": "3.3.4",
+        "vulns": []
+      },
+      {
+        "name": "requests",
+        "version": "2.34.2",
+        "vulns": []
+      },
+      {
+        "name": "rich",
+        "version": "15.0.0",
+        "vulns": []
+      },
+      {
+        "name": "sortedcontainers",
+        "version": "2.4.0",
+        "vulns": []
+      },
+      {
+        "name": "tomli",
+        "version": "2.5.0",
+        "vulns": []
+      },
+      {
+        "name": "tomli-w",
+        "version": "1.2.0",
+        "vulns": []
+      },
+      {
+        "name": "typing-extensions",
+        "version": "4.16.0",
+        "vulns": []
+      },
+      {
+        "name": "urllib3",
+        "version": "2.8.1",
+        "vulns": []
+      }
+    ]
+  },
+  "rust": {
+    "adapter": {
+      "database": {
+        "advisory-count": 1712,
+        "last-commit": null,
+        "last-updated": null
+      },
+      "file_sha256": "e7b2606c9bb2faa5ff6df663ef9ef2e0e6fff2524fae476803aef2fbc63ad392",
+      "lockfile": {
+        "dependency-count": 56
+      },
+      "settings": {
+        "ignore": [],
+        "informational_warnings": [
+          "unmaintained",
+          "unsound",
+          "notice"
+        ],
+        "severity": null,
+        "target_arch": [],
+        "target_os": []
+      },
+      "vulnerabilities": {
+        "count": 0,
+        "found": false,
+        "list": []
+      },
+      "warnings": {}
+    },
+    "workspace": {
+      "database": {
+        "advisory-count": 1712,
+        "last-commit": null,
+        "last-updated": null
+      },
+      "file_sha256": "fc6b33074e0c405a4f3518fd2f32b7a0f960922ed1e2538f4fd228fe14c40284",
+      "lockfile": {
+        "dependency-count": 179
+      },
+      "settings": {
+        "ignore": [],
+        "informational_warnings": [
+          "unmaintained",
+          "unsound",
+          "notice"
+        ],
+        "severity": null,
+        "target_arch": [],
+        "target_os": []
+      },
+      "vulnerabilities": {
+        "count": 0,
+        "found": false,
+        "list": []
+      },
+      "warnings": {}
+    }
+  },
+  "swift": {
+    "database": "https://osv-vulnerabilities.storage.googleapis.com/SwiftURL/all.zip",
+    "last_modified": "2026-12-15T19:30:06.341342768Z",
+    "matches": [],
+    "package": {
+      "identity": "yams",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/jpsim/Yams.git",
+      "state": {
+        "revision": "a27b21e0c81c5bf42049b897a62aaf387e80f279",
+        "version": "6.2.2"
+      }
+    },
+    "records": 68,
+    "sha256": "947be9a01172f9f361bdb9e8ea9e037341a098ce39a5230ea39fc3ba5ecf516b",
+    "sources_sha256": {
+      "Sources": "a0dcb0554c1a2fcb4d1231e040e2355cfce9cabcf7655b49970b2a9667a15b4c",
+      "Sources/CYaml": "db2bf2b5e6e155eedabf84bcb281e749b05e909150b82214b102a179c7e00689"
+    }
+  },
+  "wheel": {
+    "entry_count": 270,
+    "sbom_sha256": "f42b053623b9e797a21abf258e0611a4453d53ad9ef749f27a780237241812e2",
+    "sbom_version_matches": 5,
+    "upstream_advisories": 6,
+    "upstream_packages": 460,
+    "warnings": {
+      "unmaintained": 1,
+      "unsound": 11
+    },
+    "wheel_sha256": "96ab1324205f752793fc91e63668ce09abbe8af51ce34cbccbb5db9e7d6ed6e9"
+  }
+}

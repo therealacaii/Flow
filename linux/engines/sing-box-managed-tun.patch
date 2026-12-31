@@ -1,0 +1,112 @@
+--- a/protocol/tun/inbound.go
++++ b/protocol/tun/inbound.go
+@@ -12,6 +12,7 @@
+ 
+ 	"github.com/sagernet/sing-box/adapter"
+ 	"github.com/sagernet/sing-box/adapter/inbound"
++	"github.com/sagernet/sing-box/common/flowgate"
+ 	"github.com/sagernet/sing-box/common/taskmonitor"
+ 	C "github.com/sagernet/sing-box/constant"
+ 	"github.com/sagernet/sing-box/log"
+@@ -31,6 +32,15 @@
+ 
+ func RegisterInbound(registry *inbound.Registry) {
+ 	inbound.Register[option.TunInboundOptions](registry, C.TypeTun, NewInbound)
++	inbound.Register[option.TunInboundOptions](registry, "flow-managed-tun", newManaged)
++}
++
++func newManaged(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.TunInboundOptions) (adapter.Inbound, error) {
++	if options.Stack != "gvisor" || options.UDPMapping != option.UDPNATBehaviorAddressAndPortDependent ||
++		options.UDPFiltering != option.UDPNATBehaviorAddressAndPortDependent || !flowgate.Ready(tag) {
++		return nil, E.New("Flow admission controller unavailable")
++	}
++	return NewInbound(ctx, router, logger, tag, options)
+ }
+ 
+ type Inbound struct {
+@@ -558,6 +568,14 @@
+ 		}
+ 		return tun.FlowVerdict{Action: tun.ActionAccept}
+ 	}
++	if strings.HasPrefix(t.tag, flowgate.Prefix) {
++		// Never offload an inspected flow: both directions must traverse
++		// the application socket wrappers, including sniffed early data.
++		if network == uint8(header.TCPProtocolNumber) || network == uint8(header.UDPProtocolNumber) {
++			return tun.FlowVerdict{Action: tun.ActionAccept}
++		}
++		return tun.FlowVerdict{Action: tun.ActionDrop}
++	}
+ 	return adapter.JudgeFlow(t.router, adapter.InboundContext{Inbound: t.tag, InboundType: C.TypeTun}, network, source, destination, firstPacket)
+ }
+ 
+--- a/route/route.go
++++ b/route/route.go
+@@ -11,6 +11,7 @@
+ 	"time"
+ 
+ 	"github.com/sagernet/sing-box/adapter"
++	"github.com/sagernet/sing-box/common/flowgate"
+ 	"github.com/sagernet/sing-box/common/interrupt"
+ 	"github.com/sagernet/sing-box/common/sniff"
+ 	C "github.com/sagernet/sing-box/constant"
+@@ -100,6 +101,16 @@
+ 	}
++	gate, gateErr := flowgate.Begin(metadata)
++	if gateErr != nil {
++		return gateErr
++	}
++	if gate != nil {
++		defer gate.CancelPending()
++		if err := N.ReportHandshakeSuccess(conn); err != nil {
++			return err
++		}
++	}
+ 	if metadata.InboundType == C.TypeTun && metadata.Protocol == C.ProtocolDNS {
+ 		N.CloseOnHandshakeFailure(conn, onClose, r.hijackDNSStream(ctx, conn, metadata))
+ 		return nil
+ 	}
+ 	if deadline.NeedAdditionalReadDeadline(conn) {
+@@ -155,6 +166,14 @@
+ 	for _, buffer := range slices.Backward(buffers) {
+ 		conn = bufio.NewCachedConn(conn, buffer)
+ 	}
++	if gate != nil {
++		checked, checkErr := gate.Stream(conn, metadata)
++		if checkErr != nil {
++			conn.Close()
++			return checkErr
++		}
++		conn = checked
++	}
+ 	if selectedRule != nil {
+ 		metadata.RouteRule = selectedRule.String()
+ 	}
+@@ -263,6 +282,13 @@
+ 	/*if deadline.NeedAdditionalReadDeadline(conn) {
+ 		conn = deadline.NewPacketConn(bufio.NewNetPacketConn(conn))
+ 	}*/
++	gate, gateErr := flowgate.Begin(metadata)
++	if gateErr != nil {
++		return gateErr
++	}
++	if gate != nil {
++		defer gate.CancelPending()
++	}
+ 	if metadata.InboundType == C.TypeTun && metadata.Protocol == C.ProtocolDNS {
+ 		return r.hijackDNSPacket(ctx, conn, nil, metadata, onClose)
+ 	}
+@@ -314,6 +340,14 @@
+ 		conn = bufio.NewCachedPacketConn(conn, buffer.Buffer, buffer.Destination)
+ 		N.PutPacketBuffer(buffer)
+ 	}
++	if gate != nil {
++		checked, checkErr := gate.Packets(conn, metadata)
++		if checkErr != nil {
++			conn.Close()
++			return checkErr
++		}
++		conn = checked
++	}
+ 	if selectedRule != nil {
+ 		metadata.RouteRule = selectedRule.String()
+ 	}

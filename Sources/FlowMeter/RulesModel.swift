@@ -13,8 +13,27 @@ struct AppRule: Codable, Identifiable, Equatable {
     var afterQuotaBps: Int?
     var block = false
     var expiresAt: TimeInterval?
+    // Older clients ignore this key and see an expired rule, even if they
+    // rewrite the file and drop the key. Zero alone never arms a rule.
+    var pendingDurationSeconds: Int?
 
     static let maximum = 1 << 53
+    static let activationDuration = 15 * 60
+
+    var awaitsActivation: Bool { pendingDurationSeconds != nil }
+
+    mutating func deferUntilActivation() {
+        expiresAt = 0
+        pendingDurationSeconds = Self.activationDuration
+    }
+
+    func activated(at date: Date) -> AppRule {
+        guard expiresAt == 0, pendingDurationSeconds == Self.activationDuration else { return self }
+        var result = self
+        result.expiresAt = date.timeIntervalSince1970 + Double(Self.activationDuration)
+        result.pendingDurationSeconds = nil
+        return result
+    }
 
     func invalidReason(installedRequired: Bool) -> String? {
         guard !id.isEmpty, id.unicodeScalars.count <= 256, !name.isEmpty else { return tr("Некорректное имя или идентификатор правила.") }
@@ -24,6 +43,9 @@ struct AppRule: Codable, Identifiable, Equatable {
             guard (1...Self.maximum).contains(amount) else { return tr("Число выходит за допустимые пределы.") }
         }
         guard ["day", "month"].contains(quotaPeriod), expiresAt?.isFinite != false else { return tr("Некорректный период или срок правила.") }
+        if let pendingDurationSeconds, pendingDurationSeconds != Self.activationDuration || expiresAt != 0 {
+            return tr("Некорректный период или срок правила.")
+        }
         guard block || downBps != nil || upBps != nil || quotaBytes != nil else { return tr("Укажите скорость, квоту или блокировку.") }
         guard afterQuotaBps == nil || quotaBytes != nil else { return tr("Для скорости после квоты укажите объём квоты.") }
         return nil
@@ -94,11 +116,27 @@ final class RulesModel: ObservableObject {
     private let extensionStartupDeadline: Duration
     private let sendQueue = DispatchQueue(label: "io.github.therealacaii.Flow.rules.commands", qos: .userInitiated)
     var canStart: Bool { child == nil && !file.unreadable && !preparingToQuit }
+    var canDeferRule: Bool { canStart && quitStopStatus == .stopped && (state == .off || state == .failed) }
 
     var quitStopStatus: FlowQuitStatus {
         if child != nil { return .stopping }
         let unconfirmed = earlierRedirectorUnconfirmed || (redirectorStartRequested && !stopAcknowledged)
         return unconfirmed ? .unconfirmed : .stopped
+    }
+
+    func ruleStatus(for id: String) -> String {
+        switch state {
+        case .off, .failed, .stopping:
+            switch quitStopStatus {
+            case .unconfirmed: return tr("Отключение модуля не подтверждено")
+            case .stopping: return tr("Отключаем модуль…")
+            case .stopped: return tr("Модуль выключен")
+            }
+        case .active where rulesSubmitted:
+            return observed.contains(id) ? tr("Модуль обработал подходящее соединение") : tr("Пока не было подтверждённых соединений")
+        case .starting, .active:
+            return tr("Правило ещё не применено")
+        }
     }
 
     func prepareToQuit() {
@@ -156,6 +194,18 @@ final class RulesModel: ObservableObject {
         editing = entry
     }
 
+    // An open editor may still contain the pending marker after activation.
+    // Never let that draft rearm the rule or overwrite the committed deadline.
+    func save(_ value: AppRule, replacing original: AppRule?) -> Bool {
+        let path = URL(fileURLWithPath: value.appPath).resolvingSymlinksInPath().standardizedFileURL.path
+        let matches = rules.filter { $0.id == value.id || $0.appPath == path }
+        guard matches == (original.map { [$0] } ?? []), original == nil || original?.appPath == path else {
+            problem = tr("Правило изменилось. Откройте его заново.")
+            return false
+        }
+        return save(value)
+    }
+
     func save(_ value: AppRule) -> Bool {
         guard !rulesAreReadOnly else { problem = message; return false }
         if let reason = value.invalidReason(installedRequired: true) { problem = reason; return false }
@@ -163,6 +213,15 @@ final class RulesModel: ObservableObject {
         rule.appPath = URL(fileURLWithPath: value.appPath).resolvingSymlinksInPath().standardizedFileURL.path
         var next = rules.filter { $0.id != rule.id && $0.appPath != rule.appPath }
         next.append(rule)
+        // Expired rules remain readable. Only the rule being edited must still be valid.
+        if rule.awaitsActivation && !canDeferRule {
+            problem = tr("Выберите другой срок или выключите сетевой модуль.")
+            return false
+        }
+        guard rule.awaitsActivation || !rule.expired(at: Date()) else {
+            problem = tr("Укажите будущую дату окончания правила.")
+            return false
+        }
         return persist(next)
     }
 
@@ -314,9 +373,20 @@ final class RulesModel: ObservableObject {
                 }
             case "starting": if state == .starting { message = text }
             case "active":
-                guard state == .starting, handshakeReady else { break }
+                guard state == .starting, handshakeReady, redirectorStartRequested, !stopAcknowledged else { break }
                 earlierRedirectorUnconfirmed = false
                 cancelStartupTimeouts()
+                // "ready" only opens the control channel. "active" confirms
+                // redirector startup. Commit once, before queuing the new revision.
+                if rules.contains(where: \.awaitsActivation) {
+                    let activation = Date()
+                    guard persist(rules.map { $0.activated(at: activation) }) else {
+                        fail(tr("Не удалось сохранить срок правила. Сетевой модуль отключается."))
+                        closeInput()
+                        break
+                    }
+                    guard state == .starting else { break }
+                }
                 state = .active; message = text
             case "error":
                 guard state == .starting || state == .active else { break }
@@ -341,7 +411,7 @@ final class RulesModel: ObservableObject {
         case "usage", "flow":
             guard state == .active || state == .starting,
                   (event["revision"] as? Int) == revision,
-                  let id = event["id"] as? String, let rule = rules.first(where: { $0.id == id }) else { return }
+                  let id = event["id"] as? String, let rule = rules.first(where: { $0.id == id && !$0.awaitsActivation }) else { return }
             if event["event"] as? String == "flow" {
                 observed.insert(id)
             } else if rule.quotaBytes != nil, let used = event["used"] as? Int, used >= 0,
@@ -354,10 +424,14 @@ final class RulesModel: ObservableObject {
 
     private func sync() {
         do {
-            let objects = try JSONSerialization.jsonObject(with: JSONEncoder().encode(rules))
+            let objects = try JSONSerialization.jsonObject(with: JSONEncoder().encode(rules.filter { !$0.awaitsActivation }))
             revision += 1
             send(["op":"rules", "revision":revision, "rules":objects])
-        } catch { problem = error.localizedDescription }
+        } catch {
+            problem = error.localizedDescription
+            fail(tr("Не удалось сформировать команду сетевому модулю."))
+            closeInput()
+        }
     }
 
     private func send(_ object: [String: Any]) {

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Flow
+Comment=Manage VPN connections and monitor traffic
+Comment[ru]=Управление VPN и учёт трафика
+Exec=/usr/bin/flow
+Icon=io.flowvpn.Flow
+Terminal=false
+Categories=Network;
+Actions=Panel;
+
+[Desktop Action Panel]
+Name=Open panel
+Name[ru]=Открыть панель
+Exec=/usr/bin/flow --panel

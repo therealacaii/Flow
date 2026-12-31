@@ -3,41 +3,41 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 app_dir="${1:?Pass the destination .app bundle}"
 deployment_target=$(plutil -extract LSMinimumSystemVersion raw Packaging/Info.plist)
-version=1.14.4
-revision=c005f35300ce76427dc285481ec5695f5b179cd2
-toolchain=go1.26.10
-xray_version=26.11.9
-case "$(uname -m)" in
-    arm64)
-        xray_asset=Xray-macos-arm64-v8a.zip
-        xray_digest=233f0c66681cd0726f81a6b2b6ed6a5710869e312047b522e46ed53035bebd26
-        ;;
-    x86_64)
-        xray_asset=Xray-macos-64.zip
-        xray_digest=488963e676e06f5e48547f9dd38116aaca8de4234959b4272ae8f284e658dfd0
-        ;;
+pins="$PWD/linux/engines/pins"
+# shellcheck source=linux/engines/pins/sources.sh
+source "$pins/sources.sh"
+version=$FLOW_SING_VERSION
+revision=$FLOW_SING_COMMIT
+xray_version=$FLOW_XRAY_VERSION
+target_arch="${FLOW_TARGET_ARCH:-$(uname -m)}"
+case "$target_arch" in
+    arm64) go_arch=arm64 ;;
+    x86_64) go_arch=amd64 ;;
     *) echo "Unsupported macOS architecture" >&2; exit 1 ;;
 esac
 if ! command -v go >/dev/null; then
     echo "Go is required to build the bundled sing-box engine." >&2
     exit 1
 fi
-cache="$PWD/.build/vpn-engine-check"
+export GOTOOLCHAIN="$FLOW_GO_VERSION" GOWORK=off
+[[ "$(go env GOVERSION)" == "$FLOW_GO_VERSION" ]]
+cache="${FLOW_ENGINE_CACHE:-"$PWD/.build/vpn-engine-check"}"
+[[ "$cache" == /* ]]
 archive="$cache/sing-box-v$version-source.tar.gz"
+xray_archive="$cache/Xray-v$xray_version-source.tar.gz"
+gpl="$PWD/.build/vpn-engine-check/GPL-3.0.txt"
 flow_scripts="$PWD/Scripts"
 patch_file="$flow_scripts/sing-box-darwin-owner.patch"
 uplink_patch="$flow_scripts/sing-tun-darwin-uplink.patch"
 guard_patch="$flow_scripts/sing-tun-flow-tun-guard.patch"
 helpers="$app_dir/Contents/Helpers"
 docs="$app_dir/Contents/Resources/VPNEngine"
-xray_cache="$PWD/.build/xray"
-xray_archive="$xray_cache/$xray_asset"
-mkdir -p "$cache" "$helpers" "$docs" "$xray_cache"
+mkdir -p "$cache" "$helpers" "$docs" "$(dirname "$gpl")"
 fetch() {
     local url="$1" target="$2" expected="$3" temp
     if ! [ -f "$target" ]; then
         temp="$(mktemp "$cache/download.XXXXXX")"
-        curl --fail --location --silent --show-error --retry 2 "$url" -o "$temp"
+        curl --disable --fail --location --proto '=https' --proto-redir '=https' --silent --show-error --retry 2 "$url" -o "$temp"
         if [ "$(shasum -a 256 "$temp" | cut -d' ' -f1)" != "$expected" ]; then
             echo "Downloaded file checksum mismatch" >&2; exit 1
         fi
@@ -47,22 +47,25 @@ fetch() {
         echo "Cached file checksum mismatch: $target" >&2; exit 1
     fi
 }
-fetch "https://codeload.github.com/SagerNet/sing-box/tar.gz/refs/tags/v$version" "$archive" 0958ccd23b1ea9a141d715d15478b1e040fd04bcca19d8ff5529636b1b753e18
-fetch "https://www.gnu.org/licenses/gpl-3.0.txt" "$cache/GPL-3.0.txt" 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
-fetch "https://github.com/XTLS/Xray-core/releases/download/v$xray_version/$xray_asset" "$xray_archive" "$xray_digest"
+fetch "https://codeload.github.com/SagerNet/sing-box/tar.gz/refs/tags/v$version" "$archive" "$FLOW_SING_SHA"
+fetch "https://www.gnu.org/licenses/gpl-3.0.txt" "$gpl" 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
+fetch "https://codeload.github.com/XTLS/Xray-core/tar.gz/refs/tags/v$xray_version" "$xray_archive" "$FLOW_XRAY_SHA"
 
-source_dir="$(mktemp -d "$cache/source.XXXXXX")"
-trap 'rm -rf -- "$source_dir"' EXIT
+work="$(mktemp -d "$cache/source.XXXXXX")"
+trap 'rm -rf -- "$work"' EXIT
+source_dir="$work/sing-box"
+xray_dir="$work/xray"
+mkdir "$source_dir" "$xray_dir"
 tar -xf "$archive" --strip-components 1 -C "$source_dir"
+tar -xf "$xray_archive" --strip-components 1 -C "$xray_dir"
+flow_pin_modules "$pins/sing-box" "$source_dir"
+flow_pin_modules "$pins/xray" "$xray_dir"
 (
     cd "$source_dir"
-    patch -sp1 < "$patch_file"
-    patch -sp1 < "$flow_scripts/sing-box-flow-observation.patch"
-    patch -sp1 < "$flow_scripts/sing-box-flow-group.patch"
-    patch -sp1 < "$flow_scripts/sing-box-flow-tun-guard.patch"
-    patch -sp1 < "$flow_scripts/sing-box-flow-fail-closed.patch"
-    patch -sp1 < "$flow_scripts/sing-box-flow-fakeip.patch"
-    patch -sp1 < "$flow_scripts/sing-box-flow-onlink.patch"
+    patch -f -F0 -sp1 < "$patch_file"
+    for edit in observation group tun-guard fail-closed fakeip onlink; do
+        patch -f -F0 -sp1 < "$flow_scripts/sing-box-flow-$edit.patch"
+    done
     cp "$flow_scripts/flowobserver/observation.go" route/flow_observation.go
     cp "$flow_scripts/flowobserver/observation_test.go" route/flow_observation_test.go
     mkdir -p protocol/flowgroup common/flowtun common/flowonlink
@@ -70,7 +73,7 @@ tar -xf "$archive" --strip-components 1 -C "$source_dir"
     cp "$flow_scripts"/flowtun/*.go common/flowtun/
     cp "$flow_scripts"/flowonlink/*.go common/flowonlink/
     cp "$flow_scripts"/flowonlinkdial/*.go common/dialer/
-    export GOTOOLCHAIN="$toolchain" GOWORK=off CGO_ENABLED=1
+    export CGO_ENABLED=1 GOAMD64=v1
     export MACOSX_DEPLOYMENT_TARGET="$deployment_target"
     export CGO_CFLAGS="-O2 -g -mmacosx-version-min=$deployment_target"
     export CGO_LDFLAGS="-O2 -g -mmacosx-version-min=$deployment_target"
@@ -80,18 +83,31 @@ tar -xf "$archive" --strip-components 1 -C "$source_dir"
     tun_zip=$(plutil -extract Zip raw -o - tun-module.json)
     unzip -q "$tun_zip" -d modules
     mv "modules/github.com/sagernet/sing-tun@$tun_version" flow-sing-tun
-    patch -sd flow-sing-tun -p1 < "$uplink_patch"
-    patch -sd flow-sing-tun -p1 < "$guard_patch"
+    cmp go.sum "$pins/sing-box/go.sum"
+    patch -f -F0 -sd flow-sing-tun -p1 < "$uplink_patch"
+    patch -f -F0 -sd flow-sing-tun -p1 < "$guard_patch"
     go mod edit -replace github.com/sagernet/sing-tun=./flow-sing-tun
-    go test -mod=readonly -run '^Test(Flow|Potok)' github.com/sagernet/sing-tun ./common/process ./common/flowtun ./common/flowonlink ./common/dialer ./protocol/direct ./route ./route/rule ./protocol/flowgroup
-    go build -mod=readonly -trimpath -tags "$(cat release/DEFAULT_BUILD_TAGS_OTHERS)" \
+    # Execute unit tests on the build host. A cross-built engine is checked
+    # separately on its target; do not invoke a translator during packaging.
+    GOARCH="$(go env GOHOSTARCH)" go test -p "${FLOW_JOBS:-4}" -mod=readonly -trimpath -buildvcs=false \
+        -tags "$FLOW_DARWIN_TAGS" -run '^Test(Flow|Potok)' github.com/sagernet/sing-tun ./common/process \
+        ./common/flowtun ./common/flowonlink ./common/dialer ./protocol/direct ./route ./route/rule ./protocol/flowgroup
+    export GOARCH="$go_arch" GOOS=darwin
+    export CGO_CFLAGS="$CGO_CFLAGS -arch $target_arch"
+    export CGO_LDFLAGS="$CGO_LDFLAGS -arch $target_arch"
+    go build -p "${FLOW_JOBS:-4}" -mod=readonly -trimpath -buildvcs=false -tags "$FLOW_DARWIN_TAGS" \
         -ldflags "-X 'github.com/sagernet/sing-box/constant.Version=$version' -s -w" \
         -o "$source_dir/sing-box" ./cmd/sing-box
+    go mod verify
+    cmp go.sum "$pins/sing-box/go.sum"
 )
+flow_build_xray "$xray_dir" "$source_dir/xray" "$go_arch" darwin
+cmp "$xray_dir/go.sum" "$pins/xray/go.sum"
 install -m 755 "$source_dir/sing-box" "$helpers/sing-box.new"
 mv "$helpers/sing-box.new" "$helpers/sing-box"
 install -m 644 "$source_dir/LICENSE" "$docs/LICENSE.txt"
-install -m 644 "$cache/GPL-3.0.txt" "$docs/GPL-3.0.txt"
+install -m 644 "$gpl" "$docs/GPL-3.0.txt"
+install -m 644 "$pins/sources.sh" "$pins/sing-box/go.mod" "$pins/sing-box/go.sum" "$docs/"
 install -m 644 "$patch_file" "$docs/sing-box-darwin-owner.patch"
 install -m 644 "$uplink_patch" "$docs/sing-tun-darwin-uplink.patch"
 install -m 644 "$guard_patch" "$docs/sing-tun-flow-tun-guard.patch"
@@ -103,13 +119,17 @@ install -m 644 "$flow_scripts"/flowtun/*.go "$docs/flowtun"
 install -m 644 "$flow_scripts"/flowonlink/*.go "$docs/flowonlink"
 install -m 644 "$flow_scripts"/flowonlinkdial/*.go "$docs/flowonlinkdial"
 printf '%s\n' "sing-box $version" "Source: https://github.com/SagerNet/sing-box/tree/$revision" \
-    "sing-tun: $(plutil -extract Version raw -o - "$source_dir/tun-module.json") (from upstream go.mod)" \
+    "sing-tun: $(plutil -extract Version raw -o - "$source_dir/tun-module.json")" \
+    "Built from source with $FLOW_GO_VERSION; archive SHA-256: $FLOW_SING_SHA. Module versions: go.mod and go.sum." \
     "Local source changes: sing-box-darwin-owner.patch, sing-tun-darwin-uplink.patch, sing-box-flow-observation.patch with flowobserver sources in route/, sing-box-flow-group.patch with protocol/flowgroup/, sing-box-flow-tun-guard.patch with common/flowtun/, sing-tun-flow-tun-guard.patch, sing-box-flow-fail-closed.patch, sing-box-flow-fakeip.patch, sing-box-flow-onlink.patch with flowonlink/ in common/flowonlink/ and flowonlinkdial/ in common/dialer/" > "$docs/Source.txt"
-unzip -p "$xray_archive" xray > "$source_dir/xray"
 install -m 755 "$source_dir/xray" "$helpers/xray.new"
 mv "$helpers/xray.new" "$helpers/xray"
 mkdir -p "$docs/Xray"
-unzip -p "$xray_archive" LICENSE > "$docs/Xray/LICENSE.txt"
-printf '%s\n' "Xray-core $xray_version" "Source: https://github.com/XTLS/Xray-core/tree/v$xray_version" > "$docs/Xray/Source.txt"
-xcrun clang -Os -Wall -Wextra -Werror "-mmacosx-version-min=$deployment_target" Scripts/vpn-engine-host.c -framework SystemConfiguration -framework CoreFoundation -o "$helpers/FlowVPNHost.new"
+install -m 644 "$xray_dir/LICENSE" "$docs/Xray/LICENSE.txt"
+install -m 644 "$pins/xray/go.mod" "$pins/xray/go.sum" "$docs/Xray/"
+printf '%s\n' "Xray-core $xray_version" "Source: https://github.com/XTLS/Xray-core/tree/$FLOW_XRAY_COMMIT" \
+    "Built from source with $FLOW_GO_VERSION; archive SHA-256: $FLOW_XRAY_SHA. Module versions: go.mod and go.sum." > "$docs/Xray/Source.txt"
+(cd "$helpers" && go version -m sing-box xray) > "$docs/modules.txt"
+python3 -B "$pins/notices.py" "$helpers" "$docs" darwin "$go_arch"
+xcrun clang -arch "$target_arch" -Os -Wall -Wextra -Werror "-mmacosx-version-min=$deployment_target" Scripts/vpn-engine-host.c -framework SystemConfiguration -framework CoreFoundation -o "$helpers/FlowVPNHost.new"
 mv "$helpers/FlowVPNHost.new" "$helpers/FlowVPNHost"

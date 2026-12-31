@@ -1,0 +1,27 @@
+# Only inputs used by linux/Dockerfile belong in the build context.
+**
+!Cargo.toml
+!Cargo.lock
+!LICENSE
+!contracts/
+!contracts/**
+!crates/
+!crates/**
+!linux/
+!linux/**
+!Packaging/
+Packaging/*
+!Packaging/linux/
+!Packaging/linux/**
+
+**/.DS_Store
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.key
+**/*.p12
+**/target/
+**/build/
+linux/flow-netd/flow-netd
+linux/flow-netd/tests/client
+linux/flow-netd/tests/netd

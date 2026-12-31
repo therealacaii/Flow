@@ -1,11 +1,11 @@
 import SwiftUI
 
 enum WorkspacePage: String, CaseIterable {
-    case history = "История", routes = "Диагностика", rules = "Ограничения", vpn = "VPN"
+    case history = "Трафик", routes = "Диагностика", rules = "Ограничения", vpn = "VPN"
     var title: String { tr(verbatim: rawValue) }
     var symbol: String {
         switch self {
-        case .history: "clock.arrow.circlepath"
+        case .history: "waveform.path.ecg"
         case .routes: "point.3.connected.trianglepath.dotted"
         case .rules: "slider.horizontal.3"
         case .vpn: "network"
@@ -29,6 +29,8 @@ struct FlowWorkspace: View {
     let routes: RouteModel
     let rules: RulesModel
     let vpn: VPNModel
+    let traffic: FlowPanelModel
+    let onLiveVisibilityChange: (Bool) -> Void
     var onSettings: (() -> Void)? = nil
     @State private var routeSelection: String?
     @State private var vpnRuleDraft: VPNRuleDraft?
@@ -59,7 +61,9 @@ struct FlowWorkspace: View {
             GeometryReader { available in
                 let page = navigation.page ?? .history
                 ZStack(alignment: .topLeading) {
-                    HistoryView(model: history, isSelected: page == .history, isWindowVisible: navigation.isWindowVisible) { entry in
+                    HistoryView(model: history, traffic: traffic, isSelected: page == .history,
+                                isWindowVisible: navigation.isWindowVisible,
+                                onLiveVisibilityChange: onLiveVisibilityChange, onSettings: onSettings) { entry in
                         navigation.page = .rules
                         rules.edit(entry)
                     }
@@ -95,7 +99,7 @@ struct FlowWorkspace: View {
 extension WorkspacePage {
     var panelHelp: String {
         switch self {
-        case .history: tr("Открыть историю трафика в окне Flow.")
+        case .history: tr("Показать текущую скорость и активные приложения в окне Flow.")
         case .routes: tr("Открыть диагностику доступности сайтов в окне Flow.")
         case .rules: tr("Открыть лимиты и блокировки приложений в окне Flow.")
         case .vpn: tr("Открыть серверы и настройки VPN в окне Flow.")
@@ -104,7 +108,7 @@ extension WorkspacePage {
 
     var hoverHelp: String {
         switch self {
-        case .history: tr("Расход трафика за выбранный период и замер отдельного действия.")
+        case .history: tr("Текущая скорость, расход за период и замер отдельного действия.")
         case .routes: tr("Проверка доступности сайтов и сетевого пути с этого Mac.")
         case .rules: tr("Скорость, квоты и блокировка новых соединений приложений.")
         case .vpn: tr("Подписки, подключение VPN и правила маршрутизации.")

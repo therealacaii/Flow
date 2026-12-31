@@ -1,5 +1,7 @@
 import Foundation
+import Combine
 import CryptoKit
+import Network
 import Testing
 @testable import FlowMeter
 
@@ -45,6 +47,8 @@ struct VPNModelTests {
         private(set) var protectedSwitches: [VPNNode] = []
         var holdSwitch = false
         var rejectSwitch = false
+        var delayOwnerCommit = false
+        var confirmLater: (@MainActor () -> Bool)?
 
         override var canSwitchProtectedPrimary: Bool { state == .connected && protectionActive }
 
@@ -52,17 +56,27 @@ struct VPNModelTests {
             #expect(canSwitchProtectedPrimary)
             protectedSwitches.append(node)
             while holdSwitch { try await Task.sleep(for: .milliseconds(5)) }
+            // Mirror ProtectedPrimarySession's final check before commit.
+            // A sleep may have completed just before cancellation.
+            try Task.checkCancellation()
             if rejectSwitch { throw VPNIssue("Не удалось подтвердить переключение VPN-сервера.") }
         }
 
         private(set) var protectedUpdates: [TunnelConfiguration] = []
         private(set) var updatedNodes: [VPNNode] = []
 
-        override func reconfigureProtected(node: VPNNode, configuration: TunnelConfiguration) async throws {
+        override func reconfigureProtected(node: VPNNode, configuration: TunnelConfiguration,
+                                           acceptLateCommit: @escaping @MainActor () -> Bool) async throws {
             #expect(state == .connected && protectionActive)
             protectedUpdates.append(configuration)
             updatedNodes.append(node)
             while holdSwitch { try await Task.sleep(for: .milliseconds(5)) }
+            try Task.checkCancellation()
+            if delayOwnerCommit {
+                markPolicyUnconfirmed()
+                confirmLater = acceptLateCommit
+                throw VPNIssue("Flow ожидает подтверждения новых правил VPN.")
+            }
             if rejectsUpdates { throw VPNIssue("Synthetic preparation failure.") }
         }
 
@@ -169,6 +183,49 @@ struct VPNModelTests {
         #expect(model.selectsServerAutomatically && model.tunnelNode == profile.nodes[1])
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func automaticHandoverRechecksPhysicalNetworkAfterSelection(protected: Bool, physical: Bool) async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let tunnel = RecordingTunnel()
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: nil),
+                             probe: { $0.host == "192.0.2.2" ? 5 : 50 }, makeTunnel: { tunnel })
+        model.load()
+        await model.preview("socks5://192.0.2.1:1080#One\nsocks5://192.0.2.2:1080#Two", name: "Synthetic", subscription: false)
+        try #require(await model.commitPreview())
+        let profile = try #require(model.selectedProfile)
+        if protected {
+            try #require(await model.updateProfile(name: "Synthetic", connectionSettings: .init(killSwitch: true), profileID: profile.id))
+            try #require(await model.updateTunnelSettings(.init(mode: .full, defaultDirect: true)))
+        }
+        model.toggleTunnel()
+        try await waitForTunnel { tunnel.state == .connected }
+        tunnel.holdSwitch = true
+        try #require(await model.chooseServer(.automatic))
+        try await waitForTunnel { protected ? !tunnel.protectedSwitches.isEmpty : tunnel.state == .stopping }
+        model.networkDidChange(affectsUplink: physical)
+        if !protected { tunnel.off() }
+        // A genuine uplink change must end a pending operation on its own.
+        // Do not race cancellation by simulating an accepted commit too.
+        if !physical { tunnel.holdSwitch = false }
+        try await waitForTunnel { !model.switchingTunnelServer }
+        tunnel.holdSwitch = false
+        if protected {
+            #expect(tunnel.protectionActive && tunnel.launches.count == 1 && tunnel.stops == 0)
+            #expect(model.tunnelNode == profile.nodes[physical ? 0 : 1])
+        } else {
+            #expect(tunnel.launches.count == (physical ? 1 : 2))
+            #expect(tunnel.state == (physical ? .off : .connected))
+        }
+        if physical { #expect(model.problem != nil) }
+    }
+
+    @Test func virtualInterfaceAndResolverEventsDoNotMasqueradeAsHardwareChanges() {
+        #expect(!RouteChangeWatcher.affectsUplink(["State:/Network/Global/DNS", "State:/Network/Interface/utun4/IPv4"]))
+        #expect(RouteChangeWatcher.affectsUplink(["State:/Network/Global/DNS", "State:/Network/Interface/en0/Link"]))
+        #expect(RouteChangeWatcher.affectsUplink(["State:/Network/Interface/en1/IPv6"]))
+    }
+
     @Test func protectedServerSwitchCanFailBeCancelledAndRetriedWithoutStopping() async throws {
         let vault = try Vault()
         defer { try? FileManager.default.removeItem(at: vault.folder) }
@@ -198,6 +255,10 @@ struct VPNModelTests {
         #expect(VPNTunnelControls(model: model, tunnel: tunnel).statusTitle == tr("Переключаем сервер VPN…"))
         model.toggleTunnel()
         try await waitForTunnel { model.canApplySavedProtectedServer }
+        tunnel.didConnect(protected: true, confirmsRouting: false)
+        #expect(!model.canApplySavedProtectedServer && model.activeTunnelServerName == nil)
+        tunnel.didConnect(protected: true)
+        #expect(model.canApplySavedProtectedServer)
         #expect(tunnel.stops == 0 && tunnel.protectionActive && model.tunnelNode == first)
         tunnel.holdSwitch = false
         tunnel.rejectSwitch = true
@@ -211,6 +272,67 @@ struct VPNModelTests {
         #expect(!model.canApplySavedProtectedServer && model.problem == nil)
         #expect(tunnel.stops == 0 && tunnel.protectionActive && tunnel.launches.count == 1)
         #expect(model.tunnelHasPendingConfiguration && model.serverSettings(for: second.id).mtu == 1280)
+    }
+
+    @Test(arguments: ["confirm", "stop", "otherError"])
+    func delayedPolicyReconcilesOnlyItsOriginalLaunchBeforeNewProof(outcome: String) async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let tunnel = RecordingTunnel()
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: nil), makeTunnel: { tunnel })
+        model.load()
+        await model.preview("socks5://192.0.2.1:1080#One", name: "Synthetic", subscription: false)
+        try #require(await model.commitPreview())
+        let profile = try #require(model.selectedProfile)
+        try #require(await model.updateProfile(name: profile.name, connectionSettings: .init(killSwitch: true), profileID: profile.id))
+        try #require(await model.updateTunnelSettings(.init(mode: .full, defaultDirect: true)))
+        try #require(model.canStartTunnel)
+        var rule = VPNRouteRule(field: .domainSuffix, value: "site.invalid", action: .direct)
+        try #require(await model.updateSettings(port: model.port, routes: [rule]))
+        model.toggleTunnel()
+        try await waitForTunnel { model.observedRoutingRules == [rule] }
+        tunnel.delayOwnerCommit = true
+        rule.action = .block
+        try #require(await model.updateSettings(port: model.port, routes: [rule]))
+        try await waitForTunnel { tunnel.confirmLater != nil && !model.applyingTunnelConfiguration }
+        #expect(model.observedTunnelSettings == nil && model.activeTunnelServerName == nil)
+        #expect(model.observedPrimaryNode == nil && model.observedRoutingRules.isEmpty)
+        #expect(!model.canRetryProtectedConfiguration && !model.canApplySavedProtectedServer)
+        #expect(model.savedRoutingFailure == nil && model.problem != nil)
+        let controls = VPNTunnelControls(model: model, tunnel: tunnel)
+        #expect(controls.statusTitle == tr("Правила VPN не подтверждены"))
+        #expect(controls.label == tr("Отключить VPN") && !controls.canRestartProtectedRouter)
+        if outcome != "confirm" {
+            if outcome == "otherError" { model.problem = "Synthetic storage error" }
+            model.toggleTunnel()
+            #expect(tunnel.stops == 1 && tunnel.state == .stopping)
+            tunnel.off()
+            #expect(model.problem == (outcome == "otherError" ? "Synthetic storage error" : nil))
+            return
+        }
+        var newer = rule
+        newer.action = .server
+        try #require(await model.updateSettings(port: model.port, routes: [newer]))
+        let late = try #require(tunnel.confirmLater)
+        tunnel.reconcilePolicy(late)
+        #expect(!tunnel.policyCommitUnconfirmed && !tunnel.routingConfirmed)
+        #expect(model.observedRoutingRules.isEmpty && model.problem == nil)
+        #expect(model.routingApplicationNote(for: newer) ==
+            tr("Текущий маршрут не подтверждён. Последняя подтверждённая настройка: \(tr("Напрямую")). Сохранённое правило: \(tr("Основной сервер"))."))
+        #expect(!model.canRetryProtectedConfiguration)
+        tunnel.delayOwnerCommit = false
+        tunnel.didConnect(protected: true)
+        #expect(model.observedRoutingRules == [rule])
+        try await waitForTunnel { model.observedRoutingRules == [newer] }
+        #expect(tunnel.protectedUpdates.map(\.routes) == [[rule], [newer]])
+        tunnel.off()
+        tunnel.didConnect(protected: true)
+        tunnel.markPolicyUnconfirmed()
+        tunnel.reconcilePolicy(late)
+        #expect(tunnel.policyCommitUnconfirmed && model.observedRoutingRules.isEmpty)
+        model.toggleTunnel()
+        #expect(tunnel.stops == 1)
+        #expect(controls.label == tr("Отключение…"))
     }
 
     @Test func savingRulesReconfiguresProtectedTunnelAndRetriesLastDeletion() async throws {
@@ -343,7 +465,10 @@ struct VPNModelTests {
         model.load()
         #expect(model.latestProbeResult(for: "success")?.milliseconds == 174)
         let failed = try #require(model.latestProbeResult(for: "failed"))
-        #expect(failed.milliseconds == nil)
+        #expect(failed.milliseconds == nil && failed.origin == .cached)
+        #expect(failed.httpsSummary == tr("До запуска Flow · \(tr("Сбой HTTPS до Apple"))"))
+        model.networkDidChange()
+        #expect(model.latestProbeResult(for: "failed") == failed)
         #expect(model.latestProbeResult(for: "speedOnly") == nil)
     }
 
@@ -1210,6 +1335,294 @@ struct VPNModelTests {
         #expect(persisted.serverSettings?[first.id]?.name == "Мой сервер")
     }
 
+    enum WinnerInterruption { case disconnect, quit, reject, rejectAndDisconnect, networkChange }
+
+    @Test(arguments: [false, true], [false, true])
+    func selectedServerWinsOverAConcurrentCoreExit(automatic: Bool, disconnect: Bool) async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let host = vault.folder.appending(path: "FlowVPNHost")
+        let script = """
+        #!/bin/sh
+        echo ready >> launches
+        printf 'READY\\n'
+        if [ -f exitNow ]; then exec /bin/cat >/dev/null; fi
+        n=0
+        while [ ! -f exitNow ] && [ "$n" -lt 500 ]; do
+            sleep 0.02
+            n=$((n+1))
+        done
+        exit 1
+        """
+        try Data(script.utf8).write(to: host)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: host.path)
+        let armed = DispatchSemaphore(value: 0), entered = DispatchSemaphore(value: 0)
+        let resume = DispatchSemaphore(value: 0)
+        let key = vault.key
+        let store = VPNStore(directory: vault.folder) { _ in
+            if !Thread.isMainThread, armed.wait(timeout: .now()) == .success {
+                entered.signal()
+                guard resume.wait(timeout: .now() + 8) == .success else { throw CancellationError() }
+            }
+            return key
+        }
+        var retries = 0
+        let policy = ProxyRetryPolicy { _ in
+            retries += 1
+            try await Task.sleep(for: .seconds(2))
+        }
+        let engine = VPNEngine(executable: host, retryPolicy: policy)
+        let probe = Probe()
+        let model = VPNModel(store: store, engine: engine, probe: { await probe.measure($0) },
+                             makeTunnel: { RecordingTunnel() })
+        defer { resume.signal(); model.disconnect() }
+        model.load()
+        await model.preview([red, blue].joined(separator: "\n"), name: "", subscription: false)
+        try #require(await model.commitPreview())
+        let profile = try #require(model.selectedProfile)
+        try #require(await model.updateProfile(name: "Fixture", connectionSettings: .init(tunEnabled: false),
+                                               profileID: profile.id))
+        if automatic { await model.selectAutomaticServer() }
+        model.startProxy(profile.nodes[0])
+        try await waitForTunnel { engine.state == .connected }
+        let prior = try #require(engine.observationEndpoint)
+        armed.signal()
+        let change = Task { @MainActor in
+            let accepted = await model.chooseServer(automatic ? .automatic : .node(profile.nodes[1].id))
+            await model.proxyAction?.value
+            return accepted
+        }
+        let writing = await withCheckedContinuation { continuation in
+            DispatchQueue.global().async { continuation.resume(returning: entered.wait(timeout: .now() + 4) == .success) }
+        }
+        try #require(writing && model.savingVault)
+        try Data().write(to: vault.folder.appending(path: "exitNow"))
+        try await waitForTunnel { engine.state != .connected }
+        if disconnect { model.disconnect() }
+        resume.signal()
+        try #require(await change.value)
+        #expect(retries == 0)
+        #expect(model.selectedNode == profile.nodes[1])
+        if disconnect {
+            #expect(engine.state == .off && model.activeNode == nil)
+        } else {
+            try await waitForTunnel { engine.state == .connected }
+            #expect(model.activeNode == profile.nodes[1])
+            #expect(engine.observationEndpoint != prior)
+            model.disconnect()
+            try await waitForTunnel { engine.state == .off }
+        }
+        let starts = try String(contentsOf: vault.folder.appending(path: "launches"), encoding: .utf8)
+        #expect(starts == (disconnect ? "ready\n" : "ready\nready\n"))
+    }
+
+    @Test(arguments: [WinnerInterruption.disconnect, .quit, .reject, .rejectAndDisconnect, .networkChange])
+    func interruptAutomaticProxyWinnerWrite(_ interruption: WinnerInterruption) async throws {
+        try await checkWinnerWrite(interruption, executable: nil)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["FLOWMETER_TEST_SING_BOX"] != nil),
+          arguments: [WinnerInterruption.disconnect, .quit, .reject, .rejectAndDisconnect, .networkChange])
+    func interruptRunningProxyWinnerWrite(_ interruption: WinnerInterruption) async throws {
+        let path = try #require(ProcessInfo.processInfo.environment["FLOWMETER_TEST_SING_BOX"])
+        try await checkWinnerWrite(interruption, executable: URL(filePath: path))
+    }
+
+    private func checkWinnerWrite(_ interruption: WinnerInterruption, executable: URL?) async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let armed = DispatchSemaphore(value: 0)
+        let entered = DispatchSemaphore(value: 0)
+        let resume = DispatchSemaphore(value: 0)
+        let key = vault.key
+        let store = VPNStore(directory: vault.folder) { _ in
+            // Probe-cache key lookup runs synchronously on the main actor.
+            if !Thread.isMainThread, armed.wait(timeout: .now()) == .success {
+                entered.signal()
+                guard resume.wait(timeout: .now() + 5) == .success else { throw CancellationError() }
+                if interruption == .reject || interruption == .rejectAndDisconnect { throw CancellationError() }
+            }
+            return key
+        }
+        let probe = Probe()
+        let model = VPNModel(store: store, engine: VPNEngine(executable: executable), probe: { await probe.measure($0) },
+                             makeTunnel: { RecordingTunnel() })
+        model.load()
+        await model.preview([red, blue].joined(separator: "\n"), name: "", subscription: false)
+        try #require(await model.commitPreview())
+        let profile = try #require(model.selectedProfile)
+        try #require(await model.updateProfile(name: "Fixture", connectionSettings: .init(tunEnabled: false), profileID: profile.id))
+        await model.selectAutomaticServer()
+        defer { resume.signal(); model.disconnect() }
+        if executable != nil {
+            let port = try #require(VPNProbe.ephemeralPort())
+            try #require(await model.updateSettings(port: port, routes: []))
+            model.startProxy(profile.nodes[0])
+            try await waitForTunnel { model.engine.state == .connected }
+            armed.signal()
+            try #require(await model.chooseServer(.automatic))
+        } else {
+            armed.signal()
+            model.connect()
+        }
+        let action = try #require(model.proxyAction)
+        let writing = await withCheckedContinuation { continuation in
+            DispatchQueue.global().async { continuation.resume(returning: entered.wait(timeout: .now() + 4) == .success) }
+        }
+        try #require(writing)
+        try #require(model.savingVault && !model.testing)
+        switch interruption {
+        case .disconnect, .rejectAndDisconnect: model.disconnect()
+        case .quit:
+            model.prepareToQuit()
+            model.quitWasCancelled()
+        case .networkChange:
+            model.networkDidChange()
+            #expect(model.tests.isEmpty && model.savingVault)
+            #expect(model.latestProbeResult(for: profile.nodes[1].id)?.origin == .beforeNetworkChange)
+        case .reject: break
+        }
+        let keepsListener = interruption == .reject || interruption == .networkChange
+        if executable != nil && !keepsListener {
+            try await waitForTunnel { model.engine.state == .off }
+        }
+        resume.signal()
+        await action.value
+        let rejected = interruption == .reject || interruption == .rejectAndDisconnect
+        #expect(model.selectedNode == profile.nodes[rejected ? 0 : 1])
+        #expect(try vault.store().read().selectedNodeID == model.selectedNodeID)
+        if executable != nil && keepsListener {
+            #expect(model.engine.state == .connected && model.activeNode == profile.nodes[0])
+        } else {
+            #expect(model.engine.state == .off && model.engine.port == nil)
+            #expect(model.activeNode == nil)
+        }
+        #expect(model.proxyAction == nil && !model.savingVault)
+        if interruption == .networkChange {
+            #expect(probe.started == 2)
+            #expect(model.testSummary == tr("Сеть изменилась. Повторите проверку или подключение."))
+        }
+        if rejected {
+            #expect(model.problem != nil)
+            model.connect()
+            await model.proxyAction?.value
+            #expect(model.selectedNode == profile.nodes[1])
+            if executable != nil {
+                try await waitForTunnel { model.engine.state == .connected }
+                #expect(model.activeNode == profile.nodes[1])
+            } else {
+                // The unavailable executable records the explicit retry without launching a process.
+                #expect(model.engine.state == .failed)
+            }
+        }
+    }
+
+    @Test func automaticProxyUsesOnlyLatestRequest() async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let probe = Probe()
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: nil), probe: { await probe.measure($0) })
+        model.load()
+        await model.preview(gray, name: "Other", subscription: false)
+        try #require(await model.commitPreview())
+        let other = try #require(model.selectedProfileID)
+        await model.preview([red, blue].joined(separator: "\n"), name: "", subscription: false)
+        try #require(await model.commitPreview())
+        let profile = try #require(model.selectedProfile)
+        try #require(await model.updateProfile(name: "Fixture", connectionSettings: .init(tunEnabled: false), profileID: profile.id))
+        await model.selectAutomaticServer()
+        var preparing: [Bool] = []
+        let observation = model.$proxyAction.sink { preparing.append($0 != nil) }
+        defer { observation.cancel() }
+        model.connect()
+        let queued = try #require(model.proxyAction)
+        #expect(preparing == [false, true])
+        model.disconnect()
+        #expect(preparing == [false, true, false])
+        await queued.value
+        #expect(probe.started == 0 && model.engine.state == .off)
+
+        model.connect()
+        let superseded = try #require(model.proxyAction)
+        await model.selectProfile(other)
+        await superseded.value
+        #expect(model.selectedProfileID == other && probe.started == 0)
+        await model.selectProfile(profile.id)
+        probe.hold = true
+        model.connect()
+        let first = try #require(model.proxyAction)
+        try await waitForTunnel { probe.started == 2 }
+        model.disconnect()
+        model.connect()
+        let second = try #require(model.proxyAction)
+        await first.value
+        try await waitForTunnel { probe.started == 4 }
+        #expect(model.proxyAction != nil && model.testing && probe.cancelled == 2)
+        model.cancelTesting()
+        await second.value
+        #expect(model.engine.state == .off && model.activeNode == nil && probe.cancelled == 4)
+        #expect(model.selectedNode == profile.nodes[0])
+
+        try #require(await model.updateProfile(name: "Fixture", connectionSettings: .init(tunEnabled: true), profileID: profile.id))
+        model.connect()
+        #expect(model.proxyAction == nil && model.engine.state == .off)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_HELPERS"] != nil))
+    func disconnectDuringTwoCoreProxyReplacement() async throws {
+        let helpers = URL(filePath: try #require(ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_HELPERS"]))
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: helpers.appending(path: "sing-box")))
+        model.load()
+        let port = try #require(VPNProbe.ephemeralPort())
+        try #require(await model.updateSettings(port: port, routes: []))
+        let first = "vless://11111111-2222-4333-8444-555555555555@192.0.2.1:443?type=xhttp&path=%2Fvpn&security=tls&sni=fixture.invalid"
+        await model.preview(first + "\nsocks5://192.0.2.2:1080", name: "Fixture", subscription: false)
+        try #require(await model.commitPreview())
+        let profile = try #require(model.selectedProfile)
+        try #require(profile.nodes.count == 2 && profile.nodes[0].usesXray)
+        try #require(await model.updateProfile(name: "Fixture", connectionSettings: .init(tunEnabled: false), profileID: profile.id))
+        model.connect()
+        defer { model.disconnect() }
+        try #require(model.activeNode == profile.nodes[0])
+        try await waitForTunnel { model.engine.state != .starting }
+        try #require(model.engine.state == .connected, "\(model.engine.message)")
+        try #require(await model.chooseServer(.node(profile.nodes[1].id)))
+        try #require(model.engine.state == .starting)
+        model.disconnect()
+        try await waitForTunnel { model.engine.state == .off }
+        #expect(model.engine.port == nil && model.engine.observationEndpoint == nil && model.activeNode == nil)
+        let endpoint = try #require(NWEndpoint.Port(rawValue: UInt16(port)))
+        let (step, _) = await RouteProbe.connect(host: "127.0.0.1", address: "127.0.0.1", tls: false, port: endpoint)
+        #expect(step.status != .ok)
+    }
+
+    @Test(arguments: [100, 1_000, 4_096])
+    func largeSubscriptionKeepsDistinctLabelsAcrossSelection(count: Int) async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: nil))
+        model.load()
+        let input = (0..<count).map { "socks5://fixture.invalid:\(10000 + $0)#Node-\($0 % 40)" }
+        await model.preview(input.joined(separator: "\n"), name: "Fixture", subscription: false)
+        try #require(await model.commitPreview())
+        let nodes = try #require(model.selectedProfile?.nodes)
+        try #require(nodes.count == count)
+        let labels = nodes.map { model.serverLabel(for: $0) }
+        #expect(Set(labels).count == count)
+        var times: [Duration] = []
+        for i in 0..<11 {
+            let index = i.isMultiple(of: 2) ? count - 1 : 0
+            let start = ContinuousClock.now
+            await model.selectNode(nodes[index].id)
+            times.append(start.duration(to: .now))
+            #expect(model.selectedNode == nodes[index] && model.routeNodeName(nodes[index].id) == labels[index])
+        }
+        #expect(nodes.map { model.serverLabel(for: $0) } == labels)
+        print("VPN selection including vault write (n=\(count)): median \(times.sorted()[5]), max \(times.max()!)")
+    }
+
     @Test func automaticChoiceRunsBeforeConnectingAndSurvivesReload() async throws {
         let vault = try Vault()
         defer { try? FileManager.default.removeItem(at: vault.folder) }
@@ -1248,7 +1661,8 @@ struct VPNModelTests {
         #expect(model.tests.count == 1 && model.testNodeCount == 3 && !model.testing)
     }
 
-    @Test func tunnelServerSelectionCanBeCancelledBeforeTheFirstProbe() async throws {
+    @Test(arguments: [false, true])
+    func tunnelServerSelectionCanBeCancelledBeforeTheFirstProbe(networkChange: Bool) async throws {
         let vault = try Vault()
         defer { try? FileManager.default.removeItem(at: vault.folder) }
         let probe = Probe()
@@ -1268,7 +1682,7 @@ struct VPNModelTests {
         let startError = model.problem ?? "no reported error"
         let selecting = model.selectingTunnelServer
         try #require(selecting, "Tunnel did not start automatic selection: \(startError)")
-        model.toggleTunnel()
+        if networkChange { model.networkDidChange() } else { model.toggleTunnel() }
         for _ in 0..<100 where model.selectingTunnelServer {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1343,6 +1757,105 @@ struct VPNModelTests {
         #expect(probe.cancelled > 0)
     }
 
+    @Test func networkChangeStopsSelectionAndRejectsLateSuccess() async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        @MainActor final class DelayedReply {
+            var pending: CheckedContinuation<Int?, Never>?
+            var started = 0
+            var cancelled = false
+
+            func measure(_ node: VPNNode) async -> Int? {
+                started += 1
+                if node.host == "blue.invalid" { return 28 }
+                if pending != nil { return 83 }
+                let result: Int? = await withCheckedContinuation { self.pending = $0 }
+                cancelled = Task.isCancelled
+                return result
+            }
+
+            func finish() {
+                pending?.resume(returning: 1)
+                pending = nil
+            }
+        }
+        let probe = DelayedReply()
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: nil),
+                             probe: { await probe.measure($0) }, makeTunnel: { RecordingTunnel() })
+        model.load()
+        await model.preview([red, blue].joined(separator: "\n"), name: "", subscription: false)
+        try #require(await model.commitPreview())
+        await model.selectAutomaticServer()
+        let profile = try #require(model.selectedProfile)
+        let first = profile.nodes[0].id
+        let second = profile.nodes[1].id
+        let original = try Data(contentsOf: vault.file)
+        let choice = Task { await model.nodeForConnection() }
+        defer { choice.cancel(); probe.finish() }
+        try await waitForTunnel { probe.pending != nil && model.tests[second] != nil }
+        model.networkDidChange()
+        model.networkDidChange() // NWPathMonitor and SystemConfiguration can report the same transition.
+        #expect(!model.testing && model.tests.isEmpty && model.testNodeCount == 0)
+        #expect(probe.started == 2)
+        #expect(model.latestProbeResult(for: first) == nil)
+        #expect(model.latestProbeResult(for: second)?.origin == .beforeNetworkChange)
+        #expect(model.latestProbeResult(for: second)?.milliseconds == 28)
+        #expect(model.selectedNodeID == first && model.selectsServerAutomatically)
+        #expect(try Data(contentsOf: vault.file) == original)
+        let cache = vault.store().readProbeCache()
+        #expect(cache[first] == nil && cache[second]?.origin == .cached)
+        #expect(model.testSummary == tr("Сеть изменилась. Повторите проверку или подключение."))
+
+        // Complete a new batch before the old transport acknowledges cancellation.
+        await model.checkServerLatencyOnly()
+        let summary = model.testSummary
+        probe.finish()
+        #expect(await choice.value == nil)
+        #expect(probe.cancelled && probe.started == 4)
+        #expect(summary != nil && model.testSummary == summary)
+        #expect(model.tests[first]?.milliseconds == 83 && model.tests[second]?.milliseconds == 28)
+        #expect(model.latestProbeResult(for: second)?.origin == .current)
+        #expect(vault.store().readProbeCache()[first]?.milliseconds == 83)
+        #expect(model.selectedNodeID == first)
+    }
+
+    @Test func previousNetworkLabelSurvivesSearchAndReachesServerRowAccessibility() async throws {
+        let vault = try Vault()
+        defer { try? FileManager.default.removeItem(at: vault.folder) }
+        let probe = Probe()
+        let model = VPNModel(store: vault.store(), engine: VPNEngine(executable: nil),
+                             probe: { await probe.measure($0) }, makeTunnel: { RecordingTunnel() })
+        model.load()
+        let longName = String(repeating: "Region.", count: 10) + "North"
+        let others = (1...6).map { "socks5://fixture.invalid:\(1080 + $0)#Node-\($0)" }
+        let input = ["socks5://red.invalid:1080#\(longName)"] + others
+        await model.preview(input.joined(separator: "\n"), name: "Fixture", subscription: false)
+        try #require(await model.commitPreview())
+        let profile = try #require(model.selectedProfile)
+        try #require(profile.nodes.count == 7)
+        let rows = VPNServerRows(model: model, profile: profile) { _ in }
+        let node = try #require(rows.matchingNodes("north").first)
+        await model.checkServerLatencyOnly()
+        let fresh = try #require(rows.rowText(for: node).test)
+        #expect(fresh.origin == .current && fresh.milliseconds == 83)
+        model.networkDidChange()
+        #expect(rows.matchingNodes("north") == [node])
+        #expect(rows.matchingNodes(node.protocolName) == profile.nodes)
+        #expect(rows.matchingNodes("HTTPS").isEmpty)
+        let row = rows.rowText(for: node)
+        let previous = try #require(row.test)
+        #expect(previous.origin == .beforeNetworkChange)
+        #expect(previous.httpsSummary == tr("До смены сети · \(fresh.httpsSummary)"))
+        #expect(row.name == longName && row.spoken.hasPrefix(longName))
+        #expect(row.spoken.hasSuffix(previous.httpsSummary))
+        #expect(row.help.hasPrefix(longName) && row.help.hasSuffix(previous.measurementHelp))
+        #expect(previous.measurementHelp.hasSuffix(fresh.measurementHelp))
+        #expect(probe.started == 7 && !model.testing)
+        let encoded = try JSONEncoder().encode(previous)
+        let fields = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(Set(fields.keys) == ["milliseconds", "measuredAt"])
+    }
+
     @Test func latencyResultsSurviveProfileChangesAndRelaunchWithoutRewritingProfiles() async throws {
         let vault = try Vault()
         defer { try? FileManager.default.removeItem(at: vault.folder) }
@@ -1382,9 +1895,23 @@ struct VPNModelTests {
         reopened.load()
         #expect(reopened.loaded && reopened.selectedNodeID == redID && reopened.selectedProfileID == first.id)
         #expect(reopened.tests.isEmpty)
-        #expect(reopened.latestProbeResult(for: blueID) == blue)
-        #expect(reopened.latestProbeResult(for: redID) == red)
-        #expect(reopened.latestProbeResult(for: grayID) == gray)
+        for (id, original) in [(blueID, blue), (redID, red), (grayID, gray)] {
+            let cached = try #require(reopened.latestProbeResult(for: id))
+            #expect(original.origin == .current && cached.origin == .cached)
+            #expect(cached.milliseconds == original.milliseconds && cached.measuredAt == original.measuredAt)
+            #expect(cached.httpsSummary == tr("До запуска Flow · \(original.httpsSummary)"))
+            #expect(cached.measurementHelp.hasSuffix(original.measurementHelp))
+        }
+        #expect(reopened.failedHTTPSProbeServer(id: grayID) == nil)
+        model.networkDidChange()
+        #expect(model.latestProbeResult(for: blueID)?.origin == .beforeNetworkChange)
+        #expect(model.latestProbeResult(for: grayID)?.origin == .beforeNetworkChange)
+        #expect(model.failedHTTPSProbeServer(id: grayID) == nil)
+        #expect(model.testSummary == nil && model.tests.isEmpty)
+        await model.checkServerLatencyOnly()
+        #expect(model.latestProbeResult(for: blueID)?.origin == .beforeNetworkChange)
+        #expect(model.latestProbeResult(for: grayID)?.origin == .current)
+        #expect(model.failedHTTPSProbeServer(id: grayID) != nil)
     }
 
     @MainActor

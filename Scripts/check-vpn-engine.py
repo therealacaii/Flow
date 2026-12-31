@@ -128,7 +128,7 @@ struct Failure: Error, CustomStringConvertible {
             try await curl(listen, named, body:nil)
             try await curl(listen, named, executable:helper, body:"B")
             let target = "http://127.0.0.1:\(d)/"
-            // Darwin sing-box 1.14.4 looks up the TCP owner by source alone for
+            // Darwin sing-box looks up the TCP owner by source alone for
             // names; for an IP it also requires the destination socket, which is
             // the local proxy in the kernel. A literal IP reaches the next rule.
             try await curl(listen, target, body:"DIRECT")

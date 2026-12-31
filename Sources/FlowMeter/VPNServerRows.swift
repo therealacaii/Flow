@@ -2,13 +2,34 @@ import SwiftUI
 
 extension VPNTestResult {
     var httpsSummary: String {
-        milliseconds == nil ? tr("Сбой HTTPS до Apple") : tr("HTTPS до Apple · \(displayValue)")
+        let summary = milliseconds == nil ? tr("Сбой HTTPS до Apple") : tr("HTTPS до Apple · \(displayValue)")
+        switch origin {
+        case .current: return summary
+        case .beforeNetworkChange: return tr("До смены сети · \(summary)")
+        case .cached: return tr("До запуска Flow · \(summary)")
+        }
     }
 
     var measurementHelp: String {
         let date = measuredAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
             .locale(FlowLocalization.shared.language.locale))
         return httpsSummary + " · " + date
+    }
+}
+
+struct VPNServerRowText {
+    let name: String
+    let protocolName: String
+    let role: String?
+    let action: String?
+    let test: VPNTestResult?
+
+    var spoken: String {
+        [name, protocolName, role, action, test?.httpsSummary].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    var help: String {
+        [name, protocolName, action, test?.measurementHelp].compactMap { $0 }.joined(separator: "\n")
     }
 }
 
@@ -34,14 +55,26 @@ struct VPNServerRows: View {
         self.onSelection = onSelection
     }
 
+    func matchingNodes(_ term: String) -> [VPNNode] {
+        term.isEmpty ? profile.nodes : profile.nodes.filter {
+            model.serverLabel(for: $0, in: profile.id).localizedStandardContains(term) ||
+                $0.protocolName.localizedStandardContains(term)
+        }
+    }
+
+    func rowText(for node: VPNNode) -> VPNServerRowText {
+        VPNServerRowText(name: model.serverLabel(for: node, in: profile.id),
+                         protocolName: vpnDisplayName(node.protocolName, fallback: tr("Прокси")),
+                         role: model.activeRole(of: node.id, in: profile.id)?.label,
+                         action: model.serverChoiceActionDescription(.node(node.id)),
+                         test: model.latestProbeResult(for: node.id))
+    }
+
     var body: some View {
         let search = externalSearch ?? $localSearch
         let showsSearch = profile.nodes.count > 6
         let term = showsSearch ? search.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        let nodes = term.isEmpty ? profile.nodes : profile.nodes.filter {
-            model.serverLabel(for: $0, in: profile.id).localizedStandardContains(term) ||
-                $0.protocolName.localizedStandardContains(term)
-        }
+        let nodes = matchingNodes(term)
         let autoCount = profile.nodes.filter { !$0.usesHapp }.count
         let showAuto = autoCount > 0 && (term.isEmpty || tr("Автовыбор").localizedStandardContains(term))
         let choices: [VPNServerChoice] = (showAuto ? [.automatic] : []) + nodes.map { .node($0.id) }
@@ -68,9 +101,11 @@ struct VPNServerRows: View {
                     }
                 }
                 if let maxListHeight {
+                    // A single search match can wrap its measurement to a second line.
+                    let minimum: CGFloat = nodes.count == 1 && model.latestProbeResult(for: nodes.first?.id) != nil ? 68 : 36
                     ScrollView { items }
                         .flowScrollGutter()
-                        .frame(height: min(maxListHeight, CGFloat(max(choices.count, 1)) * 36))
+                        .frame(height: min(maxListHeight, max(minimum, CGFloat(choices.count) * 36)))
                         .accessibilityLabel(tr("Серверы"))
                 } else {
                     items
@@ -98,33 +133,28 @@ struct VPNServerRows: View {
 
                     ForEach(nodes, id: \.id) { node in
                         let selected = model.savedServerChoice == .node(node.id)
-                        let name = model.serverLabel(for: node, in: profile.id)
-                        let protocolName = vpnDisplayName(node.protocolName, fallback: tr("Прокси"))
-                        let test = model.latestProbeResult(for: node.id)
-                        let role = model.activeRole(of: node.id, in: profile.id)?.label
-                        let action = model.serverChoiceActionDescription(.node(node.id))
-                        let spoken = [name, protocolName, role, action, test?.httpsSummary].compactMap { $0 }.joined(separator: ", ")
-                        let help = [name, protocolName, action, test?.measurementHelp].compactMap { $0 }.joined(separator: "\n")
+                        let row = rowText(for: node)
                         HStack(spacing: 9) {
                             Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(selected ? Color.accentColor : .secondary)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(name).lineLimit(1).truncationMode(.middle)
-                                if let role {
+                                Text(row.name).lineLimit(1).truncationMode(.middle)
+                                if let role = row.role {
                                     Text(role).font(.caption.weight(.medium))
                                 }
-                                if let action {
+                                if let action = row.action {
                                     Text(action)
                                         .font(.caption).foregroundStyle(.secondary)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
-                                if let test {
+                                if let test = row.test {
                                     Text(test.httpsSummary).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             Spacer(minLength: 4)
-                            Text(protocolName)
+                            Text(row.protocolName)
                                 .font(.caption.monospaced()).foregroundStyle(.secondary)
                         }
                         .padding(.horizontal, 8)
@@ -133,7 +163,7 @@ struct VPNServerRows: View {
                         .background(selected ? Color.primary.opacity(0.07) : .clear, in: .rect(cornerRadius: 7))
                         .accessibilityHidden(true)
                         .overlay {
-                            rowButton(.node(node.id), name: spoken, help: help, selected: selected, move: move)
+                            rowButton(.node(node.id), name: row.spoken, help: row.help, selected: selected, move: move)
                         }
                         .id(VPNServerChoice.node(node.id))
                     }

@@ -1,0 +1,1 @@
+{"ok":true,"pairs":2048,"completed":2048,"baseline_B":5,"generator_arch":"aarch64","script_sha256":"c869214a9caac611de04d73d1ecde4d095e2b9bcbacf3f393c97eb19ac480f71","version":"0.1.0-2","ipc":{"major":1,"minor":5},"first":[11264,11264],"second":[11264,11264],"expected":11264,"reopened":true}

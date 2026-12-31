@@ -10,13 +10,37 @@ enum VPNViewSheet: String, Identifiable {
 // Imported labels are user/provider supplied. An address or a credential must never
 // become the visible name of a subscription, including in accessibility and tooltips.
 func vpnDisplayName(_ raw: String, fallback: String) -> String {
+    // A single extended grapheme cluster can contain arbitrarily many scalars.
+    // Bound the bytes before trimming, counting or percent decoding.
+    guard raw.utf8.count <= 1024 else { return fallback }
     let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-    let inspected = name.removingPercentEncoding ?? name
+    guard !name.isEmpty, name.count <= 120 else { return fallback }
+    // Inspect the decoded text, but keep the provider's original spelling for safe labels.
+    // A literal percent in a label such as "50%" is not an escape.
+    var inspected = raw
+    var layers = 0
+    while inspected.range(of: #"%[0-9A-Fa-f]{2}"#, options: .regularExpression) != nil {
+        guard layers < 3, let decoded = inspected.removingPercentEncoding else { return fallback }
+        layers += 1
+        inspected = decoded
+    }
+    guard !inspected.unicodeScalars.contains(where: { scalar in
+        switch scalar.properties.generalCategory {
+        case .control, .lineSeparator, .paragraphSeparator: true
+        case .format: scalar.value != 0x200D && !(0xE0020...0xE007F).contains(scalar.value)
+        default: false
+        }
+    }) else { return fallback }
+    // Ignore emoji joiners for matching so that they cannot split a credential.
+    inspected = inspected.replacingOccurrences(of: "\u{200D}", with: "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
     let sensitive = ["://", "@", "?", "token=", "password=", "secret=", "uuid=", "bearer "]
-    guard !name.isEmpty, name.count <= 120, !name.contains(where: { $0.isNewline }),
-          !sensitive.contains(where: { inspected.localizedCaseInsensitiveContains($0) }),
-          name.range(of: #"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|[A-Za-z0-9_+/=-]{36,}"#,
-                     options: .regularExpression) == nil else { return fallback }
+    guard !inspected.isEmpty,
+          !sensitive.contains(where: { inspected.range(of: $0, options: .caseInsensitive) != nil }),
+          inspected.range(of: #"(?:^|\s)(?:~?/|[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)\S+"#,
+                          options: .regularExpression) == nil,
+          inspected.range(of: #"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|[A-Za-z0-9_+/=-]{36,}"#,
+                          options: .regularExpression) == nil else { return fallback }
     return name
 }
 
@@ -66,6 +90,10 @@ struct VPNView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 13) {
                         if showsTunnel { tunnelControls.id("vpn-connection-status") }
+                        if showsScopeBeforeConnection {
+                            LabeledContent(tr("При подключении")) { trafficMenu }
+                                .font(.callout.weight(.medium))
+                        }
                         if model.selectedUsesLocalProxy || engine.state != .off { proxySummary }
                         connectionContent.id("vpn-details")
                     }
@@ -384,19 +412,30 @@ struct VPNView: View {
                 HStack { routingActions }.fixedSize()
                 VStack(alignment: .leading) { routingActions }
             }.controlSize(.small)
-            Menu {
-                Button(tr("Весь интернет")) { selectTraffic(defaultDirect: false) }
-                Button(tr("Отдельные сайты и приложения")) { selectTraffic(defaultDirect: true) }
-                Button(tr("IP-сети и исключения…")) { open(.tunnelSettings) }
+            if !showsScopeBeforeConnection { trafficMenu }
+        }
+    }
+
+    private var showsScopeBeforeConnection: Bool {
+        model.loaded && !model.selectedUsesLocalProxy && (tunnel.state == .off || tunnel.state == .failed)
+    }
+
+    private var trafficMenu: some View {
+        Menu {
+            Button(tr("Весь интернет")) { selectTraffic(defaultDirect: false) }
+            Button(tr("Отдельные сайты и приложения")) { selectTraffic(defaultDirect: true) }
+            Button(tr("IP-сети и исключения…")) { open(.tunnelSettings) }
+            if model.selectedProfile != nil {
                 Divider()
                 Button(tr("Правила маршрутизации…")) { open(.rules) }.disabled(websiteDiscovery.isBusy)
-            } label: {
-                VPNListLabel(title: trafficTitle, icon: "point.3.connected.trianglepath.dotted", expanded: nil)
             }
-            .accessibilityLabel(tr("Что пойдёт через VPN"))
-            .accessibilityValue(trafficTitle)
-            .disabled(model.busy || model.savingVault)
+        } label: {
+            Label(model.tunnelSettings.trafficTitle, systemImage: "point.3.connected.trianglepath.dotted")
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityLabel(tr("Что пойдёт через VPN"))
+        .accessibilityValue(model.tunnelSettings.trafficTitle)
+        .disabled(!model.canChooseServer)
     }
 
     @ViewBuilder private var routingActions: some View {
@@ -432,14 +471,6 @@ struct VPNView: View {
         }
     }
 
-    private var trafficTitle: String {
-        let settings = model.tunnelSettings
-        if settings.mode == .split {
-            return settings.includedCIDRs.isEmpty ? tr("Выбрать трафик…") : tr("Выбранные IP-сети")
-        }
-        return settings.defaultDirect ? tr("Отдельные сайты и приложения") : tr("Весь интернет с учётом правил")
-    }
-
     private func open(_ page: VPNViewSheet) {
         if websiteDiscovery.isBusy && (page == .rules || page == .proxySettings) { return }
         model.problem = nil
@@ -447,7 +478,8 @@ struct VPNView: View {
     }
 
     private var statusText: String {
-        switch engine.state {
+        if model.proxyAction != nil { return tr("Подготовка прокси…") }
+        return switch engine.state {
         case .off: tr("Выключен")
         case .starting: model.activeNode == nil ? tr("Остановка…") : tr("Запуск…")
         case .connected: tr("Локальный порт готов")
@@ -461,7 +493,7 @@ struct VPNView: View {
                 Image(systemName: "network")
                 Text(tr("Локальный прокси")).font(.title3.weight(.semibold))
                 Spacer()
-                if engine.state == .starting {
+                if engine.state == .starting || model.proxyAction != nil {
                     ProgressView().controlSize(.small)
                 }
                 if engine.state == .connected {
@@ -471,7 +503,9 @@ struct VPNView: View {
                 Text(statusText).font(.callout.weight(.medium))
             }
             HStack(spacing: 10) {
-                if engine.state == .connected {
+                if model.proxyAction != nil {
+                    Button(tr("Отменить запуск"), action: model.cancelTesting)
+                } else if engine.state == .connected {
                     let disconnect = Button(tr("Отключить"), action: model.disconnect)
                     if #available(macOS 26.0, *) {
                         disconnect.buttonStyle(.glass)
@@ -495,14 +529,16 @@ struct VPNView: View {
                             connect.buttonStyle(.borderedProminent)
                         }
                     }
-                    .disabled(model.selectedNode == nil || !model.canChooseServer || !model.loaded)
+                    .disabled(!model.selectedUsesLocalProxy || model.selectedNode == nil || !model.canChooseServer || !model.loaded)
                     if let chosen = model.selectedNode {
                         Text(model.serverLabel(for: chosen))
-                            .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.callout).lineLimit(2).truncationMode(.middle)
                     }
                 }
             }
             .padding(.top, 2)
+            Text(tr("Прокси · только приложения, настроенные на этот порт"))
+                .font(.callout.weight(.medium))
             if engine.state == .connected, let name = model.activeProxyName {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(tr("Сейчас · \(name)"))
@@ -765,6 +801,13 @@ private struct VPNSelectedTrafficRules: View {
     let onCheckDomain: (String) -> Void
     @State private var site = ""
     @State private var siteServerID: String?
+    @State private var siteApp: String?
+    private struct SitePreview: Identifiable {
+        let id = UUID()
+        let rule: VPNRouteRule
+        let rules: [VPNRouteRule]
+    }
+    @State private var sitePreview: SitePreview?
     @State private var detail: VPNRouteRule?
     @State private var serviceRule: VPNRouteRule?
     @State private var choosingApp = false
@@ -832,6 +875,10 @@ private struct VPNSelectedTrafficRules: View {
             }
         }
         .sheet(item: $serviceRule) { rule in ServiceCheckView(model: model, rule: rule) }
+        .sheet(item: $sitePreview) { preview in
+            RoutingRulesPreviewForm(model: model, draft: preview.rules, site: preview.rule.value,
+                                    appPath: preview.rule.routingApp)
+        }
         .sheet(isPresented: $insertingDomains) {
             VPNDomainBatchForm(model: model, rules: rules) { text, serverID in
                 guard !model.busy else { return false }
@@ -847,6 +894,9 @@ private struct VPNSelectedTrafficRules: View {
             }
         }
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle]) { result in
+            if case let .failure(error) = result, !vpnFileSelectionCancelled(error) {
+                issue = tr("Не удалось выбрать приложение. Проверьте права доступа и повторите попытку.")
+            }
             guard case let .success(url) = result else { return }
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
@@ -868,21 +918,29 @@ private struct VPNSelectedTrafficRules: View {
                     VStack(alignment: .trailing) { siteListActions }
                 }
             }
+            TextField(tr("Домен или ссылка"), text: $site).textFieldStyle(.roundedBorder)
+                .accessibilityLabel(tr("Домен сайта"))
+                .onSubmit(addSite)
+            LabeledContent(siteApp == nil ? tr("Все приложения") : tr("Только в приложении")) {
+                RuleAppPicker(path: $siteApp)
+            }
             HStack {
-                TextField(tr("Домен или ссылка"), text: $site).textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(tr("Домен сайта"))
-                    .onSubmit(addSite)
                 VPNRuleServerMenu(model: model,
                                   rule: .init(field: .domainSuffix, value: "", action: .server, serverID: siteServerID),
                                   name: tr("Домен сайта")) { siteServerID = $0 }
+                Spacer()
+                Button(tr("Прогноз…"), action: previewSite)
+                    .disabled(site.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Button(tr("Добавить сайт"), systemImage: "plus", action: addSite)
                     .disabled(model.busy || site.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            Text(draft != nil
-                 ? tr("Примените черновик правил, чтобы проверить, как открывается сайт.")
-                 : tr("Flow включает поддомены и ищет связанные адреса на странице. Если сайт открывается не полностью, выберите «Записать соединения…» в его строке."))
-                .font(.caption).foregroundStyle(.secondary)
+            Text(tr("При добавлении Flow запросит страницу для поиска связанных адресов. Правило охватит поддомены и найденные адреса."))
+                .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
+            if draft != nil {
+                Text(tr("Примените черновик правил, чтобы проверить, как открывается сайт."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if let status = bulkLookupStatus {
                 Text(status).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1007,12 +1065,16 @@ private struct VPNSelectedTrafficRules: View {
                 .accessibilityAction(named: Text(tr("Проверить доступность"))) { onCheckDomain(name) }
                 siteActions(rule)
             }
-            if rule.routingApp == nil {
-                Button(tr("Уточнить приложение…")) { detail = rule }
-                    .buttonStyle(.link)
-                    .accessibilityLabel(tr("Уточнить приложение для \(name)"))
-                    .padding(.leading, 18)
+            HStack {
+                Button(tr("Прогноз маршрута…")) { sitePreview = SitePreview(rule: rule, rules: rules) }
+                    .accessibilityLabel(tr("Прогноз маршрута для \(name)"))
+                if rule.routingApp == nil {
+                    Button(tr("Уточнить приложение…")) { detail = rule }
+                        .accessibilityLabel(tr("Уточнить приложение для \(name)"))
+                }
             }
+            .buttonStyle(.link)
+            .padding(.leading, 18)
             if expanded {
                 VStack(alignment: .leading, spacing: 7) {
                     if !group.corrections.isEmpty {
@@ -1139,18 +1201,42 @@ private struct VPNSelectedTrafficRules: View {
         }
     }
 
-    private func addSite() {
+    private func proposedSite() -> VPNRouteRule? {
         let raw = site.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let domain = VPNDomainBatch.domain(raw) else {
             issue = tr("Введите домен или адрес сайта, например example.org.")
-            return
+            return nil
         }
-        let rule = VPNRouteRule(field: .domainSuffix, value: domain, action: .server, serverID: siteServerID,
+        var rule = VPNRouteRule(field: .domainSuffix, value: domain, action: .server, serverID: siteServerID,
                                 lookupPage: VPNDomainBatch.page(for: raw))
+        rule.appPath = siteApp
+        return rule
+    }
+
+    private func previewSite() {
+        guard let rule = proposedSite() else { return }
+        do {
+            let proposed = VPNDomainBatch.adding(try rule.normalized(), to: rules)
+            guard proposed != rules else {
+                issue = tr("Такое правило уже есть в списке.")
+                return
+            }
+            guard proposed.count <= VPNRouteRule.limit else {
+                issue = tr("В одном списке может быть до 256 правил.")
+                return
+            }
+            issue = nil
+            sitePreview = SitePreview(rule: rule, rules: proposed)
+        } catch { issue = error.localizedDescription }
+    }
+
+    private func addSite() {
+        guard let rule = proposedSite() else { return }
         if add(rule), let added = rules.first(where: { $0.id == rule.id }) {
             site = ""
             siteServerID = nil
-            enqueueLookup(for: added, page: VPNDomainBatch.page(for: raw))
+            siteApp = nil
+            enqueueLookup(for: added, page: rule.lookupPage)
         }
     }
 
