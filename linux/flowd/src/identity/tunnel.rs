@@ -428,7 +428,7 @@ mod tests {
                 v4.trim_end().to_owned(),
                 " 5: 0011:C001 malformed\n".into(),
             ] {
-                assert!(lookup(f, &bad, "", true).is_err(), "{bad}");
+                assert!(lookup(f, &bad, "", true).is_err());
             }
         }
     }

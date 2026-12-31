@@ -248,9 +248,11 @@ static bool uses_stub(void) {
         if (fields < 1) continue;
         if (!strcmp(key, "nameserver")) {
             struct in_addr address;
-            if (fields != 2 || strlen(value) != sizeof "127.0.0.53" - 1 ||
-                inet_pton(AF_INET, value, &address) != 1 ||
-                ntohl(address.s_addr) != 0x7f000035u) return false; // 127.0.0.53
+            if (fields != 2) return false;
+            // inet_pton requires four decimal octets and consumes the entire
+            // token. Only the local systemd-resolved stub is supported.
+            if (inet_pton(AF_INET, value, &address) != 1) return false;
+            if (address.s_addr != htonl(0x7f000035u)) return false; // 127.0.0.53
             found = true;
         } else if (strcmp(key, "options") && strcmp(key, "search") && strcmp(key, "domain")) return false;
     }
