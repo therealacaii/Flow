@@ -29,7 +29,8 @@ if [[ "$configuration" == release ]]; then
 fi
 swift build "${args[@]}" --build-tests
 products=$(swift build "${args[@]}" --show-bin-path)
-export FLOW_QA_BUNDLE="$products/FlowMeterTests.xctest/Contents/MacOS/FlowMeterTests"
+FLOW_QA_BUNDLE=$(bash Scripts/qa/test-bundle.sh "$products")
+export FLOW_QA_BUNDLE
 [[ "$(lipo -archs "$FLOW_QA_BUNDLE")" == x86_64 ]]
 runner="$products/flow-intel-qa"
 developer=$(xcrun --sdk macosx --show-sdk-platform-path)/Developer

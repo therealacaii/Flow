@@ -71,7 +71,8 @@ def run(args):
              "--force-resolved-versions"]
     products = Path(subprocess.check_output(["swift", "build", "--show-bin-path", *flags],
                                             cwd=ROOT, env=env, text=True).strip())
-    bundle = products / "FlowMeterTests.xctest/Contents/MacOS/FlowMeterTests"
+    bundle = Path(subprocess.check_output(["bash", ROOT / "Scripts/qa/test-bundle.sh", products],
+                                          text=True).strip())
     runner = work / ("flow-measure-" + args.arch)
     assert all(subprocess.check_output(["lipo", "-archs", path], text=True).strip() == args.arch
                for path in (runner, bundle))

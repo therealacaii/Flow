@@ -79,7 +79,7 @@ def run(args):
     if not args.skip_build:
         command(["swift", "build", "--build-tests", *flags], project, env)
     products = Path(command(["swift", "build", "--show-bin-path", *flags], project, env))
-    binary = products / "FlowMeterTests.xctest/Contents/MacOS/FlowMeterTests"
+    binary = Path(command(["bash", ROOT / "Scripts/qa/test-bundle.sh", products]))
     if command(["lipo", "-archs", binary]) != args.arch:
         raise SystemExit("Unexpected test architecture")
     developer = Path(command(["xcode-select", "-p"])) / "Platforms/MacOSX.platform/Developer"
