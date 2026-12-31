@@ -1110,8 +1110,14 @@ async def request_until(config, phase, output):
 async def datagram(config, phase, seconds):
     target = config["target"]
     family = socket.AF_INET6 if ":" in target else socket.AF_INET
+    # Ask the kernel which local address it would select for the current
+    # route. Keep the known probe port so the observer can classify it.
+    with socket.socket(family, socket.SOCK_DGRAM) as probe:
+        probe.connect((target, config["port"]))
+        source = probe.getsockname()
+        expect(not ipaddress.ip_address(source[0]).is_unspecified, "Missing local probe address.")
     with socket.socket(family, socket.SOCK_DGRAM) as wire:
-        wire.bind(("::" if family == socket.AF_INET6 else "0.0.0.0", next(probe_ports)))
+        wire.bind((source[0], next(probe_ports), *source[2:]))
         wire.connect((target, config["port"]))
         wire.setblocking(False)
         loop = asyncio.get_running_loop()

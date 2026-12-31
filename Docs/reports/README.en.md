@@ -10,6 +10,8 @@ For 2.7.2 (59), look for `Flow-report-2.7.2-59.zip` in the [release assets](http
 
 Historical reports in Russian: [2.7.1 audit and prototypes](../Flow-Audit-2026-12-30/Flow-Audit.md), [2.5.21 review](../Проверка%20замечаний%20ревью%202.5.21.md), [2.5.13 fixes](../archive/fixes-2.5.13.md), [2.5.12 audit](../archive/audit-2.5.12.md), [2.5.12 conclusions](../archive/review-2.5.12.md), [2.4.0 audit](../archive/audit-2.4.0.md). Earlier reports have been edited for public distribution.
 
+**Public edition of build 58.** The HTML viewer restricts link targets. Only the viewer, `view_sha256` and the file manifest changed. Measurements, test results and findings are unchanged. The [original ZIP](../archive/Flow-report-2.7.2-58.zip) is retained for comparison, SHA-256 `0f83e0e6d0b2d7e4e680c3c1c817ae51b81a714c3ba8386fb9cb30effe5709d9`. Use the public edition for viewing.
+
 ## Open a report
 
 Copy the build directory and open `index.html` locally. GitHub may show its source code. The HTML embeds the data for filters and charts. Keep the adjacent files to follow links to individual JSON and CSV records.

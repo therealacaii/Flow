@@ -57,10 +57,13 @@ static bool guard_read(void) {
     char *name = strstr(out, "oif \"" TUN "\"");
     if (name) {
         if (!s.index || if_nametoindex(TUN) != s.index) return false;
-        char tail[4096];
-        strcpy(tail, name + strlen("oif \"" TUN "\""));
-        int n = snprintf(name, SIZE-(size_t)(name-out), "oif %u%s", s.index, tail);
-        if (n < 0 || strlen(out) >= sizeof s.firewall) return false;
+        char tail[sizeof s.firewall];
+        size_t prefix = (size_t)(name - out);
+        if (prefix >= sizeof s.firewall ||
+            !copy_text(tail, sizeof tail, name + strlen("oif \"" TUN "\""))) return false;
+        size_t available = sizeof s.firewall - prefix;
+        int n = snprintf(name, available, "oif %u%s", s.index, tail);
+        if (n < 0 || (size_t)n >= available) return false;
     }
     return true;
 }
@@ -68,7 +71,7 @@ static bool guard_read(void) {
 // Only an exact extension of the saved chain is admissible during the
 // write-ahead window. Keep all old object handles in the comparison.
 static bool expected_extension(void) {
-    char line[128], before[4096];
+    char line[128];
     snprintf(line, sizeof line, "oif %u accept comment \"%s\"", s.index, s.marker);
     char *rule = strstr(out, line);
     if (!rule || !s.index) return false;
@@ -82,9 +85,9 @@ static bool expected_extension(void) {
     int used = 0;
     if (!end || sscanf(rule + strlen(line), " # handle %llu%n", &handle, &used) != 1 ||
         !handle || rule + strlen(line) + used != end) return false;
-    memcpy(before, out, start-out);
-    strcpy(before + (start-out), end+1);
-    return !strcmp(before, s.firewall);
+    size_t prefix = (size_t)(start - out);
+    return prefix <= strlen(s.firewall) && !memcmp(out, s.firewall, prefix) &&
+        !strcmp(end + 1, s.firewall + prefix);
 }
 
 static bool initial_guard(void) {
@@ -132,8 +135,7 @@ static bool guard_install(void) {
     }
     if (!nft_batch(batch)) return false;
     crash_at("crash-create");
-    if (!guard_ok()) return false;
-    strcpy(s.firewall, out);
+    if (!guard_ok() || !copy_text(s.firewall, sizeof s.firewall, out)) return false;
     s.phase = BLOCKED;
     return save();
 }
@@ -361,8 +363,8 @@ static bool configure_routes(void) {
         if (!save() || !read_rule(i) || *out || !change_rule(i, "add")) return false;
         crash_at(i == 0 ? "crash-rule0" : i == 1 ? "crash-rule1" : i == 2 ? "crash-rule2" :
                  i == 3 ? "crash-rule3" : "crash-rule4");
-        if (!read_rule(i) || !tagged_rule(i)) return false;
-        strcpy(s.rules[i], out);
+        if (!read_rule(i) || !tagged_rule(i) ||
+            !copy_text(s.rules[i], sizeof s.rules[i], out)) return false;
         s.pending = 0;
         if (!save()) return false;
     }
@@ -413,8 +415,8 @@ static bool setup(sd_bus_message *m) {
     s.phase = EXTENDING;
     if (!save() || !nft_batch(batch)) return false;
     crash_at("crash-extend");
-    if (!guard_read() || !expected_extension()) return false;
-    strcpy(s.firewall, out);
+    if (!guard_read() || !expected_extension() ||
+        !copy_text(s.firewall, sizeof s.firewall, out)) return false;
     s.phase = BLOCKED;
     if (!save() || !healthy()) return false;
     s.phase = READY;
@@ -480,7 +482,8 @@ static bool release(sd_bus_message *m) {
             s.firewall[0] = 0;
         } else {
             if (!guard_ok()) return false;
-            if (s.phase == PREPARE || s.phase == EXTENDING) strcpy(s.firewall, out);
+            if ((s.phase == PREPARE || s.phase == EXTENDING) &&
+                !copy_text(s.firewall, sizeof s.firewall, out)) return false;
         }
         s.phase = RELEASING;
         if (!save()) return false;

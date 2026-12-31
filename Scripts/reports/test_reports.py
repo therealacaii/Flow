@@ -272,7 +272,7 @@ class ReportTests(unittest.TestCase):
                          {"token_count":0, "secret_service":True})
         rendered = generate.render(dict(versions=generate.versions(), data="</script><img src=x>"))
         self.assertNotIn("<img src=x>", rendered)
-        script, = re.findall(r"<script>(.*?)</script>", rendered, re.S)
+        script, = re.findall(r"<script>(.*?)</script>", rendered, re.S | re.I)
         digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
         self.assertIn(f"script-src 'sha256-{digest}'", rendered)
         self.assertIn("default-src 'none'", rendered)

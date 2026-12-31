@@ -46,6 +46,13 @@ static int has_owner(sd_bus *bus, const char *name) {
 // Single-threaded dispatcher. Only literal programs and validated argv; no
 // shell, inherited environment, or child diagnostics in the system journal.
 static char out[SIZE];
+static bool copy_text(char *dst, size_t capacity, const char *src) {
+    size_t n = strnlen(src, capacity);
+    if (n >= capacity) return false;
+    memcpy(dst, src, n + 1);
+    return true;
+}
+
 static bool run_watched(unsigned seconds, const char *input, char *const argv[], sd_bus_message *caller) {
     int p[2];
     out[0] = 0;
@@ -95,7 +102,7 @@ static bool run_watched(unsigned seconds, const char *input, char *const argv[],
             if (r < 0 && errno != EAGAIN && errno != EINTR) break;
             if (!r && waitpid(pid, &status, WNOHANG) == pid) {
                 close(q[0]); out[n] = 0;
-                return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+                return WIFEXITED(status) && WEXITSTATUS(status) == 0 && !memchr(out, 0, n);
             }
             usleep(5000);
         }
@@ -206,6 +213,19 @@ static bool authorize(sd_bus_message *caller, bool acquire, uid_t uid) {
         "--allow-user-interaction", NULL}, caller);
 }
 
+#define STUB_PATH "/run/systemd/resolve/stub-resolv.conf"
+static bool trusted_config(const struct stat *st) {
+    if (!S_ISREG(st->st_mode) || (st->st_mode & 022)) return false;
+    if (st->st_uid == 0) return true;
+    // resolved can own its generated file. Require that exact inode and
+    // the owner of the service's protected runtime directory.
+    struct stat runtime, stub;
+    return !lstat("/run/systemd/resolve", &runtime) && S_ISDIR(runtime.st_mode) &&
+        !(runtime.st_mode & 022) && runtime.st_uid == st->st_uid &&
+        !lstat(STUB_PATH, &stub) && S_ISREG(stub.st_mode) &&
+        stub.st_dev == st->st_dev && stub.st_ino == st->st_ino;
+}
+
 // A static stub-only resolv.conf is also valid (e.g. an immutable mount).
 // Refuse any additional nameserver or unknown directive. Never rewrite it.
 static bool uses_stub(void) {
@@ -213,7 +233,7 @@ static bool uses_stub(void) {
     if (fd < 0) return false;
     struct stat st;
     char config[8193];
-    bool safe = !fstat(fd, &st) && S_ISREG(st.st_mode) && !(st.st_mode & 022) &&
+    bool safe = !fstat(fd, &st) && trusted_config(&st) &&
                 st.st_size > 0 && st.st_size < (off_t)sizeof config;
     ssize_t n = safe ? read(fd, config, sizeof config) : -1;
     close(fd);
@@ -227,7 +247,10 @@ static bool uses_stub(void) {
         int fields = sscanf(line, "%31s %63s %c", key, value, &extra);
         if (fields < 1) continue;
         if (!strcmp(key, "nameserver")) {
-            if (fields != 2 || strcmp(value, "127.0.0.53")) return false;
+            struct in_addr address;
+            if (fields != 2 || strlen(value) != sizeof "127.0.0.53" - 1 ||
+                inet_pton(AF_INET, value, &address) != 1 ||
+                ntohl(address.s_addr) != 0x7f000035u) return false; // 127.0.0.53
             found = true;
         } else if (strcmp(key, "options") && strcmp(key, "search") && strcmp(key, "domain")) return false;
     }
@@ -235,7 +258,7 @@ static bool uses_stub(void) {
 }
 
 static bool resolver(void) {
-    return uses_stub() && access("/run/systemd/resolve/stub-resolv.conf", R_OK) == 0 &&
+    return uses_stub() && access(STUB_PATH, R_OK) == 0 &&
         CMD("/usr/bin/resolvectl", "status");
 }
 #define RES(...) CMD("/usr/bin/resolvectl", __VA_ARGS__)
@@ -419,7 +442,7 @@ static int method(sd_bus_message *m, void *userdata, sd_bus_error *error) {
         uint64_t random;
         if (getrandom(&random, sizeof random, 0) != sizeof random ||
             getrandom(&next.mark, sizeof next.mark, 0) != sizeof next.mark || !next.mark) return -EIO;
-        strcpy(next.name, sender);
+        if (!copy_text(next.name, sizeof next.name, sender)) return -EACCES;
         snprintf(next.marker, sizeof next.marker, "flow_%016llx", (unsigned long long)random);
         snprintf(next.hex, sizeof next.hex, "0x%x", next.mark);
         if (updating() || !preflight(&next)) return -EBUSY;

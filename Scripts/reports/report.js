@@ -170,7 +170,15 @@
     span.append(icon(cls),statusName(status));return span;
   }
   function link(label, href) {
-    const a = node("a", label);a.href = href;return a;
+    const a = node("a", label);
+    if (/^#[a-zA-Z0-9._-]+$/.test(href)) {
+      a.href = "#" + encodeURIComponent(href.slice(1));
+    } else if (/^\.\/(?:(?:raw|supporting|inventories)\/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(href)) {
+      a.href = "./" + href.slice(2).split("/").map(encodeURIComponent).join("/");
+    } else {
+      throw new Error("Invalid local report reference");
+    }
+    return a;
   }
   function list(id, rows) {
     $(id).replaceChildren(...rows.map(item => node("li", text(item))));
