@@ -68,7 +68,7 @@ def run(args):
             raise SystemExit("Outdated baseline fixture; use a fresh work directory")
     elif args.policy:
         archive = args.policy.resolve(strict=True)
-        command(["lipo", "-verify_arch", args.arch, archive])
+        command(["lipo", archive, "-verify_arch", args.arch])
         env.update(FLOW_POLICY_ARCHIVE=str(archive),
                    FLOW_POLICY_DIGEST=hashlib.sha256(archive.read_bytes()).hexdigest())
     flags = ["--arch", args.arch, "-c", "release", "-j", "2", "-Xswiftc", "-enable-testing"]

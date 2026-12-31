@@ -65,9 +65,9 @@ bash Backend/native/build.sh "$work" "$dest/runtime/lib/python3.12/site-packages
 for file in Backend/service.py Backend/relay.py; do
     if [ -f "$file" ]; then install -m 644 "$file" "$dest/"; fi
 done
-lipo -verify_arch "$target" "$dest/runtime/bin/python3"
+lipo "$dest/runtime/bin/python3" -verify_arch "$target"
 while IFS= read -r -d '' binary; do
-    lipo -verify_arch "$target" "$binary"
+    lipo "$binary" -verify_arch "$target"
 done < <(find "$dest/runtime/lib" -type f \( -name '*.dylib' -o -name '*.so' \) -print0)
 if [[ "$target" == "$(uname -m)" ]]; then
     "$dest/runtime/bin/python3" -I -B -c 'import asyncio, sqlite3, mitmproxy_rs.local, mitmproxy_macos'

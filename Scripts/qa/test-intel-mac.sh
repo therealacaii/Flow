@@ -7,7 +7,7 @@ configuration=${2:-debug}
 case "$configuration" in debug|release) ;; *) exit 2 ;; esac
 [[ "$app" == /*.app && "${FLOW_POLICY_ARCHIVE:?Missing Intel policy archive}" == /*.a ]]
 [[ "$(lipo -archs "$app/Contents/MacOS/FlowMeter")" == x86_64 ]]
-lipo -verify_arch x86_64 "$FLOW_POLICY_ARCHIVE"
+lipo "$FLOW_POLICY_ARCHIVE" -verify_arch x86_64
 FLOW_POLICY_DIGEST="$(shasum -a 256 "$FLOW_POLICY_ARCHIVE" | cut -d' ' -f1)"
 export FLOW_POLICY_DIGEST
 test "$(head -n 1 "$app/Contents/Resources/FlowPolicy-LICENSES.txt")" = "Flow policy SHA-256: $FLOW_POLICY_DIGEST"

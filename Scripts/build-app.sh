@@ -21,7 +21,7 @@ if [[ -z "${FLOW_POLICY_ARCHIVE:-}" ]]; then
 fi
 [[ "$FLOW_POLICY_ARCHIVE" == /*.a && -f "$FLOW_POLICY_ARCHIVE" ]]
 export FLOW_POLICY_ARCHIVE
-lipo -verify_arch "$FLOW_TARGET_ARCH" "$FLOW_POLICY_ARCHIVE"
+lipo "$FLOW_POLICY_ARCHIVE" -verify_arch "$FLOW_TARGET_ARCH"
 policy_notices="${FLOW_POLICY_ARCHIVE%.a}.notices.txt"
 policy_digest=$(shasum -a 256 "$FLOW_POLICY_ARCHIVE" | cut -d' ' -f1)
 [[ "$(head -n 1 "$policy_notices")" == "Flow policy SHA-256: $policy_digest" ]]
@@ -80,7 +80,7 @@ strip -S "$app/Contents/Helpers/FlowVPNService"
 minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
 for executable in "$app/Contents/MacOS/FlowMeter" "$app/Contents/Helpers/"{FlowVPNHost,FlowVPNService,sing-box,xray} \
     "$app/Contents/Resources/Backend/runtime/bin/python3"; do
-    lipo -verify_arch "$FLOW_TARGET_ARCH" "$executable"
+    lipo "$executable" -verify_arch "$FLOW_TARGET_ARCH"
 done
 for executable in "$app/Contents/MacOS/FlowMeter" "$app/Contents/Helpers/"{FlowVPNHost,FlowVPNService,sing-box}; do
     built_minimum=$(xcrun vtool -show-build "$executable" | awk '/minos/ {print $2}')

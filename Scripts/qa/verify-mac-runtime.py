@@ -21,7 +21,7 @@ def version(text):
 def check(binary, architecture, minimum):
     if not binary.is_file() or binary.is_symlink():
         raise ValueError("Missing or linked executable: " + binary.name)
-    subprocess.run(["lipo", "-verify_arch", architecture, binary], check=True)
+    subprocess.run(["lipo", binary, "-verify_arch", architecture], check=True)
     info = subprocess.check_output(["vtool", "-arch", architecture, "-show-build", binary], text=True)
     field = "version" if "LC_VERSION_MIN_MACOSX" in info else "minos"
     targets = re.findall(rf"(?m)^\s*{field}\s+([0-9.]+)\s*$", info)
