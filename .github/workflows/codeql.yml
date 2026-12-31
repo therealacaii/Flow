@@ -55,7 +55,9 @@ jobs:
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           FLOW_POLICY_ARCHIVE=$(bash Scripts/build-policy.sh arm64)
           export FLOW_POLICY_ARCHIVE
-          swift build --force-resolved-versions
+          # CodeQL may launch the build under Rosetta on an ARM64 runner.
+          lipo "$FLOW_POLICY_ARCHIVE" -verify_arch arm64
+          swift build --arch arm64 --force-resolved-versions
       - name: Build Darwin host and peer checks
         if: matrix.lang == 'c-cpp' && runner.os == 'macOS'
         run: |
