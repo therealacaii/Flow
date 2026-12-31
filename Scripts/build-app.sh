@@ -60,10 +60,20 @@ for language in ru en; do
     mkdir -p "$app/Contents/Resources/$language.lproj"
     install -m 644 "Packaging/$language.lproj/InfoPlist.strings" "$app/Contents/Resources/$language.lproj/"
 done
-/usr/bin/ditto "$bin_dir/FlowMeter_FlowMeter.bundle" "$app/Contents/Resources/FlowMeter_FlowMeter.bundle"
+source_bundle="$bin_dir/FlowMeter_FlowMeter.bundle"
 resources="$app/Contents/Resources/FlowMeter_FlowMeter.bundle"
+# SwiftPM can emit a flat bundle. Ship the same macOS layout with both builders.
+if [[ -d "$source_bundle/Contents" ]]; then
+    /usr/bin/ditto "$source_bundle" "$resources"
+else
+    mkdir -p "$resources/Contents/Resources"
+    install -m 644 "$source_bundle/Info.plist" "$resources/Contents/Info.plist"
+    for language in ru en; do
+        /usr/bin/ditto "$source_bundle/$language.lproj" "$resources/Contents/Resources/$language.lproj"
+    done
+fi
 for file in ru.lproj/FlowHelp.md en.lproj/FlowHelp.md en.lproj/Localizable.strings; do
-    [[ -s "$resources/$file" || -s "$resources/Contents/Resources/$file" ]]
+    cmp "Sources/FlowMeter/$file" "$resources/Contents/Resources/$file"
 done
 install -m 644 Packaging/offline.sb Packaging/OfflineCompatibility.json "$app/Contents/Resources/"
 Backend/prepare-runtime.sh "$app/Contents/Resources/Backend"
