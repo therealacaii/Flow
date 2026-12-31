@@ -1,0 +1,149 @@
+name: Flow Linux checks
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '27 2 * * 2'
+  pull_request:
+    paths:
+      - '.dockerignore'
+      - 'LICENSE'
+      - 'Cargo.*'
+      - 'contracts/**'
+      - 'crates/**'
+      - 'linux/**'
+      - 'Packaging/linux/**'
+      - 'Scripts/security/inventory.py'
+      - 'Scripts/security/scan-go.py'
+      - '.github/workflows/linux.yml'
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Check native builder and package for both package managers
+        run: |
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          docker build --target test -f linux/Dockerfile -t flow-test .
+      - name: Save and audit exact package inputs
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          docker build --target evidence --output "type=local,dest=$RUNNER_TEMP/flow" -f linux/Dockerfile .
+          binaries="$RUNNER_TEMP/flow/staging/$ARCH"
+          packages="$RUNNER_TEMP/flow/packages"
+          GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          python3 -B Scripts/security/scan-go.py "$binaries" "$packages/go-$ARCH.json" --scanner "$RUNNER_TEMP/bin/govulncheck"
+          python3 -B Scripts/security/inventory.py linux "$binaries" "$packages/linux-$ARCH.cdx.json"
+          (cd "$packages" && sha256sum ./*.deb ./*.rpm > "hashes-$ARCH.sha256")
+          docker run --rm --network none --security-opt no-new-privileges -i -w /packages \
+            flow-test sha256sum --strict -c - < "$packages/hashes-$ARCH.sha256"
+          echo "FLOW_PACKAGE_DIGESTS=$packages/hashes-$ARCH.sha256" >> "$GITHUB_ENV"
+      - name: Repack the staged release without network access
+        run: |
+          docker build --target builder -f linux/Dockerfile -t flow-builder .
+          docker run --rm --network none --security-opt no-new-privileges -i -w /qa/inspection \
+            flow-builder python3 -IB - packages /out/packages < Scripts/security/inventory.py
+          docker run --rm --network none --security-opt no-new-privileges -i \
+            -e SOURCE_DATE_EPOCH=1797513523 flow-builder bash -euo pipefail -c '
+              arch=$(dpkg --print-architecture)
+              bash Packaging/linux/package.sh "$arch" "/out/staging/$arch" /repacked
+              cd /repacked
+              sha256sum --strict -c -
+            ' < "$FLOW_PACKAGE_DIGESTS"
+      - name: Installed DEB, desktop, local proxy and private keyring
+        run: docker run --rm --network none --security-opt no-new-privileges -e FLOW_CANCEL_RUNS=100 flow-test
+      - name: Check shared TCP and UDP association descriptors
+        run: |
+          python3 -B linux/integration/test_accessibility_tree.py
+          docker run --rm --pull=never --network none --security-opt no-new-privileges flow-test bash -eu -c '
+            useradd -m -u 10001 flowtest
+            setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest \
+              timeout 180 python3 -B integration/association_check.py
+            setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest \
+              timeout 180 python3 -B integration/association_check.py --with-neighbors
+            setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest \
+              timeout 180 python3 -B integration/group_datagrams.py
+          '
+      - name: Transfer datagrams while other processes exit
+        run: |
+          docker run --rm --pull=never --network none --security-opt no-new-privileges \
+            --ulimit nofile=8192:8192 flow-test bash -eu -c '
+            useradd -m -u 10001 flowtest
+            setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest \
+              timeout 180 python3 -B integration/association_load.py
+          '
+      - name: Check socket handoff during the quota commit in a separate test build
+        run: |
+          docker run --rm --pull=never --network none --security-opt no-new-privileges \
+            flow-builder bash linux/integration/association_quota.sh
+      - name: Terminate and reopen the GTK client during a test transfer
+        run: |
+          docker run --rm --network none --security-opt no-new-privileges flow-test bash -eu -c '
+            useradd -m -u 10001 flowtest
+            install -d -o 10001 -g 10001 -m 0700 /run/user/10001
+            setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest XDG_RUNTIME_DIR=/run/user/10001 \
+              dbus-run-session -- timeout 60 xvfb-run -a python3 -B integration/window_exit.py
+          '
+      - name: Recheck monitoring across 100 TCP socket handoffs
+        run: |
+          docker run --rm --pull=never --network none --security-opt no-new-privileges flow-test bash -eu -c '
+            useradd -m -u 10001 flowtest
+            setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowtest \
+              timeout 240 python3 -B integration/ownership.py --monitor-repeats
+          '
+      - name: Install, update and remove the full and modular packages on all four systems
+        run: bash linux/integration/matrix.sh
+      - name: Loopback protocol servers and HTTPS subscription
+        run: docker run --rm --network none --security-opt no-new-privileges flow-test bash integration/protocols.sh
+      - name: Exercise network recovery in an offline namespace
+        run: |
+          test -c /dev/net/tun
+          isolated=(--rm --network none --dns 127.0.0.53 --cap-add NET_ADMIN --device /dev/net/tun --security-opt no-new-privileges)
+          docker run "${isolated[@]}" flow-test timeout 180 sh tests/failures.sh
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --cancel
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --deny
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --budget
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --check-policy --race --link --pause
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --ipv6 --gateway --check-policy --retry
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --vless-udp --check-policy --strict-request
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --managed --check-policy --handoff --other-dns --foreign --strict-request
+          docker run "${isolated[@]}" flow-test timeout 160 python3 -B integration/tunnel.py --system --managed --saturation
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --managed --ipv6 --gateway --check-policy --handoff --other-dns --retry
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --neighbor
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --helper-restart
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --late-helper
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --expire
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --corrupt --lost
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --firewall-event
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --managed --ipv6 --lost-active
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --lost-before
+          docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py --system --lost-retry
+          for fixture in cancel-watch crash-watch old-helper; do
+            docker run "${isolated[@]}" flow-test timeout 150 python3 -B integration/tunnel.py "--$fixture"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: flow-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/flow/packages/
+          retention-days: 14
+          if-no-files-found: error

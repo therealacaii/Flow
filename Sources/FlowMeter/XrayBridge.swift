@@ -88,26 +88,23 @@ struct XrayBridge {
               out["server_port"] as? Int == node.port, (1...65535).contains(node.port),
               (try? VPNOutboundParser.canonicalHost(node.host)) == node.host,
               let transport = out["transport"] as? Object else { throw invalid }
-        var endpoint: Object = ["address": node.host, "port": node.port]
-        let protocolSettings: Object
+        // Xray 26.12 uses a single flat outbound. The encrypted Flow profile
+        // keeps its normalized server fields, including across downgrades.
+        var protocolSettings: Object = ["address": node.host, "port": node.port]
         switch node.kind {
         case "vless", "vmess":
             guard let id = (out["uuid"] as? String).flatMap(UUID.init(uuidString:)) else { throw invalid }
-            var user: Object = ["id": id.uuidString.lowercased()]
+            protocolSettings["id"] = id.uuidString.lowercased()
             if node.kind == "vless" {
-                user["encryption"] = "none"
+                protocolSettings["encryption"] = "none"
             } else {
                 guard let cipher = out["security"] as? String,
                       ["auto", "none", "zero", "aes-128-gcm", "chacha20-poly1305"].contains(cipher) else { throw invalid }
-                user["security"] = cipher
-                user["alterId"] = 0
+                protocolSettings["security"] = cipher
             }
-            endpoint["users"] = [user]
-            protocolSettings = ["vnext": [endpoint]]
         case "trojan":
             guard let password = out["password"] as? String, !password.isEmpty else { throw invalid }
-            endpoint["password"] = password
-            protocolSettings = ["servers": [endpoint]]
+            protocolSettings["password"] = password
         default:
             throw invalid
         }
@@ -151,7 +148,7 @@ struct XrayBridge {
             "inbounds": [local],
             "outbounds": [
                 ["protocol": node.kind, "settings": protocolSettings, "streamSettings": stream],
-                ["protocol": "shadowsocks", "tag": uplinkTag, "settings": ["servers": [uplinkTarget]]]
+                ["protocol": "shadowsocks", "tag": uplinkTag, "settings": uplinkTarget]
             ] as [Object]
         ])
     }

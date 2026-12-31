@@ -1,0 +1,39 @@
+{
+  "arch": "x86_64",
+  "host": "arm64",
+  "start": "2026-12-30T23:44:12.222247+00:00",
+  "repeats": 1,
+  "tests": [
+    "interruptAutomaticProxyWinnerWrite",
+    "interruptRunningProxyWinnerWrite",
+    "automaticProxyUsesOnlyLatestRequest",
+    "networkChangeStopsSelectionAndRejectsLateSuccess",
+    "disconnectDuringTwoCoreProxyReplacement",
+    "selectedServerWinsOverAConcurrentCoreExit"
+  ],
+  "test_sha256": "3f53f78d156433a5f07d3fe8899327e0c922aceec245314fdf04a165b84e0d39",
+  "policy_sha256": "115d658945f200ea0c9edbeae8c233c935420e6c9548ca2b2333dcb6ea03667a",
+  "helpers": {
+    "sing-box": "625c11e02c09f94ba969d03d2b302e6e1553e7061b88eb3201e1a3cb2cac5ef0",
+    "xray": "1b7eecced7419dd0c1fe4c885b5ded8fefdead678f391fefa015df97def30e52",
+    "FlowVPNHost": "f94747db4a0aedfb58928227a993ac52b7f6fa770d1a6bcb35e247706636f633"
+  },
+  "script_sha256": "d1a2d23e58c191f13aa6345939286d02c1cdaba7a27bbe5aac01928e1c5a25b1",
+  "case_source_sha256": "49085a30244cd1fb6612a7062207db7a9c247c4a21d64b71073d5c3d1ae67d9f",
+  "method": "Fresh Release test runner process per repeat. Five pending-writer outcomes with both the bundled sing-box and a missing executable, competing requests, synthetic network change, two-engine replacement with a TCP port check, and a synthetic core exit.",
+  "attempts": [
+    {
+      "number": 1,
+      "exit": 0,
+      "ok": false,
+      "passed": [
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement"
+      ],
+      "wall_s": 8.770813
+    }
+  ],
+  "finished": "2026-12-30T23:44:21.051539+00:00",
+  "ok": false
+}

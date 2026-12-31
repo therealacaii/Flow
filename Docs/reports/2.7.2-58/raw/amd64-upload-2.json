@@ -1,0 +1,68 @@
+{
+  "arch": "x86_64",
+  "cpu_scope": "proxy processes only; user+system; excludes client and fixture",
+  "cpu_ticks_s": 100,
+  "emulated": true,
+  "execution": "qemu (staged ELF)",
+  "flow_version": "0.1.0",
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 5
+  },
+  "mode": "upload",
+  "ok": true,
+  "package_version": "0.1.0-2",
+  "percentiles": "nearest rank; successful run requires every reply",
+  "rate": {
+    "after": {
+      "elapsed_s": 2.000184674980119,
+      "rx_B": 127320064,
+      "rx_B_s": 63654154.335156836
+    },
+    "before": {
+      "elapsed_s": 2.0000868659699336,
+      "rx_B": 214794240,
+      "rx_B_s": 107392455.62508929
+    },
+    "block_B": 16384,
+    "direction": "upload",
+    "error_pct": -5.260958684250028e-05,
+    "expired": true,
+    "expires_unix_s": 1798700975,
+    "measured": {
+      "elapsed_s": 60.01565657398896,
+      "rx_B": 62930944,
+      "rx_B_s": 1048575.4483484987
+    },
+    "minimum_unlimited_B_s": 2097152,
+    "target_B_s": 1048576,
+    "tolerance_pct": 5,
+    "warmup": {
+      "elapsed_s": 5.010926730989013,
+      "rx_B": 5357568,
+      "rx_B_s": 1069177.0779379506
+    },
+    "window_s": 60,
+    "within_tolerance": true
+  },
+  "scope": "IPv4 loopback; synthetic SOCKS5 fixture; no tunnel or WAN",
+  "sha256": {
+    "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+    "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+    "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+    "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+  },
+  "stage": "done",
+  "test_runtime_sha256": {
+    "qemu-x86_64": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+    "x86_64-linux-gnu/ld-linux-x86-64.so.2": "d333bf967c0aeddd2acf189144c7adbfc0ebcc75e41a65309c94a6e4d2cf67cd",
+    "x86_64-linux-gnu/libc.so.6": "88070ddfe757b6cfbc03185317c49cae60028f4fca12d17a3fcc2a224ce8712b",
+    "x86_64-linux-gnu/libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+    "x86_64-linux-gnu/libm.so.6": "a0f8308a939c2ec794ad21a5994f1ae65109834e79ba96ddb2e4415091054fe2",
+    "x86_64-linux-gnu/libsqlite3.so.0": "2e6eef9a727f081f0d453b4e5e6cbd8b9ef8b6f86cbf7681cbad444d3b0b55c8"
+  },
+  "transfer": "aggregate RX; equal TX; 16384 B stop-and-wait echoes; warm sockets",
+  "version": "0.1.0-2"
+}

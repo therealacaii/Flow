@@ -13,6 +13,7 @@ final class VPNEngine: ObservableObject {
     @Published private(set) var port: Int?
 
     private(set) var observationEndpoint: VPNObservationEndpoint?
+    private(set) var interruptionID = UUID()
 
     private struct Launch {
         let observation: VPNObservationEndpoint?
@@ -24,6 +25,7 @@ final class VPNEngine: ObservableObject {
     private enum Next {
         case off
         case start(Launch)
+        case retry(Duration)
         case fail(String)
     }
 
@@ -35,17 +37,43 @@ final class VPNEngine: ObservableObject {
     private var xray: XrayProcess?
     private var proxyReady = false
 
-    init(executable: URL? = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/sing-box")) {
+    private let retryPolicy: ProxyRetryPolicy?
+    private var retry = ProxyRetry()
+    private var retryTask: Task<Void, Never>?
+    private var restart: (@MainActor (VPNEngine) -> Void)?
+    private var serverChange: UUID?
+
+    init(executable: URL? = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/sing-box"),
+         retryPolicy: ProxyRetryPolicy? = nil) {
         self.executable = executable
+        self.retryPolicy = retryPolicy
     }
 
     deinit {
+        retryTask?.cancel()
         if let writer = control {
             writes.async { try? writer.close() }
         }
     }
 
     func start(node: VPNNode, port: Int, routes: [VPNRouteRule] = [], targets: [String: VPNNode] = [:], groups: [VPNServerGroup] = [], observe: Bool = false, probeBinding: VPNProbeBinding? = nil) {
+        serverChange = nil
+        cancelRetry()
+        // A Happ listener must pass a fresh ownership check in the model.
+        if retryPolicy != nil, probeBinding == nil, !node.usesHapp,
+           !targets.values.contains(where: \.usesHapp) {
+            // Rebuild private observation credentials and Xray ports on every launch.
+            restart = { engine in
+                engine.prepare(node: node, port: port, routes: routes, targets: targets,
+                               groups: groups, observe: observe, probeBinding: nil)
+            }
+        }
+        prepare(node: node, port: port, routes: routes, targets: targets, groups: groups,
+                observe: observe, probeBinding: probeBinding)
+    }
+
+    private func prepare(node: VPNNode, port: Int, routes: [VPNRouteRule], targets: [String: VPNNode],
+                         groups: [VPNServerGroup], observe: Bool, probeBinding: VPNProbeBinding?) {
         do {
             guard let localPort = UInt16(exactly: port), localPort != 0 else {
                 throw VPNIssue("Некорректная конфигурация локального прокси.")
@@ -62,13 +90,59 @@ final class VPNEngine: ObservableObject {
     }
 
     func start(primaryRelay: ProtectedPrimaryRelay) {
+        serverChange = nil
+        cancelRetry()
         transition(to: .start(Launch(observation: nil, config: primaryRelay.configuration,
                                      port: Int(primaryRelay.readinessPort), xray: primaryRelay.xray)))
     }
 
-    func stop() { transition(to: .off) }
+    func stop() {
+        serverChange = nil
+        transition(to: .off)
+    }
+
+    // Keep an existing listener alive while the model saves or probes a new
+    // destination. An exit during this interval must not launch its old config.
+    func beginServerChange() -> UUID? {
+        guard state == .connected || interruptedServerChange else { return nil }
+        let token = UUID()
+        serverChange = token
+        return token
+    }
+
+    func endServerChange(_ token: UUID?) {
+        if token == serverChange { serverChange = nil }
+    }
+
+    var interruptedServerChange: Bool {
+        guard serverChange != nil else { return false }
+        if case .fail? = replacement { return true } // Reaping the second core.
+        return state == .failed
+    }
+
+    private func cancelRetry() {
+        retryTask?.cancel()
+        retryTask = nil
+        restart = nil
+        retry = ProxyRetry()
+    }
+
+    private func unexpectedExit(_ reason: String) {
+        interruptionID = UUID()
+        guard restart != nil, serverChange == nil else { return transition(to: .fail(reason)) }
+        switch retry.unexpectedExit() {
+        case .unconfirmed: transition(to: .fail(reason))
+        case .retry(let delay): transition(to: .retry(delay))
+        case .exhausted:
+            transition(to: .fail("Не удалось восстановить локальный прокси. Проверьте сервер и подключитесь снова."))
+        }
+    }
 
     private func transition(to next: Next) {
+        switch next {
+        case .off, .fail: cancelRetry()
+        case .start, .retry: break
+        }
         observationEndpoint = nil
         port = nil
         proxyReady = false
@@ -95,6 +169,16 @@ final class VPNEngine: ObservableObject {
             message = reason
         case .start(let request):
             launch(request)
+        case .retry(let delay):
+            guard let retryPolicy, restart != nil else { return transition(to: .off) }
+            retryTask = Task { [weak self] in
+                do { try await retryPolicy.wait(delay) } catch { return }
+                guard !Task.isCancelled, let self, let restart = self.restart else { return }
+                self.retryTask = nil
+                restart(self)
+            }
+            state = .starting
+            message = "Локальный прокси остановился. Повторяем подключение…"
         }
     }
 
@@ -112,7 +196,7 @@ final class VPNEngine: ObservableObject {
                     else {
                         self.xray = nil
                         if self.replacement != nil { self.finishReplacementIfStopped() }
-                        else { self.transition(to: .fail(XrayProcess.exited.localizedDescription)) }
+                        else { self.unexpectedExit(XrayProcess.exited.localizedDescription) }
                     }
                 }
             } catch {
@@ -183,6 +267,7 @@ final class VPNEngine: ObservableObject {
 
     private func publishIfReady(port: Int) {
         guard proxyReady, replacement == nil, child?.isRunning == true, xray?.isReady != false else { return }
+        if restart != nil { retry.confirmed() }
         self.port = port
         state = .connected
         message = "Локальный HTTP/SOCKS5-прокси готов."
@@ -200,7 +285,7 @@ final class VPNEngine: ObservableObject {
         } else if process.terminationStatus == 22 {
             transition(to: .fail(tr("Порт \(port) уже занят. Выберите другой локальный порт.")))
         } else {
-            transition(to: .fail(tr("Ядро локального прокси завершилось. Проверьте узел и повторите подключение.")))
+            unexpectedExit(tr("Ядро локального прокси завершилось. Проверьте узел и повторите подключение."))
         }
     }
 

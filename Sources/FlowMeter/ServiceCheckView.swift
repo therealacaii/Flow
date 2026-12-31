@@ -43,8 +43,8 @@ struct ServiceCheckView: View {
                             if let edit = check.preview {
                                 preview(edit)
                             } else {
-                                serviceAddresses(report)
                                 summary(report)
+                                serviceAddresses(report)
                                 if let applied = check.applied {
                                     editStatus(applied)
                                 }
@@ -88,7 +88,8 @@ struct ServiceCheckView: View {
                         Button(tunnel.protectionActive ? tr("Сохранить") : tr("Применить")) { Task { await check.apply() } }
                             .keyboardShortcut(.defaultAction).disabled(changingConnection)
                     } else {
-                        Button(tr("Записать ещё раз")) { check.begin() }
+                        Button(tr("Записать и сравнить")) { check.begin() }
+                            .help(tr("Повторите действие в том же приложении. Flow сравнит новые соединения с предыдущей записью."))
                             .disabled(changingConnection)
                         if !check.selectedHosts.isEmpty {
                             Button(tr("Посмотреть исправление")) { check.prepareEdit() }.keyboardShortcut(.defaultAction)
@@ -111,7 +112,7 @@ struct ServiceCheckView: View {
                 showReferenceHosts = false
                 showUnassigned = false
                 showConnections = false
-                showComparisons = false
+                showComparisons = check.report != nil
             }
         }
         .onDisappear { check.close() }
@@ -211,7 +212,7 @@ struct ServiceCheckView: View {
                     Label(tr("Соединения прошли через разные выходы"), systemImage: "arrow.triangle.branch")
                         .font(.headline)
                 }
-                LabeledContent(tr("По правилам"), value: expected.joined(separator: ", "))
+                LabeledContent(tr("Прогноз маршрута"), value: expected.joined(separator: ", "))
                 LabeledContent(tr("По данным ядра"), value: actual.isEmpty ? tr("Не удалось определить") : actual.joined(separator: ", "))
             }
             .font(.callout)
@@ -401,6 +402,8 @@ struct ServiceCheckView: View {
             let current = change.current.sorted().joined(separator: ", ")
             VStack(alignment: .leading, spacing: 2) {
                 Text(change.key.address).fontWeight(.semibold)
+                let app = change.key.app.map { VPNApplicationPresentation(path: $0).name } ?? tr("Не удалось определить")
+                Text("\(app) · \(change.key.network.uppercased()) \(change.key.port)")
                 if !change.observedAgain { Text(tr("В этот раз соединение не наблюдалось")) }
                 else if !change.previouslySeen { Text(tr("Новое соединение")) }
                 else if change.changed == true { Text(previous + " → " + current) }

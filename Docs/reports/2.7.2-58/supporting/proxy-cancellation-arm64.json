@@ -1,0 +1,1436 @@
+{
+  "arch": "arm64",
+  "host": "arm64",
+  "start": "2026-12-30T23:51:30.256611+00:00",
+  "repeats": 100,
+  "tests": [
+    "interruptAutomaticProxyWinnerWrite",
+    "interruptRunningProxyWinnerWrite",
+    "automaticProxyUsesOnlyLatestRequest",
+    "networkChangeStopsSelectionAndRejectsLateSuccess",
+    "disconnectDuringTwoCoreProxyReplacement",
+    "selectedServerWinsOverAConcurrentCoreExit"
+  ],
+  "cases": {
+    "interruptAutomaticProxyWinnerWrite": 5,
+    "interruptRunningProxyWinnerWrite": 5,
+    "automaticProxyUsesOnlyLatestRequest": 1,
+    "networkChangeStopsSelectionAndRejectsLateSuccess": 1,
+    "disconnectDuringTwoCoreProxyReplacement": 1,
+    "selectedServerWinsOverAConcurrentCoreExit": 4
+  },
+  "test_sha256": "d2316835fff6adbdac430bd8717c5e6c48a40bc56c373a3f264b5e51731aaf9d",
+  "policy_sha256": "fbb19e6be90a745ca1bebb86b99dbfd9d4bd9bbef1590761a4806aa07bfe718b",
+  "helpers": {
+    "sing-box": "2edff99769cceb6e4fbcd287b2b7648c876e2377137801613c73cb7685eb67ee",
+    "xray": "f1efabdb79acbba63024e8912add97b1dcbf8b910d129c0b98717fcfd72fc2ac",
+    "FlowVPNHost": "6bb82672a8746b6724656dbbbb4f1746c779a255ad66d633363734900e98cd6f"
+  },
+  "script_sha256": "6d20e0936c5c0cce61e2722f477e452afbdffce5bc23b7767f149b3c2ee9319f",
+  "case_source_sha256": "49085a30244cd1fb6612a7062207db7a9c247c4a21d64b71073d5c3d1ae67d9f",
+  "method": "Fresh Release test runner process per repeat. Five pending-writer outcomes with both the bundled sing-box and a missing executable, competing requests, synthetic network change, two-engine replacement with a TCP port check, and a synthetic core exit.",
+  "attempts": [
+    {
+      "number": 1,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.893258
+    },
+    {
+      "number": 2,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.243462
+    },
+    {
+      "number": 3,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.302008
+    },
+    {
+      "number": 4,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.363746
+    },
+    {
+      "number": 5,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.386532
+    },
+    {
+      "number": 6,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.369702
+    },
+    {
+      "number": 7,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.348097
+    },
+    {
+      "number": 8,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.421188
+    },
+    {
+      "number": 9,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.275525
+    },
+    {
+      "number": 10,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.372101
+    },
+    {
+      "number": 11,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.367735
+    },
+    {
+      "number": 12,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.340529
+    },
+    {
+      "number": 13,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.38111
+    },
+    {
+      "number": 14,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.382138
+    },
+    {
+      "number": 15,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.390804
+    },
+    {
+      "number": 16,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.384823
+    },
+    {
+      "number": 17,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.456501
+    },
+    {
+      "number": 18,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.426722
+    },
+    {
+      "number": 19,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.335094
+    },
+    {
+      "number": 20,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.377296
+    },
+    {
+      "number": 21,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.281453
+    },
+    {
+      "number": 22,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.34182
+    },
+    {
+      "number": 23,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.393129
+    },
+    {
+      "number": 24,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.371373
+    },
+    {
+      "number": 25,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.283227
+    },
+    {
+      "number": 26,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.450625
+    },
+    {
+      "number": 27,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.361411
+    },
+    {
+      "number": 28,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.457723
+    },
+    {
+      "number": 29,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.33218
+    },
+    {
+      "number": 30,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.320331
+    },
+    {
+      "number": 31,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.214101
+    },
+    {
+      "number": 32,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.255451
+    },
+    {
+      "number": 33,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.253468
+    },
+    {
+      "number": 34,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.33825
+    },
+    {
+      "number": 35,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.390426
+    },
+    {
+      "number": 36,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.206502
+    },
+    {
+      "number": 37,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.270495
+    },
+    {
+      "number": 38,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.262269
+    },
+    {
+      "number": 39,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.278651
+    },
+    {
+      "number": 40,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.321381
+    },
+    {
+      "number": 41,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.290601
+    },
+    {
+      "number": 42,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.298491
+    },
+    {
+      "number": 43,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.302451
+    },
+    {
+      "number": 44,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.356728
+    },
+    {
+      "number": 45,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.232465
+    },
+    {
+      "number": 46,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.383713
+    },
+    {
+      "number": 47,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.245319
+    },
+    {
+      "number": 48,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.303862
+    },
+    {
+      "number": 49,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.284635
+    },
+    {
+      "number": 50,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.296545
+    },
+    {
+      "number": 51,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.298103
+    },
+    {
+      "number": 52,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.415052
+    },
+    {
+      "number": 53,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.39569
+    },
+    {
+      "number": 54,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.308273
+    },
+    {
+      "number": 55,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.382793
+    },
+    {
+      "number": 56,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.350976
+    },
+    {
+      "number": 57,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.348378
+    },
+    {
+      "number": 58,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.252454
+    },
+    {
+      "number": 59,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.316197
+    },
+    {
+      "number": 60,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.324863
+    },
+    {
+      "number": 61,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.352285
+    },
+    {
+      "number": 62,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.267761
+    },
+    {
+      "number": 63,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.366951
+    },
+    {
+      "number": 64,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.226372
+    },
+    {
+      "number": 65,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.351173
+    },
+    {
+      "number": 66,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.301618
+    },
+    {
+      "number": 67,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.423155
+    },
+    {
+      "number": 68,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.323428
+    },
+    {
+      "number": 69,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.296178
+    },
+    {
+      "number": 70,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.355246
+    },
+    {
+      "number": 71,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.313759
+    },
+    {
+      "number": 72,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.364733
+    },
+    {
+      "number": 73,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.395463
+    },
+    {
+      "number": 74,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.363253
+    },
+    {
+      "number": 75,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.27562
+    },
+    {
+      "number": 76,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.388559
+    },
+    {
+      "number": 77,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.314814
+    },
+    {
+      "number": 78,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.315866
+    },
+    {
+      "number": 79,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.371685
+    },
+    {
+      "number": 80,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.359629
+    },
+    {
+      "number": 81,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.290465
+    },
+    {
+      "number": 82,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.313873
+    },
+    {
+      "number": 83,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.219976
+    },
+    {
+      "number": 84,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.255198
+    },
+    {
+      "number": 85,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.339477
+    },
+    {
+      "number": 86,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.302267
+    },
+    {
+      "number": 87,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.397081
+    },
+    {
+      "number": 88,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.282873
+    },
+    {
+      "number": 89,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.32878
+    },
+    {
+      "number": 90,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.332149
+    },
+    {
+      "number": 91,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.309695
+    },
+    {
+      "number": 92,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.369101
+    },
+    {
+      "number": 93,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.365332
+    },
+    {
+      "number": 94,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.284974
+    },
+    {
+      "number": 95,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.367541
+    },
+    {
+      "number": 96,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.202352
+    },
+    {
+      "number": 97,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.348754
+    },
+    {
+      "number": 98,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.246689
+    },
+    {
+      "number": 99,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.290823
+    },
+    {
+      "number": 100,
+      "exit": 0,
+      "ok": true,
+      "passed": [
+        "interruptAutomaticProxyWinnerWrite",
+        "interruptRunningProxyWinnerWrite",
+        "automaticProxyUsesOnlyLatestRequest",
+        "networkChangeStopsSelectionAndRejectsLateSuccess",
+        "disconnectDuringTwoCoreProxyReplacement",
+        "selectedServerWinsOverAConcurrentCoreExit"
+      ],
+      "wall_s": 1.39158
+    }
+  ],
+  "finished": "2026-12-30T23:53:43.871175+00:00",
+  "ok": true
+}

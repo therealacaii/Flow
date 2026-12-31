@@ -1,0 +1,1890 @@
+{
+  "apply_ns": "Ui::refresh(select), full workspace after simulated confirmation",
+  "arch": "x86_64",
+  "clock": "Instant, synchronous wall time on GTK thread",
+  "debug_assertions": false,
+  "display": "Xvfb / X11 / cairo",
+  "emulated": true,
+  "excludes": "fixture updates, input dispatch, button, IPC, frame wait and presentation",
+  "execution": "qemu (staged ELF)",
+  "frame_presentation_measured": false,
+  "generator_arch": "x86_64",
+  "image_sha256": "faeb8c544f44ee3c035fde6e54fb6401754f5717cdc4ad4f61cd87ffd3d90afc",
+  "language": "en",
+  "memory": "Linux /proc/self/status, one process in ascending size order including fixtures and samples; HWM cumulative",
+  "pick_ns": "GtkDropDown::set_selected, alternating last and first",
+  "refresh_ns": "Ui::refresh(status), full workspace, changed last profile",
+  "runs": [
+    {
+      "after": {
+        "process_hwm_kib": 273996,
+        "rss_kib": 273996
+      },
+      "before": {
+        "process_hwm_kib": 271464,
+        "rss_kib": 266660
+      },
+      "profiles": 100,
+      "samples": [
+        {
+          "apply_ns": 370459,
+          "pick_ns": 148083,
+          "refresh_ns": 22646850,
+          "target": 99
+        },
+        {
+          "apply_ns": 341500,
+          "pick_ns": 117542,
+          "refresh_ns": 22643974,
+          "target": 0
+        },
+        {
+          "apply_ns": 336250,
+          "pick_ns": 141834,
+          "refresh_ns": 22216266,
+          "target": 99
+        },
+        {
+          "apply_ns": 351167,
+          "pick_ns": 109250,
+          "refresh_ns": 22943933,
+          "target": 0
+        },
+        {
+          "apply_ns": 334625,
+          "pick_ns": 147042,
+          "refresh_ns": 22550141,
+          "target": 99
+        },
+        {
+          "apply_ns": 331542,
+          "pick_ns": 114500,
+          "refresh_ns": 22442266,
+          "target": 0
+        },
+        {
+          "apply_ns": 359417,
+          "pick_ns": 142084,
+          "refresh_ns": 22600850,
+          "target": 99
+        },
+        {
+          "apply_ns": 326208,
+          "pick_ns": 112916,
+          "refresh_ns": 22374308,
+          "target": 0
+        },
+        {
+          "apply_ns": 323500,
+          "pick_ns": 145375,
+          "refresh_ns": 22112432,
+          "target": 99
+        },
+        {
+          "apply_ns": 326834,
+          "pick_ns": 110666,
+          "refresh_ns": 23037809,
+          "target": 0
+        },
+        {
+          "apply_ns": 343166,
+          "pick_ns": 165792,
+          "refresh_ns": 22675433,
+          "target": 99
+        },
+        {
+          "apply_ns": 324250,
+          "pick_ns": 111251,
+          "refresh_ns": 22302557,
+          "target": 0
+        },
+        {
+          "apply_ns": 349459,
+          "pick_ns": 149042,
+          "refresh_ns": 22918100,
+          "target": 99
+        },
+        {
+          "apply_ns": 342208,
+          "pick_ns": 123292,
+          "refresh_ns": 23113517,
+          "target": 0
+        },
+        {
+          "apply_ns": 343792,
+          "pick_ns": 145625,
+          "refresh_ns": 22795308,
+          "target": 99
+        },
+        {
+          "apply_ns": 359125,
+          "pick_ns": 107792,
+          "refresh_ns": 22760558,
+          "target": 0
+        },
+        {
+          "apply_ns": 365167,
+          "pick_ns": 180083,
+          "refresh_ns": 23016017,
+          "target": 99
+        },
+        {
+          "apply_ns": 329083,
+          "pick_ns": 113667,
+          "refresh_ns": 22633517,
+          "target": 0
+        },
+        {
+          "apply_ns": 356001,
+          "pick_ns": 151376,
+          "refresh_ns": 22385557,
+          "target": 99
+        },
+        {
+          "apply_ns": 323750,
+          "pick_ns": 112167,
+          "refresh_ns": 23125100,
+          "target": 0
+        },
+        {
+          "apply_ns": 325000,
+          "pick_ns": 143958,
+          "refresh_ns": 22563017,
+          "target": 99
+        },
+        {
+          "apply_ns": 320167,
+          "pick_ns": 109833,
+          "refresh_ns": 22665391,
+          "target": 0
+        },
+        {
+          "apply_ns": 337542,
+          "pick_ns": 139667,
+          "refresh_ns": 22185058,
+          "target": 99
+        },
+        {
+          "apply_ns": 309459,
+          "pick_ns": 121958,
+          "refresh_ns": 22443433,
+          "target": 0
+        },
+        {
+          "apply_ns": 330250,
+          "pick_ns": 157917,
+          "refresh_ns": 22670100,
+          "target": 99
+        },
+        {
+          "apply_ns": 319709,
+          "pick_ns": 130333,
+          "refresh_ns": 22306349,
+          "target": 0
+        },
+        {
+          "apply_ns": 322251,
+          "pick_ns": 144167,
+          "refresh_ns": 22629266,
+          "target": 99
+        },
+        {
+          "apply_ns": 315542,
+          "pick_ns": 125917,
+          "refresh_ns": 22691975,
+          "target": 0
+        },
+        {
+          "apply_ns": 342626,
+          "pick_ns": 141708,
+          "refresh_ns": 22651100,
+          "target": 99
+        },
+        {
+          "apply_ns": 306542,
+          "pick_ns": 107375,
+          "refresh_ns": 22610516,
+          "target": 0
+        },
+        {
+          "apply_ns": 339458,
+          "pick_ns": 140667,
+          "refresh_ns": 22179974,
+          "target": 99
+        },
+        {
+          "apply_ns": 303917,
+          "pick_ns": 114416,
+          "refresh_ns": 22320141,
+          "target": 0
+        },
+        {
+          "apply_ns": 343708,
+          "pick_ns": 185417,
+          "refresh_ns": 23594933,
+          "target": 99
+        },
+        {
+          "apply_ns": 334042,
+          "pick_ns": 114292,
+          "refresh_ns": 22619600,
+          "target": 0
+        },
+        {
+          "apply_ns": 338376,
+          "pick_ns": 150500,
+          "refresh_ns": 22350350,
+          "target": 99
+        },
+        {
+          "apply_ns": 346417,
+          "pick_ns": 122625,
+          "refresh_ns": 22896266,
+          "target": 0
+        },
+        {
+          "apply_ns": 328334,
+          "pick_ns": 152333,
+          "refresh_ns": 23102433,
+          "target": 99
+        },
+        {
+          "apply_ns": 319583,
+          "pick_ns": 109959,
+          "refresh_ns": 22555725,
+          "target": 0
+        },
+        {
+          "apply_ns": 319083,
+          "pick_ns": 144792,
+          "refresh_ns": 22145224,
+          "target": 99
+        },
+        {
+          "apply_ns": 344292,
+          "pick_ns": 120875,
+          "refresh_ns": 22695475,
+          "target": 0
+        },
+        {
+          "apply_ns": 342250,
+          "pick_ns": 151542,
+          "refresh_ns": 22606892,
+          "target": 99
+        },
+        {
+          "apply_ns": 321541,
+          "pick_ns": 129042,
+          "refresh_ns": 22757475,
+          "target": 0
+        },
+        {
+          "apply_ns": 320791,
+          "pick_ns": 146876,
+          "refresh_ns": 22361891,
+          "target": 99
+        },
+        {
+          "apply_ns": 304458,
+          "pick_ns": 109125,
+          "refresh_ns": 22156391,
+          "target": 0
+        },
+        {
+          "apply_ns": 316708,
+          "pick_ns": 151167,
+          "refresh_ns": 22108682,
+          "target": 99
+        },
+        {
+          "apply_ns": 303584,
+          "pick_ns": 110166,
+          "refresh_ns": 22659100,
+          "target": 0
+        },
+        {
+          "apply_ns": 325584,
+          "pick_ns": 142792,
+          "refresh_ns": 22421725,
+          "target": 99
+        },
+        {
+          "apply_ns": 321459,
+          "pick_ns": 107000,
+          "refresh_ns": 22815475,
+          "target": 0
+        },
+        {
+          "apply_ns": 424334,
+          "pick_ns": 216875,
+          "refresh_ns": 23523809,
+          "target": 99
+        },
+        {
+          "apply_ns": 321833,
+          "pick_ns": 123709,
+          "refresh_ns": 22798808,
+          "target": 0
+        },
+        {
+          "apply_ns": 328583,
+          "pick_ns": 154792,
+          "refresh_ns": 22601475,
+          "target": 99
+        },
+        {
+          "apply_ns": 325209,
+          "pick_ns": 111833,
+          "refresh_ns": 22630392,
+          "target": 0
+        },
+        {
+          "apply_ns": 332750,
+          "pick_ns": 144750,
+          "refresh_ns": 22429725,
+          "target": 99
+        },
+        {
+          "apply_ns": 312792,
+          "pick_ns": 107208,
+          "refresh_ns": 22680349,
+          "target": 0
+        },
+        {
+          "apply_ns": 369292,
+          "pick_ns": 180917,
+          "refresh_ns": 23261475,
+          "target": 99
+        },
+        {
+          "apply_ns": 307125,
+          "pick_ns": 112417,
+          "refresh_ns": 22769350,
+          "target": 0
+        },
+        {
+          "apply_ns": 342083,
+          "pick_ns": 168000,
+          "refresh_ns": 22618933,
+          "target": 99
+        },
+        {
+          "apply_ns": 312667,
+          "pick_ns": 124667,
+          "refresh_ns": 22889475,
+          "target": 0
+        },
+        {
+          "apply_ns": 340250,
+          "pick_ns": 149375,
+          "refresh_ns": 22383641,
+          "target": 99
+        },
+        {
+          "apply_ns": 325750,
+          "pick_ns": 110459,
+          "refresh_ns": 22712142,
+          "target": 0
+        },
+        {
+          "apply_ns": 313542,
+          "pick_ns": 155542,
+          "refresh_ns": 22550225,
+          "target": 99
+        },
+        {
+          "apply_ns": 310792,
+          "pick_ns": 108042,
+          "refresh_ns": 22472683,
+          "target": 0
+        },
+        {
+          "apply_ns": 306083,
+          "pick_ns": 141166,
+          "refresh_ns": 22362642,
+          "target": 99
+        },
+        {
+          "apply_ns": 302583,
+          "pick_ns": 111334,
+          "refresh_ns": 23235434,
+          "target": 0
+        },
+        {
+          "apply_ns": 326500,
+          "pick_ns": 147251,
+          "refresh_ns": 22708391,
+          "target": 99
+        },
+        {
+          "apply_ns": 302333,
+          "pick_ns": 108958,
+          "refresh_ns": 22699433,
+          "target": 0
+        },
+        {
+          "apply_ns": 340333,
+          "pick_ns": 150000,
+          "refresh_ns": 22629683,
+          "target": 99
+        },
+        {
+          "apply_ns": 321376,
+          "pick_ns": 110584,
+          "refresh_ns": 22577558,
+          "target": 0
+        },
+        {
+          "apply_ns": 328084,
+          "pick_ns": 184250,
+          "refresh_ns": 23579850,
+          "target": 99
+        },
+        {
+          "apply_ns": 310875,
+          "pick_ns": 114291,
+          "refresh_ns": 22426266,
+          "target": 0
+        },
+        {
+          "apply_ns": 328084,
+          "pick_ns": 158000,
+          "refresh_ns": 22967892,
+          "target": 99
+        },
+        {
+          "apply_ns": 316500,
+          "pick_ns": 110084,
+          "refresh_ns": 23061558,
+          "target": 0
+        },
+        {
+          "apply_ns": 322625,
+          "pick_ns": 150167,
+          "refresh_ns": 23094141,
+          "target": 99
+        },
+        {
+          "apply_ns": 352208,
+          "pick_ns": 120500,
+          "refresh_ns": 23511809,
+          "target": 0
+        },
+        {
+          "apply_ns": 328417,
+          "pick_ns": 157917,
+          "refresh_ns": 23161600,
+          "target": 99
+        },
+        {
+          "apply_ns": 328750,
+          "pick_ns": 114958,
+          "refresh_ns": 23287976,
+          "target": 0
+        },
+        {
+          "apply_ns": 318250,
+          "pick_ns": 156167,
+          "refresh_ns": 22912433,
+          "target": 99
+        },
+        {
+          "apply_ns": 296209,
+          "pick_ns": 114042,
+          "refresh_ns": 22584558,
+          "target": 0
+        },
+        {
+          "apply_ns": 329208,
+          "pick_ns": 165417,
+          "refresh_ns": 22626016,
+          "target": 99
+        },
+        {
+          "apply_ns": 296084,
+          "pick_ns": 118875,
+          "refresh_ns": 22466641,
+          "target": 0
+        },
+        {
+          "apply_ns": 303792,
+          "pick_ns": 141500,
+          "refresh_ns": 22619058,
+          "target": 99
+        },
+        {
+          "apply_ns": 302501,
+          "pick_ns": 112417,
+          "refresh_ns": 23367684,
+          "target": 0
+        },
+        {
+          "apply_ns": 319167,
+          "pick_ns": 149376,
+          "refresh_ns": 23196517,
+          "target": 99
+        },
+        {
+          "apply_ns": 296500,
+          "pick_ns": 106834,
+          "refresh_ns": 22963225,
+          "target": 0
+        },
+        {
+          "apply_ns": 330708,
+          "pick_ns": 143416,
+          "refresh_ns": 22668766,
+          "target": 99
+        },
+        {
+          "apply_ns": 329750,
+          "pick_ns": 116083,
+          "refresh_ns": 23007225,
+          "target": 0
+        },
+        {
+          "apply_ns": 318542,
+          "pick_ns": 146208,
+          "refresh_ns": 22882559,
+          "target": 99
+        },
+        {
+          "apply_ns": 301542,
+          "pick_ns": 110834,
+          "refresh_ns": 22830641,
+          "target": 0
+        },
+        {
+          "apply_ns": 317583,
+          "pick_ns": 139625,
+          "refresh_ns": 22855767,
+          "target": 99
+        },
+        {
+          "apply_ns": 296417,
+          "pick_ns": 111084,
+          "refresh_ns": 23131850,
+          "target": 0
+        },
+        {
+          "apply_ns": 317875,
+          "pick_ns": 147042,
+          "refresh_ns": 22696016,
+          "target": 99
+        },
+        {
+          "apply_ns": 295251,
+          "pick_ns": 119166,
+          "refresh_ns": 22958100,
+          "target": 0
+        },
+        {
+          "apply_ns": 357084,
+          "pick_ns": 182542,
+          "refresh_ns": 23343267,
+          "target": 99
+        },
+        {
+          "apply_ns": 300000,
+          "pick_ns": 118750,
+          "refresh_ns": 23260350,
+          "target": 0
+        },
+        {
+          "apply_ns": 322708,
+          "pick_ns": 159459,
+          "refresh_ns": 23020683,
+          "target": 99
+        },
+        {
+          "apply_ns": 294625,
+          "pick_ns": 109375,
+          "refresh_ns": 23117433,
+          "target": 0
+        },
+        {
+          "apply_ns": 315917,
+          "pick_ns": 174333,
+          "refresh_ns": 22728808,
+          "target": 99
+        },
+        {
+          "apply_ns": 301875,
+          "pick_ns": 108208,
+          "refresh_ns": 22996142,
+          "target": 0
+        },
+        {
+          "apply_ns": 305625,
+          "pick_ns": 148709,
+          "refresh_ns": 22667725,
+          "target": 99
+        },
+        {
+          "apply_ns": 301584,
+          "pick_ns": 114875,
+          "refresh_ns": 23177517,
+          "target": 0
+        },
+        {
+          "apply_ns": 301292,
+          "pick_ns": 149958,
+          "refresh_ns": 22454808,
+          "target": 99
+        }
+      ]
+    },
+    {
+      "after": {
+        "process_hwm_kib": 281032,
+        "rss_kib": 281032
+      },
+      "before": {
+        "process_hwm_kib": 274000,
+        "rss_kib": 274000
+      },
+      "profiles": 1000,
+      "samples": [
+        {
+          "apply_ns": 2260127,
+          "pick_ns": 255125,
+          "refresh_ns": 53537038,
+          "target": 999
+        },
+        {
+          "apply_ns": 2029585,
+          "pick_ns": 185542,
+          "refresh_ns": 53023622,
+          "target": 0
+        },
+        {
+          "apply_ns": 2163335,
+          "pick_ns": 213833,
+          "refresh_ns": 53115039,
+          "target": 999
+        },
+        {
+          "apply_ns": 2154793,
+          "pick_ns": 178667,
+          "refresh_ns": 52808871,
+          "target": 0
+        },
+        {
+          "apply_ns": 2196627,
+          "pick_ns": 216375,
+          "refresh_ns": 52583621,
+          "target": 999
+        },
+        {
+          "apply_ns": 2153002,
+          "pick_ns": 173708,
+          "refresh_ns": 53623789,
+          "target": 0
+        },
+        {
+          "apply_ns": 2161585,
+          "pick_ns": 221375,
+          "refresh_ns": 52391580,
+          "target": 999
+        },
+        {
+          "apply_ns": 2036084,
+          "pick_ns": 168792,
+          "refresh_ns": 52576705,
+          "target": 0
+        },
+        {
+          "apply_ns": 2157960,
+          "pick_ns": 229292,
+          "refresh_ns": 53649122,
+          "target": 999
+        },
+        {
+          "apply_ns": 2163544,
+          "pick_ns": 186542,
+          "refresh_ns": 53611955,
+          "target": 0
+        },
+        {
+          "apply_ns": 2161710,
+          "pick_ns": 220917,
+          "refresh_ns": 53943414,
+          "target": 999
+        },
+        {
+          "apply_ns": 2164793,
+          "pick_ns": 174500,
+          "refresh_ns": 54434331,
+          "target": 0
+        },
+        {
+          "apply_ns": 2284960,
+          "pick_ns": 250833,
+          "refresh_ns": 54900957,
+          "target": 999
+        },
+        {
+          "apply_ns": 2143876,
+          "pick_ns": 181751,
+          "refresh_ns": 52468955,
+          "target": 0
+        },
+        {
+          "apply_ns": 2049710,
+          "pick_ns": 227459,
+          "refresh_ns": 53266163,
+          "target": 999
+        },
+        {
+          "apply_ns": 2150043,
+          "pick_ns": 193459,
+          "refresh_ns": 53823205,
+          "target": 0
+        },
+        {
+          "apply_ns": 2172334,
+          "pick_ns": 214834,
+          "refresh_ns": 53117496,
+          "target": 999
+        },
+        {
+          "apply_ns": 2156085,
+          "pick_ns": 181001,
+          "refresh_ns": 53732539,
+          "target": 0
+        },
+        {
+          "apply_ns": 2010084,
+          "pick_ns": 214792,
+          "refresh_ns": 52865830,
+          "target": 999
+        },
+        {
+          "apply_ns": 2273543,
+          "pick_ns": 191125,
+          "refresh_ns": 52908830,
+          "target": 0
+        },
+        {
+          "apply_ns": 2163794,
+          "pick_ns": 221667,
+          "refresh_ns": 53374663,
+          "target": 999
+        },
+        {
+          "apply_ns": 2145668,
+          "pick_ns": 174708,
+          "refresh_ns": 53625122,
+          "target": 0
+        },
+        {
+          "apply_ns": 2127044,
+          "pick_ns": 223084,
+          "refresh_ns": 53242330,
+          "target": 999
+        },
+        {
+          "apply_ns": 2254251,
+          "pick_ns": 207084,
+          "refresh_ns": 53980038,
+          "target": 0
+        },
+        {
+          "apply_ns": 2091501,
+          "pick_ns": 224083,
+          "refresh_ns": 53495747,
+          "target": 999
+        },
+        {
+          "apply_ns": 2220293,
+          "pick_ns": 188542,
+          "refresh_ns": 53945289,
+          "target": 0
+        },
+        {
+          "apply_ns": 2174418,
+          "pick_ns": 227667,
+          "refresh_ns": 54064997,
+          "target": 999
+        },
+        {
+          "apply_ns": 2170334,
+          "pick_ns": 179709,
+          "refresh_ns": 52450371,
+          "target": 0
+        },
+        {
+          "apply_ns": 2190626,
+          "pick_ns": 229708,
+          "refresh_ns": 52612371,
+          "target": 999
+        },
+        {
+          "apply_ns": 2207168,
+          "pick_ns": 179166,
+          "refresh_ns": 53764247,
+          "target": 0
+        },
+        {
+          "apply_ns": 2182794,
+          "pick_ns": 236834,
+          "refresh_ns": 53578955,
+          "target": 999
+        },
+        {
+          "apply_ns": 2151334,
+          "pick_ns": 179667,
+          "refresh_ns": 53758830,
+          "target": 0
+        },
+        {
+          "apply_ns": 2156960,
+          "pick_ns": 232292,
+          "refresh_ns": 54011247,
+          "target": 999
+        },
+        {
+          "apply_ns": 2140710,
+          "pick_ns": 181666,
+          "refresh_ns": 53776372,
+          "target": 0
+        },
+        {
+          "apply_ns": 2171460,
+          "pick_ns": 228458,
+          "refresh_ns": 53151496,
+          "target": 999
+        },
+        {
+          "apply_ns": 2220585,
+          "pick_ns": 183250,
+          "refresh_ns": 54680581,
+          "target": 0
+        },
+        {
+          "apply_ns": 2181751,
+          "pick_ns": 227001,
+          "refresh_ns": 52891663,
+          "target": 999
+        },
+        {
+          "apply_ns": 2177752,
+          "pick_ns": 188459,
+          "refresh_ns": 53391788,
+          "target": 0
+        },
+        {
+          "apply_ns": 2165460,
+          "pick_ns": 227416,
+          "refresh_ns": 52780996,
+          "target": 999
+        },
+        {
+          "apply_ns": 2182585,
+          "pick_ns": 176417,
+          "refresh_ns": 51918078,
+          "target": 0
+        },
+        {
+          "apply_ns": 2189043,
+          "pick_ns": 217291,
+          "refresh_ns": 52643413,
+          "target": 999
+        },
+        {
+          "apply_ns": 2173585,
+          "pick_ns": 189167,
+          "refresh_ns": 51884246,
+          "target": 0
+        },
+        {
+          "apply_ns": 2154376,
+          "pick_ns": 221417,
+          "refresh_ns": 52667246,
+          "target": 999
+        },
+        {
+          "apply_ns": 2185627,
+          "pick_ns": 182583,
+          "refresh_ns": 53215496,
+          "target": 0
+        },
+        {
+          "apply_ns": 2170710,
+          "pick_ns": 222375,
+          "refresh_ns": 52906997,
+          "target": 999
+        },
+        {
+          "apply_ns": 2156501,
+          "pick_ns": 180708,
+          "refresh_ns": 52894121,
+          "target": 0
+        },
+        {
+          "apply_ns": 2288085,
+          "pick_ns": 250417,
+          "refresh_ns": 53181455,
+          "target": 999
+        },
+        {
+          "apply_ns": 2171377,
+          "pick_ns": 182917,
+          "refresh_ns": 54124997,
+          "target": 0
+        },
+        {
+          "apply_ns": 2189460,
+          "pick_ns": 224792,
+          "refresh_ns": 53171163,
+          "target": 999
+        },
+        {
+          "apply_ns": 2061835,
+          "pick_ns": 174958,
+          "refresh_ns": 53455705,
+          "target": 0
+        },
+        {
+          "apply_ns": 2144960,
+          "pick_ns": 228583,
+          "refresh_ns": 53837706,
+          "target": 999
+        },
+        {
+          "apply_ns": 2189918,
+          "pick_ns": 180208,
+          "refresh_ns": 54127372,
+          "target": 0
+        },
+        {
+          "apply_ns": 2179501,
+          "pick_ns": 219834,
+          "refresh_ns": 53321830,
+          "target": 999
+        },
+        {
+          "apply_ns": 2152751,
+          "pick_ns": 181375,
+          "refresh_ns": 53570038,
+          "target": 0
+        },
+        {
+          "apply_ns": 2195294,
+          "pick_ns": 227917,
+          "refresh_ns": 52738663,
+          "target": 999
+        },
+        {
+          "apply_ns": 2171502,
+          "pick_ns": 177126,
+          "refresh_ns": 53810955,
+          "target": 0
+        },
+        {
+          "apply_ns": 2192584,
+          "pick_ns": 225667,
+          "refresh_ns": 53331830,
+          "target": 999
+        },
+        {
+          "apply_ns": 2186335,
+          "pick_ns": 177209,
+          "refresh_ns": 53159330,
+          "target": 0
+        },
+        {
+          "apply_ns": 2305585,
+          "pick_ns": 275667,
+          "refresh_ns": 54573914,
+          "target": 999
+        },
+        {
+          "apply_ns": 2196794,
+          "pick_ns": 190500,
+          "refresh_ns": 54186289,
+          "target": 0
+        },
+        {
+          "apply_ns": 2194335,
+          "pick_ns": 241958,
+          "refresh_ns": 53995247,
+          "target": 999
+        },
+        {
+          "apply_ns": 2236377,
+          "pick_ns": 199250,
+          "refresh_ns": 55103873,
+          "target": 0
+        },
+        {
+          "apply_ns": 2188834,
+          "pick_ns": 228709,
+          "refresh_ns": 54095872,
+          "target": 999
+        },
+        {
+          "apply_ns": 2319793,
+          "pick_ns": 181334,
+          "refresh_ns": 53518705,
+          "target": 0
+        },
+        {
+          "apply_ns": 2172002,
+          "pick_ns": 236417,
+          "refresh_ns": 53009580,
+          "target": 999
+        },
+        {
+          "apply_ns": 2155627,
+          "pick_ns": 183333,
+          "refresh_ns": 53583913,
+          "target": 0
+        },
+        {
+          "apply_ns": 2112460,
+          "pick_ns": 252750,
+          "refresh_ns": 53483788,
+          "target": 999
+        },
+        {
+          "apply_ns": 2144294,
+          "pick_ns": 182500,
+          "refresh_ns": 52899788,
+          "target": 0
+        },
+        {
+          "apply_ns": 2191460,
+          "pick_ns": 237667,
+          "refresh_ns": 52312954,
+          "target": 999
+        },
+        {
+          "apply_ns": 2163794,
+          "pick_ns": 181000,
+          "refresh_ns": 52170787,
+          "target": 0
+        },
+        {
+          "apply_ns": 2237168,
+          "pick_ns": 254042,
+          "refresh_ns": 54025288,
+          "target": 999
+        },
+        {
+          "apply_ns": 2181876,
+          "pick_ns": 183584,
+          "refresh_ns": 52747121,
+          "target": 0
+        },
+        {
+          "apply_ns": 2212418,
+          "pick_ns": 240542,
+          "refresh_ns": 54401831,
+          "target": 999
+        },
+        {
+          "apply_ns": 2174043,
+          "pick_ns": 187625,
+          "refresh_ns": 53227330,
+          "target": 0
+        },
+        {
+          "apply_ns": 2259543,
+          "pick_ns": 245583,
+          "refresh_ns": 52584038,
+          "target": 999
+        },
+        {
+          "apply_ns": 2175668,
+          "pick_ns": 186000,
+          "refresh_ns": 53067038,
+          "target": 0
+        },
+        {
+          "apply_ns": 2194752,
+          "pick_ns": 244250,
+          "refresh_ns": 53292621,
+          "target": 999
+        },
+        {
+          "apply_ns": 2165501,
+          "pick_ns": 196666,
+          "refresh_ns": 53183329,
+          "target": 0
+        },
+        {
+          "apply_ns": 2264460,
+          "pick_ns": 233084,
+          "refresh_ns": 53462288,
+          "target": 999
+        },
+        {
+          "apply_ns": 2173169,
+          "pick_ns": 184292,
+          "refresh_ns": 53198038,
+          "target": 0
+        },
+        {
+          "apply_ns": 2179210,
+          "pick_ns": 226209,
+          "refresh_ns": 53453038,
+          "target": 999
+        },
+        {
+          "apply_ns": 2341252,
+          "pick_ns": 209626,
+          "refresh_ns": 54974872,
+          "target": 0
+        },
+        {
+          "apply_ns": 2161543,
+          "pick_ns": 243000,
+          "refresh_ns": 54406789,
+          "target": 999
+        },
+        {
+          "apply_ns": 2157543,
+          "pick_ns": 179875,
+          "refresh_ns": 53532455,
+          "target": 0
+        },
+        {
+          "apply_ns": 2188793,
+          "pick_ns": 236125,
+          "refresh_ns": 53133413,
+          "target": 999
+        },
+        {
+          "apply_ns": 2140919,
+          "pick_ns": 189875,
+          "refresh_ns": 53823914,
+          "target": 0
+        },
+        {
+          "apply_ns": 2238002,
+          "pick_ns": 228542,
+          "refresh_ns": 54212455,
+          "target": 999
+        },
+        {
+          "apply_ns": 2189002,
+          "pick_ns": 175709,
+          "refresh_ns": 53989413,
+          "target": 0
+        },
+        {
+          "apply_ns": 2173585,
+          "pick_ns": 224083,
+          "refresh_ns": 53320329,
+          "target": 999
+        },
+        {
+          "apply_ns": 2164543,
+          "pick_ns": 178042,
+          "refresh_ns": 53707704,
+          "target": 0
+        },
+        {
+          "apply_ns": 2172960,
+          "pick_ns": 227708,
+          "refresh_ns": 53368121,
+          "target": 999
+        },
+        {
+          "apply_ns": 2185085,
+          "pick_ns": 186209,
+          "refresh_ns": 54065497,
+          "target": 0
+        },
+        {
+          "apply_ns": 2108376,
+          "pick_ns": 230292,
+          "refresh_ns": 53041705,
+          "target": 999
+        },
+        {
+          "apply_ns": 2220377,
+          "pick_ns": 191042,
+          "refresh_ns": 55725040,
+          "target": 0
+        },
+        {
+          "apply_ns": 2199627,
+          "pick_ns": 236417,
+          "refresh_ns": 54436039,
+          "target": 999
+        },
+        {
+          "apply_ns": 2191877,
+          "pick_ns": 180750,
+          "refresh_ns": 54218205,
+          "target": 0
+        },
+        {
+          "apply_ns": 2211210,
+          "pick_ns": 228292,
+          "refresh_ns": 53891246,
+          "target": 999
+        },
+        {
+          "apply_ns": 2176002,
+          "pick_ns": 179000,
+          "refresh_ns": 54044955,
+          "target": 0
+        },
+        {
+          "apply_ns": 2203793,
+          "pick_ns": 242041,
+          "refresh_ns": 55617373,
+          "target": 999
+        },
+        {
+          "apply_ns": 2182251,
+          "pick_ns": 183334,
+          "refresh_ns": 53829372,
+          "target": 0
+        },
+        {
+          "apply_ns": 2234877,
+          "pick_ns": 235333,
+          "refresh_ns": 54350538,
+          "target": 999
+        }
+      ]
+    },
+    {
+      "after": {
+        "process_hwm_kib": 294608,
+        "rss_kib": 294608
+      },
+      "before": {
+        "process_hwm_kib": 281032,
+        "rss_kib": 281032
+      },
+      "profiles": 4096,
+      "samples": [
+        {
+          "apply_ns": 8661839,
+          "pick_ns": 267583,
+          "refresh_ns": 78254431,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8835590,
+          "pick_ns": 245167,
+          "refresh_ns": 78137806,
+          "target": 0
+        },
+        {
+          "apply_ns": 8745714,
+          "pick_ns": 282667,
+          "refresh_ns": 78991472,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8697131,
+          "pick_ns": 220875,
+          "refresh_ns": 77536430,
+          "target": 0
+        },
+        {
+          "apply_ns": 8687381,
+          "pick_ns": 294083,
+          "refresh_ns": 78789472,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8746006,
+          "pick_ns": 214625,
+          "refresh_ns": 79441931,
+          "target": 0
+        },
+        {
+          "apply_ns": 8395423,
+          "pick_ns": 320834,
+          "refresh_ns": 79725057,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8743381,
+          "pick_ns": 212542,
+          "refresh_ns": 78819223,
+          "target": 0
+        },
+        {
+          "apply_ns": 8777089,
+          "pick_ns": 289208,
+          "refresh_ns": 79995307,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8679590,
+          "pick_ns": 214667,
+          "refresh_ns": 79149014,
+          "target": 0
+        },
+        {
+          "apply_ns": 8675256,
+          "pick_ns": 293542,
+          "refresh_ns": 79323432,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8718798,
+          "pick_ns": 223666,
+          "refresh_ns": 79235348,
+          "target": 0
+        },
+        {
+          "apply_ns": 8734839,
+          "pick_ns": 287251,
+          "refresh_ns": 79005473,
+          "target": 4095
+        },
+        {
+          "apply_ns": 9005798,
+          "pick_ns": 269250,
+          "refresh_ns": 80034140,
+          "target": 0
+        },
+        {
+          "apply_ns": 8733339,
+          "pick_ns": 285834,
+          "refresh_ns": 79432098,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8747756,
+          "pick_ns": 233792,
+          "refresh_ns": 79041764,
+          "target": 0
+        },
+        {
+          "apply_ns": 8700715,
+          "pick_ns": 290750,
+          "refresh_ns": 79791598,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8720714,
+          "pick_ns": 216792,
+          "refresh_ns": 80249265,
+          "target": 0
+        },
+        {
+          "apply_ns": 8778714,
+          "pick_ns": 304125,
+          "refresh_ns": 78733264,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8714173,
+          "pick_ns": 219833,
+          "refresh_ns": 79569931,
+          "target": 0
+        },
+        {
+          "apply_ns": 8963840,
+          "pick_ns": 293667,
+          "refresh_ns": 79083931,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8728881,
+          "pick_ns": 222333,
+          "refresh_ns": 78884931,
+          "target": 0
+        },
+        {
+          "apply_ns": 8693131,
+          "pick_ns": 315125,
+          "refresh_ns": 80014307,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8861007,
+          "pick_ns": 267750,
+          "refresh_ns": 81123932,
+          "target": 0
+        },
+        {
+          "apply_ns": 8720798,
+          "pick_ns": 287334,
+          "refresh_ns": 79327264,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8737048,
+          "pick_ns": 228625,
+          "refresh_ns": 79061639,
+          "target": 0
+        },
+        {
+          "apply_ns": 8818839,
+          "pick_ns": 318792,
+          "refresh_ns": 79846431,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8753381,
+          "pick_ns": 226916,
+          "refresh_ns": 79291014,
+          "target": 0
+        },
+        {
+          "apply_ns": 8753923,
+          "pick_ns": 292834,
+          "refresh_ns": 79773598,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8393298,
+          "pick_ns": 222209,
+          "refresh_ns": 79604098,
+          "target": 0
+        },
+        {
+          "apply_ns": 8805090,
+          "pick_ns": 316459,
+          "refresh_ns": 81070724,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8851548,
+          "pick_ns": 227917,
+          "refresh_ns": 79595056,
+          "target": 0
+        },
+        {
+          "apply_ns": 8779673,
+          "pick_ns": 299042,
+          "refresh_ns": 79441139,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8813631,
+          "pick_ns": 221334,
+          "refresh_ns": 78920347,
+          "target": 0
+        },
+        {
+          "apply_ns": 8799715,
+          "pick_ns": 297000,
+          "refresh_ns": 78907723,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8770089,
+          "pick_ns": 221750,
+          "refresh_ns": 78864556,
+          "target": 0
+        },
+        {
+          "apply_ns": 8743381,
+          "pick_ns": 295751,
+          "refresh_ns": 78265597,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8727298,
+          "pick_ns": 225209,
+          "refresh_ns": 78468139,
+          "target": 0
+        },
+        {
+          "apply_ns": 9249048,
+          "pick_ns": 372417,
+          "refresh_ns": 79486348,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8775798,
+          "pick_ns": 250542,
+          "refresh_ns": 80530265,
+          "target": 0
+        },
+        {
+          "apply_ns": 8850465,
+          "pick_ns": 310334,
+          "refresh_ns": 81106016,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8885590,
+          "pick_ns": 262291,
+          "refresh_ns": 80067140,
+          "target": 0
+        },
+        {
+          "apply_ns": 8761506,
+          "pick_ns": 299417,
+          "refresh_ns": 80076473,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8762756,
+          "pick_ns": 225459,
+          "refresh_ns": 80085723,
+          "target": 0
+        },
+        {
+          "apply_ns": 8300381,
+          "pick_ns": 322458,
+          "refresh_ns": 79587014,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8823297,
+          "pick_ns": 219501,
+          "refresh_ns": 80416973,
+          "target": 0
+        },
+        {
+          "apply_ns": 8823422,
+          "pick_ns": 312459,
+          "refresh_ns": 80354307,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8836590,
+          "pick_ns": 228250,
+          "refresh_ns": 81999725,
+          "target": 0
+        },
+        {
+          "apply_ns": 8746590,
+          "pick_ns": 306084,
+          "refresh_ns": 79376806,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8779465,
+          "pick_ns": 238625,
+          "refresh_ns": 79852014,
+          "target": 0
+        },
+        {
+          "apply_ns": 8819798,
+          "pick_ns": 293625,
+          "refresh_ns": 80647266,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8937757,
+          "pick_ns": 265750,
+          "refresh_ns": 79424098,
+          "target": 0
+        },
+        {
+          "apply_ns": 8859214,
+          "pick_ns": 298834,
+          "refresh_ns": 80274849,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8776173,
+          "pick_ns": 230042,
+          "refresh_ns": 80283932,
+          "target": 0
+        },
+        {
+          "apply_ns": 8778381,
+          "pick_ns": 305917,
+          "refresh_ns": 79783306,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8816548,
+          "pick_ns": 230750,
+          "refresh_ns": 82548016,
+          "target": 0
+        },
+        {
+          "apply_ns": 8972007,
+          "pick_ns": 378334,
+          "refresh_ns": 80620807,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8851714,
+          "pick_ns": 238917,
+          "refresh_ns": 80939515,
+          "target": 0
+        },
+        {
+          "apply_ns": 8887339,
+          "pick_ns": 300417,
+          "refresh_ns": 81768725,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8814548,
+          "pick_ns": 228167,
+          "refresh_ns": 81072640,
+          "target": 0
+        },
+        {
+          "apply_ns": 8870631,
+          "pick_ns": 328084,
+          "refresh_ns": 81418598,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8901506,
+          "pick_ns": 271292,
+          "refresh_ns": 80110307,
+          "target": 0
+        },
+        {
+          "apply_ns": 8783590,
+          "pick_ns": 295708,
+          "refresh_ns": 79196431,
+          "target": 4095
+        },
+        {
+          "apply_ns": 9080506,
+          "pick_ns": 285000,
+          "refresh_ns": 80972599,
+          "target": 0
+        },
+        {
+          "apply_ns": 8869131,
+          "pick_ns": 306875,
+          "refresh_ns": 81889682,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8893382,
+          "pick_ns": 236167,
+          "refresh_ns": 81836474,
+          "target": 0
+        },
+        {
+          "apply_ns": 8843173,
+          "pick_ns": 317125,
+          "refresh_ns": 79752847,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8886298,
+          "pick_ns": 234125,
+          "refresh_ns": 80013890,
+          "target": 0
+        },
+        {
+          "apply_ns": 8893048,
+          "pick_ns": 317708,
+          "refresh_ns": 81240474,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8715964,
+          "pick_ns": 230208,
+          "refresh_ns": 79755514,
+          "target": 0
+        },
+        {
+          "apply_ns": 8881006,
+          "pick_ns": 325792,
+          "refresh_ns": 79881598,
+          "target": 4095
+        },
+        {
+          "apply_ns": 9182756,
+          "pick_ns": 246792,
+          "refresh_ns": 81772057,
+          "target": 0
+        },
+        {
+          "apply_ns": 8927298,
+          "pick_ns": 323208,
+          "refresh_ns": 81894683,
+          "target": 4095
+        },
+        {
+          "apply_ns": 9027798,
+          "pick_ns": 249667,
+          "refresh_ns": 82236349,
+          "target": 0
+        },
+        {
+          "apply_ns": 8827923,
+          "pick_ns": 314334,
+          "refresh_ns": 79943765,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8871673,
+          "pick_ns": 230333,
+          "refresh_ns": 80366224,
+          "target": 0
+        },
+        {
+          "apply_ns": 8835506,
+          "pick_ns": 307292,
+          "refresh_ns": 80400223,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8824673,
+          "pick_ns": 228125,
+          "refresh_ns": 79331389,
+          "target": 0
+        },
+        {
+          "apply_ns": 8856839,
+          "pick_ns": 303917,
+          "refresh_ns": 79427014,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8848839,
+          "pick_ns": 237250,
+          "refresh_ns": 79671598,
+          "target": 0
+        },
+        {
+          "apply_ns": 8879047,
+          "pick_ns": 311667,
+          "refresh_ns": 81853599,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8860423,
+          "pick_ns": 234000,
+          "refresh_ns": 79868890,
+          "target": 0
+        },
+        {
+          "apply_ns": 8367298,
+          "pick_ns": 328416,
+          "refresh_ns": 79705931,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8929298,
+          "pick_ns": 242375,
+          "refresh_ns": 79200264,
+          "target": 0
+        },
+        {
+          "apply_ns": 8886089,
+          "pick_ns": 297167,
+          "refresh_ns": 79996390,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8958756,
+          "pick_ns": 253000,
+          "refresh_ns": 81081390,
+          "target": 0
+        },
+        {
+          "apply_ns": 8793173,
+          "pick_ns": 295458,
+          "refresh_ns": 80228598,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8880632,
+          "pick_ns": 224542,
+          "refresh_ns": 80259640,
+          "target": 0
+        },
+        {
+          "apply_ns": 8814423,
+          "pick_ns": 306876,
+          "refresh_ns": 80191515,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8776840,
+          "pick_ns": 237709,
+          "refresh_ns": 79223430,
+          "target": 0
+        },
+        {
+          "apply_ns": 8853881,
+          "pick_ns": 296375,
+          "refresh_ns": 80149557,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8608464,
+          "pick_ns": 273875,
+          "refresh_ns": 79932014,
+          "target": 0
+        },
+        {
+          "apply_ns": 8804631,
+          "pick_ns": 296041,
+          "refresh_ns": 80027473,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8962214,
+          "pick_ns": 236333,
+          "refresh_ns": 82281183,
+          "target": 0
+        },
+        {
+          "apply_ns": 8865631,
+          "pick_ns": 329584,
+          "refresh_ns": 80947473,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8928089,
+          "pick_ns": 246875,
+          "refresh_ns": 80083389,
+          "target": 0
+        },
+        {
+          "apply_ns": 9092631,
+          "pick_ns": 424251,
+          "refresh_ns": 81004432,
+          "target": 4095
+        },
+        {
+          "apply_ns": 8979631,
+          "pick_ns": 249500,
+          "refresh_ns": 81928516,
+          "target": 0
+        },
+        {
+          "apply_ns": 8911840,
+          "pick_ns": 328250,
+          "refresh_ns": 81234432,
+          "target": 4095
+        },
+        {
+          "apply_ns": 9058340,
+          "pick_ns": 260542,
+          "refresh_ns": 80084306,
+          "target": 0
+        },
+        {
+          "apply_ns": 9603007,
+          "pick_ns": 434167,
+          "refresh_ns": 80321431,
+          "target": 4095
+        }
+      ]
+    }
+  ],
+  "samples_per_size": 101,
+  "sha256": {
+    "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+    "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+    "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+    "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+    "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+  },
+  "test_runtime_sha256": {
+    "qemu-x86_64": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226"
+  },
+  "test_sha256": "c6158001a7a23b6eb70f78add5898b9b025dd660affeae69e7f3d7fcdf087d34",
+  "version": "0.1.0-2",
+  "warmup_pairs_after_initial_fill": 5
+}

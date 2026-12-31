@@ -12,7 +12,8 @@ struct VPNImportTests {
     }
 
     private let userID = "9ab4e4b7-75ec-4335-be99-6b05112b9f08"
-    private let realityKey = "2VmhV5ujL2z_dNhZkXh90iBT9J419AOOFFJFpX2M4C0"
+    private let realityKey = Data(repeating: 7, count: 32).base64EncodedString()
+        .replacingOccurrences(of: "=", with: "")
 
     private func fixtures() throws -> [String] {
         let legacyVMess: [String: Any] = ["v": "2", "ps": "Тест VMess", "add": "v.example", "port": 443,

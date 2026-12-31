@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="ru" data-os="linux" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Flow • Интерактивный макет</title>
+<style>
+:root {
+  color-scheme:light; --desk:#dfe7ea; --paper:#fff; --rail:#f2f4f6; --soft:#f4f6f8; --subtle:#e8edf0;
+  --ink:#19232e; --muted:#59636d; --edge:#dce1e5; --control:#7b8793; --focus:#0863cc; --action:#0863cc;
+  --on-action:#fff; --active:#dbe8f9; --active-ink:#104f96; --receive:#007986; --send:#514cc9;
+  --ok:#196845; --ok-panel:#e7f6ed; --warn:#894209; --warn-panel:#fff1db; --bad:#a52d3a; --bad-panel:#fcecee;
+  --shadow:0 12px 32px rgb(21 42 57 / .12),0 3px 7px rgb(21 42 57 / .07); --radius:11px; --control-r:8px;
+  --switch:180ms; --feedback:110ms; --fade:150ms; --move:cubic-bezier(.22,1,.36,1);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+:root[data-theme=dark] {
+  color-scheme:dark; --desk:#11171c; --paper:#1d2228; --rail:#252b32; --soft:#272e36; --subtle:#343e4a;
+  --ink:#f2f5fa; --muted:#bbc3cf; --edge:#404952; --control:#8898aa; --focus:#90beff; --action:#90beff;
+  --on-action:#12273d; --active:#2b4667; --active-ink:#e0edff; --receive:#8adde7; --send:#aca5ff;
+  --ok:#86e2af; --ok-panel:#203b33; --warn:#ffc483; --warn-panel:#493526; --bad:#ffacb4; --bad-panel:#492932;
+  --shadow:0 14px 36px rgb(0 0 0 / .26),0 2px 6px rgb(0 0 0 / .25);
+}
+:root[data-os=mac] { --radius:14px; --control-r:7px; font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif }
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--desk); font-variant-numeric:tabular-nums }
+[hidden] { display:none!important }
+svg { display:inline-block; flex:none; vertical-align:middle; width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
+button,input,select { color:inherit; font:inherit; min-width:0 }
+button,select,input[type=range],label:has(input[type=checkbox]) { cursor:pointer; touch-action:manipulation }
+button,select { font-weight:550; border:0; border-radius:var(--control-r); background:var(--subtle); min-height:34px; padding:6px 12px; font-size:.91rem }
+button { display:inline-flex; justify-content:center; align-items:center; gap:7px; transition:background-color var(--feedback) ease-out, color var(--feedback) ease-out; text-wrap:balance }
+button:not(:disabled):active { background:var(--edge) }
+button:disabled,select:disabled { cursor:default; opacity:.58 }
+input[type=text],input[type=number],input[type=search],select.formfield { width:100%; min-height:40px; border:1px solid var(--control); border-radius:var(--control-r); background:var(--paper); padding:7px 10px; font-size:1rem; font-weight:400 }
+input::placeholder { color:var(--muted); opacity:1 }
+input[type=checkbox] { accent-color:var(--action); width:17px; height:17px; margin:0 }
+select { max-width:100%; text-overflow:ellipsis }
+button.primary { background:var(--action); color:var(--on-action) }
+button.primary:not(:disabled):active { background:var(--active-ink); color:var(--paper) }
+button.quiet { background:transparent }
+button.link { background:transparent; color:var(--focus); padding:4px 3px; justify-content:flex-start }
+button.bad { background:var(--bad-panel); color:var(--bad) }
+button.icon { padding:5px; width:34px; min-width:34px; height:34px }
+button.icon svg { width:18px; height:18px }
+button svg { width:17px; height:17px }
+a { text-underline-offset:3px; color:var(--focus) }
+:focus-visible { outline:3px solid var(--focus); outline-offset:3px; z-index:2 }
+input:focus-visible { outline-offset:1px }
+button,input,select,a { scroll-margin-block:14px }
+::selection { color:var(--active-ink); background:var(--active) }
+:root[data-os=mac] button:not(.navitem,.appname,.bare,.switcher,.icon) { min-height:29px; padding-block:4px }
+.row,.split,.brand,.controls,.head,.togrow,.navitem,.line,.legend { display:flex; align-items:center; gap:10px }
+.split,.head,.togrow { justify-content:space-between }
+.row,.split,.controls { flex-wrap:wrap }
+.row>*:not(svg),.split>*,.head>*,.line>*,.togrow>* { min-width:0 }
+.grow { flex:1 }
+.nowrap { white-space:nowrap; flex-shrink:0 }
+.compact { font-size:.88rem }
+h1,h2,h3,p { margin:0; overflow-wrap:anywhere }
+h1,h2,h3 { line-height:1.23; text-wrap:balance; letter-spacing:-.018em; font-weight:660 }
+h1 { font-size:1.28rem }
+h2 { font-size:1.11rem }
+h3 { font-size:1rem }
+small,.muted { color:var(--muted) }
+small { font-size:.84rem; line-height:1.45 }
+.line>svg { flex-shrink:0 }
+.mark { width:30px; height:30px; color:var(--receive); stroke-width:2.2 }
+.brand { gap:9px; font-size:1.29rem; font-weight:720; letter-spacing:-.025em }
+.lab { max-width:1170px; margin:auto; padding:20px 22px 18px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap }
+.lab .caption { display:flex; align-items:center; gap:12px; font-size:.91rem }
+.lab .caption a { color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-weight:600 }
+.lab .caption a svg { width:16px }
+.lab .caption span { padding-left:12px; border-left:1px solid var(--control); color:var(--muted) }
+.lab .controls { gap:8px }
+.lab select,.lab button.icon { background:var(--paper) }
+.lab select { max-width:217px }
+.segment { display:inline-flex; align-items:center; flex:0 0 auto; max-width:100%; border-radius:10px; padding:3px; background:var(--subtle); position:relative; isolation:isolate; --n:2; --pos:0 }
+.segment::before { content:""; position:absolute; inset:3px auto 3px 3px; width:calc((100% - 6px)/var(--n)); background:var(--paper); border-radius:7px; transform:translateX(calc(var(--pos) * 100%)); box-shadow:0 1px 3px rgb(0 0 0 / .13); transition:transform var(--switch) var(--move); z-index:-1 }
+.segment button,.segment button:not(:disabled):active { flex:1 1 0; white-space:nowrap; min-height:29px; font-size:.88rem; line-height:1.3; font-weight:500; background:transparent; color:var(--muted); padding:5px 10px }
+.segment button[aria-checked=true] { color:var(--ink); font-weight:650 }
+.segment button[role=radio] { display:grid; place-items:center; gap:0 }
+.segment button[role=radio]::after { content:attr(data-caption); height:0; visibility:hidden; font-weight:650; overflow:hidden }
+.segment.equal { display:grid; grid-template-columns:repeat(var(--n),1fr) }
+.lab .segment { background:var(--subtle) }
+.lab .caption span,.foot>span { color:color-mix(in srgb,var(--ink) 24%,var(--muted)) }
+.shell { max-width:1170px; margin:auto; padding:0 22px }
+.window { margin-inline:auto; display:grid; grid-template-columns:215px minmax(0,1fr); min-height:710px; border-radius:var(--radius); background:var(--paper); box-shadow:var(--shadow); overflow:clip }
+aside { background:var(--rail); padding:0 12px 14px; display:flex; flex-direction:column; gap:4px; border-right:1px solid var(--edge) }
+aside .brand { min-height:62px; padding:0 11px 1px }
+aside nav { display:flex; flex-direction:column; gap:4px; margin-top:11px }
+.navitem { width:100%; min-height:42px; justify-content:flex-start; padding:9px 12px; gap:11px; background:transparent; font-size:.96rem; font-weight:500 }
+.navitem svg { width:19px; height:19px }
+.navitem[aria-current=page] { background:var(--active); color:var(--active-ink); font-weight:650 }
+.sidebottom { margin-top:auto; padding-top:50px }
+.sidehint { font-size:.8rem; color:var(--muted); padding:14px 12px 3px; line-height:1.55 }
+.sidehint .line { gap:7px }
+.sidehint svg { width:15px; height:15px }
+.main { min-width:0; container-type:inline-size }
+.head { min-height:62px; gap:12px; padding:12px 18px 12px 28px; border-bottom:1px solid var(--edge) }
+.head .controls { gap:8px; flex-wrap:nowrap }
+.head .icon { border-radius:50% }
+#menu { display:none }
+.main>section { padding:22px 28px 25px; max-width:990px; margin:auto }
+.piece { margin-top:24px }
+.piece>.split:first-child,.piece>h2:first-child { margin-bottom:11px }
+.chunk { background:var(--soft); border-radius:var(--radius); padding:0 16px }
+.togrow,.item { padding:14px 0; gap:14px; border-bottom:1px solid var(--edge) }
+.item:last-child,.togrow:last-child { border-bottom:0 }
+.togrow p,.item p { margin-top:3px }
+.togrow small,.item small { display:block; margin-top:3px }
+.item { display:flex; align-items:center }
+.item .grow { min-width:0 }
+.item .grow strong { overflow-wrap:anywhere }
+.item button { flex-shrink:0 }
+.item .appglyph { margin-right:1px }
+.status { display:flex; gap:13px; align-items:center; padding:0 0 19px; border-bottom:1px solid var(--edge) }
+.stamp { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; flex:none; background:var(--subtle); color:var(--muted) }
+.stamp svg { width:24px; height:24px }
+.ok { color:var(--ok) }
+.warn { color:var(--warn) }
+.err { color:var(--bad) }
+.stamp.ok { background:var(--ok-panel) }
+.stamp.warn { background:var(--warn-panel) }
+.stamp.err { background:var(--bad-panel) }
+.status .grow { min-width:0 }
+.status strong { font-size:1.035rem; font-weight:650; overflow-wrap:anywhere }
+.status p { font-size:.9rem; margin-top:2px }
+.status button { flex-shrink:0; min-width:130px }
+.notice { padding:13px 15px; font-size:.93rem; display:flex; align-items:flex-start; gap:11px; margin:13px 0 0; border-radius:var(--control-r); background:var(--active); color:var(--active-ink) }
+.notice.err { color:var(--bad); background:var(--bad-panel) }
+.notice.warn { color:var(--warn); background:var(--warn-panel) }
+.notice.ok { color:var(--ok); background:var(--ok-panel) }
+.notice.neutral { background:var(--soft); color:var(--muted) }
+.notice>svg { margin-top:1px; width:18px; height:18px }
+.notice .grow { min-width:0; overflow-wrap:anywhere }
+.note { font-size:.88rem; color:var(--muted); margin:9px 0 0; line-height:1.55 }
+.metrics { display:flex; justify-content:space-between; align-items:flex-end; padding:20px 0 5px; gap:18px }
+.metrics .metric { min-width:112px }
+.metric .line { font-size:.91rem; gap:6px; font-weight:550 }
+.metric .line svg { width:16px; height:16px; stroke-width:2.15 }
+.metric strong { display:block; font-size:1.88rem; font-weight:610; line-height:1.28; letter-spacing:-.035em; margin-top:2px }
+.metric strong span { font-size:.91rem; font-weight:500; color:var(--muted); letter-spacing:0 }
+.down { color:var(--receive) }
+.up { color:var(--send) }
+.sample-line { width:20px; border-top:2px solid currentColor; margin-left:3px }
+.up .sample-line { border-top-style:dashed }
+.metrics-side { margin-left:auto; text-align:right; font-size:.85rem; color:var(--muted); padding-bottom:4px }
+.plot { position:relative; touch-action:pan-y; margin-top:7px; --plotH:144px }
+.plot svg { width:100%; display:block; height:var(--plotH); overflow:visible; stroke-width:1.9; stroke-linejoin:round }
+.plot .grid { stroke:var(--edge); stroke-width:1; stroke-dasharray:3 5 }
+.plot .baseline { stroke:var(--edge); stroke-width:1 }
+.plot input { margin:0; padding:0; position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:crosshair }
+.plot:has(input:focus-visible) { outline:2px solid var(--focus); outline-offset:4px; border-radius:6px }
+.axis { display:flex; justify-content:space-between; color:var(--muted); margin-top:7px; font-size:.8rem }
+.inspector { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:9px; min-height:26px; font-size:.86rem }
+.inspector button { min-height:26px; padding:2px 4px }
+.table { margin-top:7px; font-size:.935rem }
+.tr { display:grid; grid-template-columns:minmax(135px,1.3fr) minmax(112px,1fr) minmax(85px,.72fr) minmax(85px,.72fr) 34px; gap:10px; align-items:center; width:100%; padding:8px 0; border-bottom:1px solid var(--edge) }
+.tr:last-child { border-bottom:none }
+.tr.headrow { font-size:.81rem; color:var(--muted); padding:7px 0; font-weight:550 }
+.tr .num { justify-self:end; text-align:right; white-space:nowrap }
+.tr .route { overflow-wrap:anywhere; display:flex; align-items:center; gap:6px; font-size:.87rem }
+.tr .route svg { width:15px; height:15px; color:var(--muted) }
+.tr .route svg.via { color:var(--ok) }
+.appname { display:flex; align-items:center; justify-content:flex-start; font:inherit; font-weight:550; text-align:left; background:transparent; border-radius:7px; padding:3px 0; gap:9px; min-width:0 }
+.appglyph { display:inline-grid; width:30px; height:30px; place-items:center; background:var(--soft); color:var(--focus); border-radius:8px; flex:none }
+.appglyph svg { width:18px; height:18px; stroke-width:1.95 }
+.appglyph.g1 { color:var(--send) }
+.appglyph.g2 { color:var(--receive) }
+.appglyph.g3 { color:var(--warn) }
+.appglyph.g4 { color:var(--muted) }
+.appname .txt { overflow-wrap:anywhere }
+.minitext { display:block; font-size:.81rem; color:var(--muted); font-weight:400 }
+.switcher { width:45px; flex:none; padding:0; background:var(--control); height:26px; min-height:26px; border-radius:15px; display:flex; justify-content:flex-start; align-items:center; transition:background-color var(--fade) ease-out }
+.switcher:before { content:""; display:block; width:20px; height:20px; border-radius:50%; background:var(--paper); transform:translateX(3px); transition:transform var(--switch) var(--move); box-shadow:0 1px 2px rgb(0 0 0 / .16) }
+.switcher[aria-checked=true] { background:var(--action) }
+.switcher[aria-checked=true]::before { transform:translateX(22px) }
+.switcher[aria-checked=false]::before { background:white }
+[data-theme=dark] .switcher[aria-checked=false]::before { background:var(--paper) }
+.field { display:block; font-size:.91rem; font-weight:600; min-width:0 }
+.field>span { display:block; margin:0 0 5px }
+.fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; margin:13px 0 16px }
+.wide { grid-column:1 / -1 }
+.check { display:flex; gap:8px; align-items:center; font-size:.93rem; font-weight:500 }
+.choice { width:100%; text-align:left; background:transparent; display:flex; gap:12px; padding:12px 4px; justify-content:flex-start; line-height:1.4; font-weight:500; border-bottom:1px solid var(--edge); border-radius:0 }
+.choice:last-child { border-bottom:0 }
+.choice[aria-pressed=true] .circle { border:5px solid var(--action) }
+.circle { width:17px; height:17px; border:1.5px solid var(--control); border-radius:50%; flex:none }
+.choice .grow { min-width:0; overflow-wrap:anywhere }
+.choice small { display:block; margin-top:3px }
+.preview { display:flex; gap:10px; align-items:center; padding:11px 0; border-bottom:1px solid var(--edge) }
+.preview:last-child { border-bottom:0 }
+.preview span { flex:1; min-width:0; overflow-wrap:anywhere }
+.preview strong { font-weight:600; text-align:right; overflow-wrap:anywhere; max-width:48% }
+.preview svg { width:17px; height:17px; color:var(--muted) }
+.meter { margin:9px 0 5px; background:var(--edge); border-radius:5px; height:6px; overflow:hidden }
+.meter span { display:block; background:var(--receive); height:100% }
+.empty { text-align:center; margin:40px auto; max-width:420px; display:grid; justify-items:center; gap:12px }
+.empty>svg { width:38px; height:38px; color:var(--muted) }
+.empty p { font-size:.94rem; color:var(--muted) }
+.foot { max-width:1170px; padding:16px 22px 28px; font-size:.845rem; color:var(--muted); margin:auto; gap:12px }
+.foot button { background:transparent; color:var(--ink); font-size:.85rem; min-height:30px; padding:3px }
+.short { width:min(440px,100%); background:var(--paper); border-radius:18px; box-shadow:var(--shadow); margin:0 auto; padding:18px 21px 14px }
+.short .brand { font-size:1.15rem }
+.short .status { padding:10px 0; border-top:1px solid var(--edge); margin-top:8px; flex-wrap:wrap; gap:10px }
+.short .status .grow { flex-basis:160px }
+.short .status button { min-width:102px }
+.short .status .stamp { width:33px; height:33px }
+.short .status .stamp svg { width:19px; height:19px }
+.short .metrics { padding-top:10px; gap:10px }
+.short .metric { flex:1 }
+.short .metric strong { font-size:1.63rem }
+.short .plot { --plotH:57px }
+.short .piece { margin-top:9px }
+.short .tr { grid-template-columns:minmax(0,1fr) 82px 82px 27px; padding:3px 0; gap:6px; font-size:.84rem }
+.short .tr .icon { width:27px; min-width:27px; height:28px; min-height:28px }
+.short .tr.headrow { font-size:.77rem }
+.short .tr .route { display:none }
+.short .piece>.split:first-child { margin-bottom:3px }
+.short .appglyph { width:25px; height:25px }
+.short .appglyph svg { width:16px; height:16px }
+.short .appname { min-height:29px }
+.quicknav { padding:13px 0 0; border-top:1px solid var(--edge); display:grid; grid-template-columns:repeat(4,1fr); gap:1px; margin-top:11px }
+.quicknav button { flex-direction:column; gap:5px; padding:5px 1px; font-size:.77rem; background:transparent; color:var(--muted) }
+.quicknav svg { width:20px; height:20px }
+.short .status p { font-size:.82rem }
+.short .inspector { font-size:.81rem; min-height:20px; margin-top:4px }
+.short .quicknav { margin-top:6px; padding-top:7px }
+.short .note { margin-top:4px; font-size:.81rem }
+.segment[data-seg=os] button { padding-inline:11px }
+.segment[data-seg=mode] button { padding-inline:10px }
+.short .status p { line-height:1.32 }
+.short .axis { margin-top:4px }
+.short .table { margin-top:3px }
+.main .head h1:focus,.shell:focus { outline:none }
+.stamp .spinner { display:inline-block }
+.tr .appname .txt { text-align:left }
+.tr .route .via { color:var(--ok) }
+.tr .num { letter-spacing:-.01em }
+.tr .mini-path { display:none }
+.quicknav button { overflow-wrap:anywhere }
+.inline-title { display:flex; align-items:center; gap:8px }
+.inline-title svg { width:16px; height:16px }
+.choice:disabled,.switcher:disabled { opacity:1 }
+.choice:disabled .circle { border-color:var(--control) }
+.choice:disabled[aria-pressed=true] .circle { border-color:var(--action) }
+.choice:disabled[aria-pressed=false] { color:var(--muted) }
+.choice:disabled[aria-pressed=true] .grow { font-weight:650 }
+button[disabled] { opacity:1; color:var(--muted); background:var(--soft) }
+.choice[disabled],.link[disabled] { background:transparent }
+.switcher[disabled]:not([aria-checked=true]) { background:var(--control) }
+button.primary[disabled] { background:var(--subtle); color:var(--muted) }
+button.quiet[disabled] { background:transparent }
+.short .icon { flex-shrink:0 }
+.status button:disabled { background:var(--subtle) }
+.chipframe { font-size:.86rem; padding:9px 12px; margin:0 0 12px; background:var(--soft); border-radius:8px }
+body:has(dialog[open]) { overflow:hidden }
+.skip { position:absolute; top:-90px; left:15px; background:var(--paper); padding:12px; z-index:20 }
+.skip:focus { top:10px }
+dialog { padding:0; max-width:min(485px,calc(100vw - 28px)); width:100%; margin:auto; border-radius:18px; color:var(--ink); background:var(--paper); border:0; box-shadow:var(--shadow); overscroll-behavior:contain }
+dialog::backdrop { background:rgb(8 19 29 / .38) }
+.dialogbody { padding:20px 22px 22px }
+.dialogbody>.split { margin-bottom:15px }
+.dialogbody .line { flex-wrap:wrap }
+.dialogbody .navitem { margin-block:3px }
+.dialogbody p { margin-bottom:10px }
+.dialogbody .chunk { margin:14px 0 }
+.dialogbody .chunk p { margin-bottom:0 }
+.dialogbody .split:last-child { margin:18px 0 0 }
+.onlysr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+.spinner { width:19px; height:19px; display:inline-block; border:2px solid var(--control); border-top-color:var(--action); border-radius:50%; animation:spin .85s linear infinite }
+@keyframes spin{to{transform:rotate(360deg)}}
+.window .tr { padding-block:6px }
+.window .piece { margin-top:19px }
+.window .metrics { padding-top:16px }
+.window .plot { --plotH:119px }
+.window .status { padding-bottom:16px }
+.window .metrics-side { padding-bottom:2px }
+.window .inspector { min-height:23px }
+.package { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:12px }
+.package .field { min-width:154px; flex:1 1 190px }
+.package output { font-weight:600; padding-top:20px; font-size:.92rem }
+.package a { font-size:.88rem; padding-top:20px }
+.body-state { display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:.85rem; background:var(--warn-panel); color:var(--warn); border-radius:8px; margin-bottom:14px }
+.body-state button { margin-left:auto; background:transparent; color:inherit; font-size:.86rem }
+[data-os=mac] .window { grid-template-columns:193px minmax(0,1fr); min-height:655px }
+[data-os=mac] .navitem { font-size:.89rem; min-height:37px }
+[data-os=mac] .short { width:min(416px,100%) }
+[data-os=mac] .segment { border-radius:16px }
+[data-os=mac] .segment::before { border-radius:15px }
+[data-os=mac] aside { background:color-mix(in srgb,var(--rail) 79%,var(--desk)) }
+.ghost { min-height:460px; display:flex; align-items:center; justify-content:center }
+.ghost .empty { margin:24px auto; background:var(--paper); padding:32px; border-radius:var(--radius); box-shadow:var(--shadow) }
+.ghost .empty>p { font-size:1rem }
+@media(hover:hover) and (pointer:fine) {
+  button:not(:disabled,.primary,.switcher,.segment button,.navitem[aria-current],.bad,.link):hover { background:color-mix(in srgb,var(--ink) 7%,var(--soft)) }
+  button.link:not(:disabled):hover { color:var(--active-ink); background:var(--active) }
+  button.primary:not(:disabled):hover { background:color-mix(in srgb,var(--action) 88%,var(--ink)) }
+  button.bad:hover { background:color-mix(in srgb,var(--bad) 14%,var(--bad-panel)) }
+  .lab a:hover,.link:hover { text-decoration:underline }
+  .switcher:not(:disabled):hover { box-shadow:0 0 0 3px var(--active) }
+}
+@media (max-width:970px) {
+  .window,[data-os=mac] .window { grid-template-columns:189px minmax(0,1fr) }
+  .navitem { padding-inline:8px; gap:8px; font-size:.9rem }
+  .main>section { padding:20px }
+  .head { padding-inline:20px }
+}
+@media (max-width:850px) {
+  .window,[data-os=mac] .window { display:block; min-height:625px }
+  aside { display:none }
+  #menu { display:flex }
+  .head h1 { margin-right:auto }
+  .lab,.shell,.foot { padding-inline:14px }
+  .lab { padding-top:14px; gap:10px }
+}
+@container (max-width:605px) {
+  .main>section { padding:16px }
+  .tr { grid-template-columns:minmax(0,1fr) 87px 87px 30px; gap:7px; font-size:.89rem }
+  .tr .route { display:none }
+  .tr .mini-path { display:block; font-size:.76rem; margin-top:1px; color:var(--muted); font-weight:450 }
+  .head { gap:6px; padding:9px 15px }
+  .metrics { gap:13px }
+  .metrics-side { font-size:.8rem }
+  .status { gap:10px }
+  .status button { min-width:108px }
+  .status p { font-size:.85rem }
+  .metric strong { font-size:1.55rem }
+  .head .controls .panel-text { display:none }
+}
+@container (max-width:470px) {
+  .status { flex-wrap:wrap }
+  .status .grow { flex-basis:175px }
+  .status button { flex:1 }
+  .fields { grid-template-columns:1fr }
+  .metrics-side { display:none }
+  .metric { flex:1 }
+  .tr { grid-template-columns:minmax(0,1fr) 76px 76px 28px; font-size:.82rem; gap:5px }
+  .tr .icon { width:27px; min-width:27px }
+  .tr .appname { gap:5px }
+  .tr .appglyph { display:none }
+  .tr.headrow { font-size:.74rem }
+  .plot { --plotH:111px }
+  .item { gap:8px; flex-wrap:wrap }
+  .item .grow { min-width:110px }
+  .head h1 { font-size:1.12rem }
+  .head .controls { gap:5px }
+  .head .controls button { width:31px; min-width:31px; padding:3px }
+  .preview { font-size:.87rem }
+  .chunk { padding-inline:12px }
+}
+@media(max-width:480px) {
+  .shell { padding-inline:6px }
+  .lab { padding:12px 10px }
+  .lab .controls { gap:6px; width:100% }
+  .lab .controls select { flex:1 1 110px; min-width:0; max-width:100% }
+  .lab .caption { font-size:.83rem }
+  .lab .segment button { font-size:.8rem; padding-inline:7px }
+  .short { padding:15px 13px }
+  .short .tr { grid-template-columns:minmax(0,1fr) 74px 74px 28px; font-size:.8rem; gap:5px }
+  .short .tr .appglyph { display:inline-grid }
+  .quicknav button { font-size:.71rem }
+  .dialogbody { padding:17px }
+  .inspector { flex-wrap:wrap }
+}
+@media(max-width:392px) {
+  .short .tr .appglyph { display:none }
+  .short .status .grow { flex-basis:130px }
+  .short .quicknav { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .short .tr { grid-template-columns:minmax(0,1fr) 68px 68px 26px; gap:3px }
+  .segment[data-seg=period] button { padding-inline:7px }
+  .short .metrics .metric { min-width:90px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .segment::before,.switcher:before,.switcher { transition:none }
+  .spinner { animation:none }
+}
+[data-reduce=true] .segment::before,[data-reduce=true] .switcher::before,[data-reduce=true] .switcher { transition:none }
+[data-reduce=true] .spinner { animation:none }
+@media(prefers-contrast:more) { :root { --control:var(--ink); --muted:var(--ink); --edge:var(--muted) } }
+@media(forced-colors:active) { button,.window,.switcher,.segment button[aria-checked=true] { border:1px solid ButtonText } .switcher[aria-checked=true] { outline:2px solid Highlight } }
+</style>
+</head>
+<body>
+<a href="#main" class="skip" id="skip">К содержимому</a>
+<header class="lab">
+  <div class="caption"><a href="index.html#experience"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Аудит Flow</a><span>Демо без доступа к сети</span></div>
+  <div class="controls">
+    <div id="osbar" title="При смене платформы открывается новый пример"></div>
+    <select id="scene" aria-label="Демонстрационный сценарий" title="Выберите сценарий. Изменения в предыдущем примере будут сброшены.">
+      <option value="ready">VPN подключён</option><option value="first">Первый запуск</option><option value="offline">VPN выключен</option><option value="unknown">Выход не подтверждён</option><option value="block">Сбой ядра</option><option value="reject">Ошибка применения</option><option value="limited">Без учёта приложений</option><option value="proxy">Локальный прокси</option>
+    </select>
+    <button class="icon" data-act="theme" id="themer" aria-label="Тёмная тема"></button>
+  </div>
+</header>
+<main class="shell" id="main" tabindex="-1"></main>
+<footer class="foot split"><span>Данные вымышлены. При смене платформы или сценария пример начнётся заново.</span><button data-act="reset">Сбросить пример</button></footer>
+<dialog id="modal" aria-labelledby="modalHeading"><div class="dialogbody" id="dialogbody"></div></dialog>
+<div role="status" aria-live="polite" aria-atomic="true" id="live" class="onlysr"></div>
+<noscript>Для интерактивного примера включите JavaScript в программе просмотра.</noscript>
+<script>
+"use strict";
+const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll(q));
+const root=document.documentElement, main=$("#main"), modal=$("#modal"), live=$("#live");
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const paths={
+ flow:"M2 12h4l3-9 5 18 3-9h5",
+ monitor:"M2 12h5l3-8 4 16 3-8h5", history:"M3 11a9 9 0 1 1 2.3 7M3 4v7h6M12 7v5l3 2",
+ settings:"M3 6h4m4 0h10M3 12h12m4 0h2M3 18h6m4 0h8M7 4h4v4H7zM15 10h4v4h-4zM9 16h4v4H9z",
+ routing:"M6 3v11a4 4 0 0 0 4 4h9m-4-4 4 4-4 4M6 9h9a3 3 0 0 0 3-3V3m-3 3 3-3 3 3",
+ limits:"M4 19V5m8 14V5m8 14V5M1.5 9h5m3 6h5m3-6h5",
+ diagnostics:"M4 4a8 8 0 1 1 0 11A8 8 0 0 1 4 4m11 11 6 6M5 10h2l2-4 2 7 2-3h1",
+ vpn:"M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5z",
+ secure:"M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5zM8 11l3 3 5-6",
+ lock:"M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
+ warn:"M12 3 2 21h20L12 3zm0 6v5m0 3v.2",
+ tick:"M4 12l5 5L20 6", check:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6",
+ info:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.5",
+ plus:"M12 5v14M5 12h14", close:"M6 6l12 12M6 18 18 6", menu:"M4 6h16M4 12h16M4 18h16",
+ down:"M12 3v18M5 14l7 7 7-7",up:"M12 21V3M5 10l7-7 7 7",
+ right:"M3 12h18m-6-6 6 6-6 6",forward:"M9 5l7 7-7 7",
+ direct:"M4 17 17 4M7 4h10v10M4 21h16",back:"M20 12H4m6-6-6 6 6 6",
+ panel:"M3 4h18v16H3zM3 9h18m-6-5v5M7 13h3m-3 3h7",more:"M5 12h.2M12 12h.2M19 12h.2",
+ server:"M3 4h18v6H3zM3 14h18v6H3zM7 7h.2M7 17h.2",
+ sun:"M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+ moon:"M21 14a9.5 9.5 0 0 1-11-11 9.5 9.5 0 1 0 11 11Z",
+ refresh:"M20 10a8 8 0 1 0-1.6 7M20 4v6h-6",
+ browser:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20",
+ game:"M9 6h6q4 0 5 5l2 7q-2 4-6-1l-1-2H9l-2 2q-3 4-5 1l2-8q1-4 5-4zM6 11h4m-2-2v4m8-3h.1m2 2h.1",
+ mail:"M3 5h18v14H3zM3 6l9 7 9-7",
+ messages:"M4 18q-2-2-2-6 0-9 10-9t10 9q0 8-10 8l-4-1-5 2zM7 12h.2m4.8 0h.2m4.8 0h.2",
+ cloud:"M6 18h12a4 4 0 0 0 0-8A6 6 0 0 0 6.2 9a4.5 4.5 0 0 0-.2 9",
+ pause:"M8 5v14m8-14v14",play:"M6 3v18l15-9z",clock:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2",
+ radio:"M5 12a7 7 0 1 1 14 0 7 7 0 1 1-14 0M10 12a2 2 0 1 1 4 0 2 2 0 1 1-4 0",
+ wifi:"M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 20h.1",
+ power:"M12 2v10m-5-7a9 9 0 1 0 10 0"
+};
+function icon(key,cls=""){return `<svg aria-hidden="true" viewBox="0 0 24 24" class="${cls}"><path d="${paths[key]||paths.info}"/></svg>`}
+function btn(text,act,cls="",symbol="",extra=""){return `<button type="button" class="${cls}" data-act="${act}" ${extra}>${symbol?icon(symbol):""}${esc(text)}</button>`}
+function ib(name,act,symbol,cls="quiet"){return btn("",act,`${cls} icon`,symbol,`title="${esc(name)}" aria-label="${esc(name)}"`)}
+function note(text,type="neutral"){return `<div class="notice ${type}">${icon(type==="ok"?"check":type==="warn"||type==="err"?"warn":"info")}<div class="grow">${esc(text)}</div></div>`}
+function pick(label,key,options,value){return `<label class="field"><span>${esc(label)}</span><select id="${key}" class="formfield">${options.map(([v,n])=>`<option value="${esc(v)}" ${String(value)===String(v)?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`}
+function segment(label,key,items,sel){return `<div class="segment equal" role="radiogroup" aria-label="${esc(label)}" data-seg="${key}" style="--n:${items.length};--pos:${sel}">${items.map((s,i)=>`<button role="radio" aria-label="${esc(s)}" data-caption="${esc(s)}" aria-checked="${i===sel}" tabindex="${i===sel?0:-1}" data-act="seg:${key}:${i}">${esc(s)}</button>`).join("")}</div>`}
+function position(key,i){
+  const bar=$(`[data-seg="${key}"]`);if(!bar)return;
+  bar.style.setProperty("--pos",i);
+  Array.from(bar.children).forEach((el,j)=>{el.setAttribute("aria-checked",i===j);el.tabIndex=i===j?0:-1});
+}
+function toggle(key,title,desc,checked,disabled=false){return `<div class="togrow"><div><strong id="t-${key}">${esc(title)}</strong><small id="d-${key}">${esc(desc)}</small></div><button role="switch" class="switcher" aria-labelledby="t-${key}" aria-describedby="d-${key}" aria-checked="${checked}" data-act="sw:${key}" ${disabled?"disabled":""}></button></div>`}
+const screens={monitor:"Мониторинг",vpn:"VPN",routing:"Маршрутизация",history:"История",limits:"Ограничения",diagnostics:"Диагностика",settings:"Настройки",panel:"Быстрая панель"};
+const cities=["Берлин","Стокгольм","Амстердам"], nodes=[["VLESS · XHTTP",48],["WireGuard",62],["Trojan",71]];
+const statusInfo={ready:["VPN подключён","secure","ok","Отключить"],offline:["VPN выключен","vpn","","Подключить"],busy:["Подключение VPN","spinner","","Отменить"],permission:["Ожидание разрешения","lock","warn","Отменить"],verify:["Туннель запущен","spinner","","Отключить"],unknown:["Выход не подтверждён","warn","warn","Проверить снова"],block:["Трафик по правилам заблокирован","lock","err","Восстановить"],recover:["Восстановление с защитой","spinner","warn","Отменить"],stopping:["Отключение VPN","spinner","","Отключение…"],proxy:["Локальный прокси","server","","Остановить"],first:["Нет серверов","server","","Добавить список"]};
+statusInfo.switching=["Переключаем сервер","spinner","","Отменить"];
+const media=matchMedia("(prefers-reduced-motion: reduce)");
+let theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light", reduce=media.matches,os="linux",page="monitor",s,distribution=0;
+const platforms=["Ubuntu 24.04 LTS","Ubuntu 26.04 LTS","Debian 13","Fedora Workstation 45"];
+const timers=new Map();
+function later(key,ms,callback){cancel(key);timers.set(key,setTimeout(()=>{timers.delete(key);callback()},ms))}
+function cancel(key){if(timers.has(key))clearTimeout(timers.get(key));timers.delete(key)}
+function stopTimers(){for(const k of Array.from(timers.keys()))cancel(k)}
+function appName(i){return (os==="mac"?["Safari","App Store","Telegram","Почта","iCloud Drive"]:["Firefox","Steam","Telegram","Thunderbird","Облако"])[i]||"Не определено"}
+function glyph(i){return `<span class="appglyph g${i}">${icon(["browser","game","messages","mail","cloud"][i]||"info")}</span>`}
+function initial(scenario="ready"){
+  stopTimers();
+  s={phase:scenario==="reject"||scenario==="limited"?"ready":scenario,scene:scenario,mode:1,period:0,measure:0,scope:scenario==="first"||scenario==="limited"?"full":"some",server:0,chosen:0,apps:scenario!=="limited",interfaces:true,capable:scenario!=="limited",tray:true,protection:!["first","limited","proxy"].includes(scenario),rule:{host:"portal.example.org",app:0,via:1,subs:false},draft:null,rev:1,recorded:null,rejected:null,saving:false,selected:-1,point:59,periodPoint:null,limiter:false,limit:{app:1,speed:500,duration:15,quota:0},limitState:"none",limitDraft:null,diag:"idle",testTarget:"portal.example.org",fromRule:false,knownProbes:true,hidden:false,lastMain:"monitor",lastNotice:"",vpnNotice:"",proxyMode:scenario==="proxy",switchFrom:null};
+}
+function busy(){return ["busy","permission","verify","stopping","recover","switching"].includes(s.phase)}
+function routeActive(){return s.phase==="ready"||s.phase==="unknown"}
+function scopeText(){return s.scope==="full"?"Весь интернет с учётом правил":"Выбранные сайты и приложения"}
+function isProxy(){return s.proxyMode}
+function holding(){return s.phase==="block"||s.phase==="recover"}
+function resetEvidence(){cancel("diag");s.diag="idle";s.recorded=null}
+function statusDetail(){
+  const sc=scopeText();
+  switch(s.phase){
+    case "ready":return `${cities[s.server]} · ${s.scope==="some"?"По правилам, остальное напрямую":sc}`;
+    case "unknown":return `${cities[s.server]} · Контрольный HTTPS-запрос не получил ответа.`;
+    case "offline":return isProxy()?"Запустите локальный порт для выбранных приложений.":`При подключении: ${sc.toLowerCase()} · ${cities[s.chosen]}`;
+    case "permission":return "В макете запрос прав имитируется.";
+    case "busy":return `Подключаемся к серверу «${cities[s.chosen]}»…`;
+    case "switching":return `Выбран сервер «${cities[s.chosen]}». ${s.protection?"Защита включена.":"Ждём подтверждения."}`;
+    case "verify":return "Проверяем основной выход по HTTPS…";
+    case "block":return "Защита удерживает выбранный трафик. Прямой резерв выключен.";
+    case "recover":return "До проверки выхода выбранный трафик остаётся заблокирован.";
+    case "proxy":return "Порт 127.0.0.1:2080 готов. Системный VPN выключен.";
+    case "stopping":return "Ждём подтверждения остановки.";
+    default:return "Добавьте демонстрационную подписку.";
+  }
+}
+function status(){
+  const [title,ic,tone,act]=info();
+  return `<div class="status"><div class="stamp ${tone}">${ic==="spinner"?'<span class="spinner" aria-hidden="true"></span>':icon(ic)}</div><div class="grow"><strong>${title}</strong><p class="muted">${esc(statusDetail())}</p></div>${btn(act,"power",s.phase==="ready"||s.phase==="proxy"||busy()?"":"primary","",s.phase==="stopping"||s.saving?"disabled":"")}</div>${["block","unknown"].includes(s.phase)?`<div class="split">${btn("Открыть диагностику","go:diagnostics","link")}${btn(s.phase==="block"?"Снять защиту и отключить…":"Отключить VPN","release","link",s.saving?"disabled":"")}</div>`:""}`;
+}
+function info(){
+  if(isProxy()&&s.phase==="offline")return ["Прокси выключен","server","","Запустить прокси"];
+  if(isProxy()&&s.phase==="stopping")return ["Остановка прокси","spinner","","Остановка…"];
+  return statusInfo[s.phase]
+}
+function announce(v){live.textContent=v}
+function navigate(p,focus=false){
+  if(!Object.hasOwn(screens,p))p="monitor";
+  if(modal.open)modal.close();
+  s.hidden=false; page=p;
+  if(p!=="panel")s.lastMain=p;
+  const next="#"+os+"/"+p;
+  if(location.hash!==next)history.replaceState(null,"",next);
+  if(!s.draft)s.draft={...s.rule};
+  render();
+  if(focus){($("#title")||main).focus({preventScroll:true});window.scrollTo(0,0)}
+}
+function themeUI(){
+  root.dataset.theme=theme;root.dataset.os=os;root.dataset.reduce=reduce;
+  const b=$("#themer");b.innerHTML=icon(theme==="dark"?"sun":"moon");
+  b.title=theme==="dark"?"Светлая тема":"Тёмная тема";b.setAttribute("aria-label",b.title);
+  if(!$("#osbar").children.length)$("#osbar").innerHTML=segment("Платформа","os",["Linux","macOS"],os==="mac"?1:0);
+  else position("os",os==="mac"?1:0);
+  position("theme",theme==="dark"?1:0);
+}
+function navButton(p){return btn(screens[p],"go:"+p,"navitem",p,page===p?'aria-current="page"':"")}
+function nav(){
+  const all=os==="mac"?["history","diagnostics","limits","vpn","routing","monitor"]:["monitor","vpn","routing","history","limits","diagnostics"];
+  return all.map(navButton).join("")
+}
+function brand(){return `<div class="brand">${icon("flow","mark")}Flow</div>`}
+function render(keepFocus=false){
+  const focused=keepFocus&&main.contains(document.activeElement)?document.activeElement:null;
+  const old=focused?.dataset?.act;
+  const restore=focused?.id;
+  const pos=focused?.selectionStart;
+  themeUI();
+  $("#scene").value=s.scene;
+  document.title=`Flow • ${screens[page]} · ${os==="mac"?"macOS":"Linux"}`;
+  if(s.hidden){
+    main.innerHTML=`<div class="ghost"><div class="empty">${icon(info()[1]==="spinner"?"clock":info()[1])}<h1>Окно закрыто</h1><p>${info()[0]}. ${os==="mac"?"Flow остаётся в строке меню.":s.tray?"Служба работает независимо от окна.":"Значок скрыт. Откройте Flow из меню приложений или через flowctl."}</p><div class="row">${btn("Открыть окно","go:"+s.lastMain,"primary")}${btn("Панель","go:panel")}</div></div></div>`;
+  }else if(page==="panel"){
+    main.innerHTML=`<div class="short"><div class="split">${brand()}<div class="controls">${ib("Настройки","go:settings","settings")}${ib("Ещё","more","more")}${ib("Скрыть панель","hide","close")}</div></div>${os==="mac"&&!s.tray&&!holding()&&!busy()&&s.phase!=="unknown"?`<div class="chipframe">${info()[0]}</div>`:status()}${traffic(true)}<div class="quicknav">${["history","limits","routing","vpn"].map((p,i)=>btn(["История","Лимиты","Правила","VPN"][i],"go:"+p,"",p)).join("")}</div></div>`;
+  }else{
+    const body=({monitor:()=>status()+traffic(false),vpn:screenVpn,routing:screenRouting,history:screenHistory,limits:screenLimits,diagnostics:screenDiag,settings:screenSettings})[page]();
+    main.innerHTML=`<div class="window"><aside>${brand()}<nav aria-label="Разделы">${nav()}</nav><div class="sidebottom">${navButton("settings")}<div class="sidehint"><div class="line">${icon(s.phase==="block"?"lock":"check",s.phase==="block"?"err":"ok")}${os==="mac"?"Flow в строке меню":"Служба работает"}</div><div>${os==="mac"?"macOS":"Linux"} · Демо</div></div></div></aside><div class="main"><div class="head">${ib("Разделы","menu","menu").replace("<button ",'<button id="menu" ')}<h1 tabindex="-1" id="title">${screens[page]}</h1><div class="controls"><button aria-label="Быстрая панель" title="Быстрая панель" data-act="go:panel">${icon("panel")}<span class="panel-text">Быстрая панель</span></button>${ib("Ещё","more","more")}${ib("Закрыть окно, оставить службу","hide","close","")}</div></div><section>${body}</section></div></div>`;
+  }
+  if(!s.hidden&&holding()&&page!=="panel"&&page!=="monitor"&&page!=="vpn"&&page!=="routing"){
+    const section=$("main section");
+    section?.insertAdjacentHTML("afterbegin",`<div class="body-state">${icon("lock")}<span>${esc(info()[0])}</span>${btn("VPN","go:vpn")}</div>`);
+  }
+  if($("#graph"))updateGraph();
+  if($("#routePreview"))updateRoutePreview();
+  if($("#schedule"))updateSchedule();
+  if(restore&&document.getElementById(restore)){
+    const el=document.getElementById(restore);el.focus({preventScroll:true});
+    if(typeof pos==="number"&&el.setSelectionRange)el.setSelectionRange(pos,pos)
+  }else if(old){
+    const target=[...main.querySelectorAll("[data-act]")].find(x=>x.dataset.act===old&&!x.disabled&&x.getClientRects().length);
+    if(target)target.focus({preventScroll:true});
+  }
+}
+const rates=[[6.82,.38],[3.16,.06],[.88,.41],[.31,.04],[.23,.71]],amounts=[[214.2,12.7],[631.1,3.8],[34.7,8.2],[11.3,1.2],[10.5,23.1]];
+const fmt=(n,d=2)=>Number(n).toLocaleString("ru-RU",{maximumFractionDigits:d});
+const MB=n=>n>=1000?fmt(n/1000,2)+" ГБ":fmt(n,1)+" МБ";
+const rate=n=>n<1?fmt(n*1000,0)+" КБ/с":fmt(n)+" МБ/с";
+const sum=arr=>[0,1].map(j=>arr.reduce((v,r)=>v+r[j],0));
+function pathsFor(i){
+  if(!s.capable)return "Не определено";
+  if(isProxy())return s.phase==="proxy"?"Путь неизвестен":"Прокси выключен";
+  if(["block","recover"].includes(s.phase))return i===2?"Заблокировано":"Не подтверждён";
+  if(!routeActive())return s.phase==="offline"||s.phase==="first"?"Вне Flow":"Уточняем";
+  if(i===s.rule.app||s.rule.app===-1)return "По сайтам";
+  if(i===2)return cities[s.server];
+  return s.scope==="full"?cities[s.server]:"Напрямую";
+}
+function scalePoint(i){
+  if(i===59)return 1;
+  const peak=Math.exp(-Math.pow((i-39)/2.8,2))*1.12;
+  return .16+.18*(Math.sin(i*.44)+1)+.15*(Math.sin(i*1.72)+1)+peak+.45*Math.exp(-Math.pow((i-13)/4.3,2))+.28*Math.exp(-Math.pow((i-55)/6,2))
+}
+function raw(i,j){return j===0?scalePoint(i):(i===59?1:.46+.28*(1+Math.cos(i*.62))+.6*Math.exp(-Math.pow((i-26)/2.2,2)))}
+const normalized=[0,1].map(j=>{
+  const weights=Array.from({length:60},(_,i)=>raw(i,j));
+  const total=weights.reduce((a,b)=>a+b,0);
+  return weights.map(w=>w/total);
+});
+function historyWeights(i,j){return normalized[j][(i+(s.selected<0?0:s.selected+1))%60]}
+function historyRows(){
+  const mult=[1,3.4,16.3,170][s.period];
+  return amounts.map((a,i)=>a.map((v,j)=>v*mult*(s.periodPoint===null?1:historyWeights(s.periodPoint,j))*(s.selected<0||s.selected===i?1:0)))
+}
+function trafficRows(point=s.point){
+  return rates.map((a,i)=>a.map((v,j)=>{
+    const speed=v*raw(point,j);
+    return s.limitState==="observed"&&s.limiter&&s.limit.app===i&&j===0&&point===59?Math.min(speed,s.limit.speed/1000):speed
+  }))
+}
+function metrics(hist,small=false){
+  const arr=hist?historyRows():trafficRows();
+  const vals=sum(arr),isRate=!hist||s.measure===1;
+  const time=[900,3600,86400,2592000][s.period]/(s.periodPoint===null?1:60);
+  const interval=s.periodPoint===null?["15 мин","1 ч","24 ч","30 дней"][s.period]:["15 с","1 мин","24 мин","12 ч"][s.period];
+  return `<div class="metrics">${vals.map((n,j)=>`<div class="metric"><div class="line ${j?"up":"down"}">${icon(j?"up":"down")}${isRate?(j?"Отдача":"Приём"):(j?"Отправлено":"Получено")}<i class="sample-line" aria-hidden="true"></i></div><strong>${fmt(hist&&isRate?n/time*1000:n,2)} <span>${hist?(isRate?"КБ/с":"МБ"):"МБ/с"}</span></strong></div>`).join("")}${small?"":`<div class="metrics-side">${hist?`Измерено ${interval}`:`Сумма по приложениям<br>Последняя минута`}</div>`}</div>`
+}
+function plot(hist=false){
+  const point=hist?s.periodPoint??59:s.point;
+  return `<div class="plot"><svg id="graph" aria-hidden="true" viewBox="0 0 660 150" preserveAspectRatio="none"></svg><input aria-label="${hist?"Выбрать интервал истории":"Выбрать момент за последнюю минуту"}" type="range" min="0" max="59" value="${point}" id="cursor"></div>
+    <div class="axis"><span id="axisStart">${hist?["10:20","09:35","Вчера, 10:35","30 дней назад"][s.period]:"−1 мин"}</span><span id="axisCenter">${hist?"":"−30 с"}</span><span>${hist?"10:35":"Сейчас"}</span></div>
+    <div class="inspector"><span id="inspect"></span>${btn(hist?"Весь период":"К текущему моменту","latest","link")}</div>`
+}
+function updateGraph(){
+  const hist=page==="history", p=hist?s.periodPoint:s.point;
+  const x=i=>hist?i*11+5:Math.round(i/59*6600)/10;
+  const a=Array.from({length:60},(_,i)=>raw(i,0)),b=Array.from({length:60},(_,i)=>raw(i,1));
+  const f=s.selected>=0&&hist?s.selected+1:0;
+  if(!hist){a[59]=sum(trafficRows(59))[0]/sum(rates)[0]}
+  const y=(i,j)=>Math.round((hist?j?93+b[(i+f)%60]*23:92-a[(i+f)%60]*45:j?143-b[i]*12:143-a[i]*71)*10)/10;
+  let html=[8,52,96,140].map(n=>`<path class="grid" d="M0 ${n}H660"/>`).join("");
+  if(hist){
+    html+=`<path class="baseline" d="M0 92H660"/>`;
+    for(let i=0;i<60;i++){
+      const xx=i*11+1;
+      html+=`<path fill="var(--receive)" stroke="none" d="M${xx} 91v-${Math.max(1,91-y(i,0))}h8V91Z"/><path fill="var(--send)" stroke="none" d="M${xx} 94v${Math.max(1,y(i,1)-94)}h8V94Z"/>`;
+    }
+  }else{
+    const line=j=>"M"+a.map((_,i)=>`${x(i)} ${y(i,j)}`).join("L");
+    html+=`<path fill="var(--receive)" opacity=".095" stroke="none" d="${line(0)}V146H0Z"/><path vector-effect="non-scaling-stroke" stroke="var(--receive)" d="${line(0)}"/><path vector-effect="non-scaling-stroke" stroke="var(--send)" stroke-dasharray="4 4" d="${line(1)}"/>`;
+  }
+  if(hist?p!==null:p!==59){
+    html+=`<path stroke="var(--muted)" stroke-width="1.5" d="M${x(p)} 0V150"/>`;
+    if(!hist)html+=`<circle cx="${x(p)}" cy="${y(p,0)}" r="4" fill="var(--receive)" stroke="var(--paper)" />`;
+  }
+  $("#graph").innerHTML=html;
+  const marker=hist?(p===null?"Весь период":`Интервал ${p+1} из 60`):(p===59?"Сейчас":`−${59-p} с`);
+  const txt=hist?(p===null?"Сводка по всем интервалам":marker):(p===59?"Пик приёма за минуту: "+rate(Math.max(...a)*sum(rates)[0]):marker+" · "+rate(sum(trafficRows())[0]));
+  $("#inspect").textContent=txt;
+  const labels=sum(hist?historyRows():trafficRows()).map(n=>hist?MB(n):rate(n));
+  $("#cursor").setAttribute("aria-valuetext",`${marker}. Приём ${labels[0]}, отдача ${labels[1]}`);
+  const latest=$('[data-act="latest"]');if(latest)latest.hidden=hist?p===null:p===59;
+}
+function table(hist=false,small=false){
+  const isRate=!hist&&s.mode===1;
+  const arr=hist?historyRows():isRate?trafficRows():amounts;
+  const order=arr.map((_,i)=>i).filter(i=>!hist||s.selected===-1||s.selected===i).sort((i,j)=>arr[j][0]+arr[j][1]-arr[i][0]-arr[i][1]);
+  return `<div class="table" role="table" aria-label="Трафик приложений"><div class="tr headrow" role="row"><span role="columnheader">Приложение</span><span class="route" role="columnheader">${hist?"Путь сейчас":"Маршрут"}</span><span class="num" role="columnheader">${isRate?"Приём":"Получено"}</span><span class="num" role="columnheader">${isRate?"Отдача":"Отправлено"}</span><span></span></div>
+    ${order.slice(0,small?4:5).map(i=>{
+      const r=pathsFor(i),via=cities.includes(r),limit=s.limitState!=="none"&&s.limit.app===i;
+      return `<div class="tr" role="row"><div role="cell"><button class="appname" data-act="app:${i}">${glyph(i)}<span class="txt">${appName(i)}${small?"":`<span class="mini-path">${hist?"Сейчас: ":""}${esc(r)}</span>`}${limit?`<span class="minitext">${!s.limiter?"Лимит на паузе":s.limitState==="observed"?"Лимит действует":"Правило передано"}</span>`:""}</span></button></div><span class="route" role="cell">${icon(via?"secure":r==="Напрямую"?"direct":r==="Заблокировано"?"lock":"routing",via?"via":"")}${esc(r)}</span>${arr[i].map(n=>`<span class="num" role="cell">${isRate?rate(n):MB(n)}</span>`).join("")}<div role="cell">${ib("Ограничения для "+appName(i),"limit:"+i,"limits")}</div></div>`
+    }).join("")}</div>`;
+}
+function traffic(small){
+  if(!s.apps||!s.capable)return `<div class="piece"><h2>Сеть компьютера</h2>${note(s.capable?"Мониторинг приложений выключен. Предыдущая история сохранена.":"Доступны только счётчики интерфейса. Для правил по приложениям нужны подтверждённые группы и поддержка ядра.","warn")}${network()}${btn("Посмотреть настройки","go:settings","link")}</div>`;
+  return `<div id="metrics">${metrics(false,small)}</div>${plot()}<div class="piece"><div class="split"><h2>Приложения</h2>${segment("Показатель приложений","mode",["Объём","Скорость"],s.mode)}</div><div id="appTable">${table(false,small)}</div></div><div class="split note"><span>Приложения за сеанс: ${MB(sum(amounts).reduce((a,b)=>a+b))}</span>${small?btn("Открыть окно","go:monitor","link"):btn("Сравнить с сетью","network","link")}</div>`
+}
+function network(){return `<div class="chunk piece"><div class="item">${icon("wifi")}<div class="grow"><strong>Wi-Fi</strong><small>${s.interfaces?"Измерено 60 из 60 с":"Мониторинг интерфейсов выключен"}</small></div><strong>${s.interfaces?"0 Б":"—"}</strong></div><div class="item">${icon("server")}<div class="grow"><strong>Ethernet</strong><small>${s.interfaces?"Измерено 52 из 60 с":"Нет измерений"}</small></div><strong>${s.interfaces?"481 МБ":"—"}</strong></div></div><p class="note">Здесь учитывается внешний трафик VPN. Показания сети и приложений нельзя складывать.</p>`}
+function screenHistory(){
+  return `<div class="split">${segment("Период","period",["15 мин","Час","24 ч","30 дн."],s.period)}${segment("Метрика истории","measure",["Объём","Скорость"],s.measure)}</div>
+    <div class="piece">${pick("Показать","filter",[[-1,"Все приложения"],...Array.from({length:5},(_,i)=>[i,appName(i)])],s.selected)}</div>
+    <div id="metrics">${metrics(true)}</div>${plot(true)}
+    <div class="piece"><div class="split"><h2>Расход за интервал</h2>${btn("Сеть компьютера","network","link")}</div>
+    <div id="appTable">${table(true)}</div></div>
+    <p class="note">Стрелки на графике выбирают интервал. В таблице — объём. Сохранённая история доступна при выключенном мониторинге.</p>`;
+}
+function screenVpn(){
+  if(s.phase==="first")return status()+`<div class="empty">${icon("server")}<h2>Выберите, что пойдёт через VPN</h2><p>В примере есть три сервера и правило для одного сайта. Настоящая ссылка не нужна.</p>${btn("Смотреть трафик без VPN","go:monitor","link")}</div>`;
+  const frozen=busy()||routeActive()||s.phase==="block"||isProxy()||s.saving;
+  return status()+`${s.vpnNotice?note(s.vpnNotice,"ok"):""}<div class="piece"><div class="split"><h2>Область действия</h2>${isProxy()?"":btn("Правила","go:routing","link","routing")}</div>
+    ${isProxy()?note("Прокси обслуживает программы, в которых указан его адрес. Для системного VPN выберите другой сценарий примера."):`
+    <div class="chunk">${["some","full"].map((k,i)=>`<button class="choice" data-act="scope:${k}" aria-pressed="${s.scope===k}" ${frozen?"disabled":""}><span class="circle"></span><span class="grow">${i?"Весь интернет с учётом правил":"Выбранные сайты и приложения"}<small>${i?"Явные исключения сохраняют свои маршруты.":"Остальной трафик идёт напрямую."}</small></span></button>`).join("")}</div>
+    <p class="note">${frozen?"В демонстрации для смены общего режима сначала отключите VPN.":"Выберите режим до подключения. Изменение не запускает VPN."}</p>`}</div>
+    <div class="piece"><div class="split"><h2>Серверы</h2>${btn("Обновить замеры","probe","link","refresh",s.probing?'disabled':"")}</div><div class="chunk">
+    ${cities.map((city,i)=>`<button class="choice" data-act="node:${i}" aria-pressed="${s.chosen===i}" ${busy()||s.saving||s.phase==="block"?"disabled":""}><span class="circle"></span><span class="grow">${city}${s.server===i&&routeActive()?" · Сейчас":""}<small>${nodes[i][0]}</small></span><span class="nowrap">${s.probing?"Проверяем…":s.knownProbes?`${nodes[i][1]} мс`:"Нет замера"}</span></button>`).join("")}</div>
+    <p class="note">Демо: ${s.knownProbes?"контрольный запрос HTTPS, 10:35":"измерения для прежней сети устарели"}. ${routeActive()?"Смену сервера нужно подтвердить.":"Выбор вступит в силу после подключения."}</p></div>
+    ${!isProxy()?`<div class="piece"><div class="chunk">${toggle("protection","Блокировать при сбое VPN",s.scope==="some"?"Защита выбранного трафика. Изменяется до подключения.":"Доступно в примере с выборочной маршрутизацией.",s.protection&&s.scope==="some",frozen||s.scope!=="some")}</div></div>`:""}`;
+}
+function viaName(v){return v===-1?"Напрямую":v===-2?"Блокировать":cities[v]}
+function how(r){return `${r.host}${r.subs?" и поддомены":""} · ${r.app===-1?"Все приложения":appName(r.app)} → ${viaName(r.via)}`}
+function changed(){return JSON.stringify(s.draft)!==JSON.stringify(s.rule)}
+function validHost(h){return h.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(h)}
+function screenRouting(){
+  if(isProxy()||s.phase==="first"||!s.capable)return `<div class="empty">${icon("routing")}<h2>Правила примера недоступны</h2><p>${!s.capable?"У приложения нет подтверждённой группы.":"Для этого примера нужен профиль системного туннеля."}</p>${btn("Выбрать сценарий VPN","scene:ready","primary")}</div>`;
+  const d=s.draft,locked=s.saving||busy()||s.phase==="block";
+  return `<div class="split"><h2>Правило для сайта</h2>${btn("Проверить соединение","ruleDiag","link","diagnostics",locked?"disabled":"")}</div>
+    <p class="note">Остальной трафик: ${s.scope==="full"?"через основной сервер":"напрямую"}. Адреса в этом примере остаются внутри макета.</p>
+    <fieldset style="border:0;margin:0;padding:0;min-width:0" ${locked?"disabled":""}>
+     <div class="fields"><label class="field wide"><span>Домен</span><input type="text" id="domain" maxlength="253" value="${esc(d.host)}" spellcheck="false" autocomplete="off" aria-describedby="problem"></label>
+      ${pick("Приложение","ruleApp",[[-1,"Все приложения"],...[0,1,2,3,4].map(i=>[i,appName(i)])],d.app)}
+      ${pick("Маршрут","ruleVia",[[0,cities[0]],[1,cities[1]],[2,cities[2]],[-1,"Напрямую"],[-2,"Блокировать"]],d.via)}
+      <label class="check wide"><input type="checkbox" id="subs" ${d.subs?"checked":""}>Включить поддомены</label>
+     </div>
+    </fieldset>
+    <div id="problem" role="alert"></div><div id="routePreview" aria-live="polite"></div>
+    <div class="split piece">${btn("Отменить правки","discard")}${btn("Сохранить и применить","saveRule","primary")}</div>
+    <p class="note">Для новых соединений. Сохранение и подтверждение движка показываются отдельно. Проверка в форме рассчитывает маршрут без сетевого запроса.</p>`;
+}
+function updateRoutePreview(){
+  const d=s.draft, invalid=!validHost(d.host),active=routeActive();
+  const busyNow=busy()||s.saving||s.phase==="block";
+  const save=$('[data-act="saveRule"]'), discard=$('[data-act="discard"]');
+  const repeat=s.rejected&&JSON.stringify(d)===JSON.stringify(s.rejected);
+  save.textContent=s.saving?active?"Ждём подтверждения…":"Сохраняем…":repeat&&active?"Повторить применение":active?"Сохранить и применить":"Сохранить правило";
+  discard.textContent=s.rejected?"Вернуть прежнее правило":"Отменить правки";
+  save.disabled=busyNow||invalid||!changed();discard.disabled=busyNow||(!changed()&&!s.rejected);
+  $("#domain").setAttribute("aria-invalid",invalid?"true":"false");
+  $("#problem").innerHTML=invalid?note("Введите домен без пути, например portal.example.org.","err"):"";
+  const first=d.app===-1?0:d.app;
+  const another=d.app===0||d.app===-1?3:0;
+  const fallback=ap=>s.scope==="full"||ap===2?cities[active?s.server:s.chosen]:"Напрямую";
+  const out=(ap,sub)=>((ap===d.app||d.app<0)&&(!sub||d.subs))?viaName(d.via):fallback(ap);
+  let text=s.rejected?note(`Движок не принял сохранённое правило: ${how(s.rejected)}. ${active?"Действует прежний маршрут.":"VPN выключен."} Можно вернуть прежнее правило.`,"warn"):s.saving?note(active?"Сохранено. Ждём ответа движка. Действует предыдущая версия.":"Сохраняем правило для следующего подключения."):
+    s.lastNotice?note(s.lastNotice,"ok"):"";
+  const rows=[[first,false],[another,false],[first,true]];
+  const title=active?"По действующему правилу":s.phase==="block"?"Последнее подтверждённое правило":"По сохранённому правилу";
+  text+=`<div class="piece"><h2>${title}</h2><p class="note">${esc(how(s.rule))}</p></div>`;
+  if(holding())text+=note("Защита удерживает выбранный трафик. Восстановите VPN.","warn")+btn("Открыть VPN","go:vpn","link");
+  if(!invalid)text+=`<div class="piece"><h2>${changed()?"Прогноз после применения":"Как сработает правило"}</h2><div class="chunk">${rows.map(([ap,sub])=>`<div class="preview"><span>${appName(ap)} · ${sub?"docs.":""}${esc(d.host)}</span>${icon("right")}<strong>${esc(out(ap,sub))}</strong></div>`).join("")}</div></div>`;
+  $("#routePreview").innerHTML=text;
+}
+function screenLimits(){
+  const l=s.limit;
+  const d=s.limitDraft||l;
+  if(!s.capable)return `<div class="empty">${icon("limits")}<h2>Нет надёжного учёта по приложениям</h2><p>Доступны только показатели сети. Для лимита нужен подтверждённый владелец соединения.</p>${btn("Открыть настройки","go:settings","primary")}</div>`;
+  const acted=s.limitState==="observed",exists=s.limitState!=="none";
+  return `<div class="chunk">${toggle("limiter","Модуль ограничений",s.limiter?"Обрабатывает новые подходящие соединения.":"Сохранённые лимиты пока не действуют.",s.limiter)}</div>
+    <div class="piece"><h2>Ограничение приложения</h2>
+    <div class="fields">${pick("Приложение","limApp",Array.from({length:5},(_,i)=>[i,appName(i)]),d.app)}
+    ${pick("Срок после включения","duration",[[5,"5 минут"],[15,"15 минут"],[30,"30 минут"],[60,"1 час"],[0,"Без срока"]],d.duration)}
+    <label class="field"><span>Приём, КБ/с</span><input type="number" min="1" max="1000000" id="speed" value="${esc(d.speed)}" aria-describedby="limitError"></label>
+    ${pick("Квота на день","quota",[[0,"Без квоты"],[500,"500 МБ"],[1000,"1 ГБ"],[5000,"5 ГБ"]],d.quota)}
+    </div><div id="limitError" role="alert"></div>
+    <div class="split"><span class="muted compact" id="schedule"></span>${btn("Сохранить лимит","saveLimit","primary")}</div>
+    ${exists?`<div class="piece"><h2>Сохранённое правило</h2><div class="chunk"><div class="item">${glyph(l.app)}<div class="grow"><strong>${appName(l.app)} · ${fmt(l.speed)} КБ/с</strong><small>${l.duration?l.duration+" мин после включения":"Без срока"}${l.quota?" · "+MB(l.quota)+" в день, затем блокировка":""}</small></div>${btn("Снять","removeLimit","quiet")}</div></div>
+    ${note(!s.limiter?"Сохранено. Чтобы начать отсчёт, включите модуль.":acted?"Новое соединение замечено. Лимит применён.":"Правило передано. Новых соединений пока нет.",!s.limiter?"warn":acted?"ok":"")}
+    ${s.limiter&&!acted?btn("Смоделировать новую загрузку","observe","link","play"):s.limiter?btn("Показать в мониторинге","go:monitor","link"):""}</div>`:""}
+    <p class="note">В примере отсчёт начинается после включения. Уже открытые соединения и обращения к локальному прокси могут не попасть под правило.</p></div>`
+}
+function screenDiag(){
+  const rule=s.rule;
+  const outcome=s.diag;
+  const hi=s.testTarget.trim().toLowerCase();
+  const matches=(rule.host===hi||(rule.subs&&hi.endsWith("."+rule.host)))&&rule.app===-1;
+  const realPath=matches?viaName(rule.via):s.scope==="full"?cities[s.server]:"Напрямую";
+  const result=outcome==="running"?note("Проверяем демонстрационное соединение…"):outcome==="idle"?note("Проверка покажет соединение самого Flow. Для браузера может действовать другое правило."):`
+   ${note(outcome==="fail"?"HTTPS работает. Сервис ответил HTTP 503.":outcome==="blocked"?(holding()?"Защита удерживает выбранный трафик. Восстановите VPN.":"Запрос остановлен правилом сайта. Проверьте назначение."):"Flow установил соединение. Ответ сервиса — HTTP 200.",outcome==="fail"?"warn":outcome==="blocked"?"err":"ok")}
+   <div class="piece"><h2>Результат Flow · ${esc(hi)}</h2><div class="chunk">${[["DNS",outcome==="blocked"?"Не проверен":"Адрес получен"],["TLS",outcome==="blocked"?"Не проверен":"Подтверждён"],["Путь запроса",outcome==="blocked"?"Нет подтверждения":s.phase==="proxy"?"Прокси Flow":routeActive()?realPath:"Напрямую"]].map(([a,b])=>`<div class="preview"><span>${a}</span><strong>${esc(b)}</strong></div>`).join("")}</div></div>`;
+  const allow=hi===rule.host&&routeActive()&&s.capable;
+  const proof=s.recorded&&s.recorded.rev===s.rev&&s.recorded.host===s.testTarget&&allow;
+  return `${s.fromRule?btn("Вернуться к правилу","go:routing","link","back"):""}<div class="fields"><label class="field wide"><span>Домен для проверки</span><input id="target" type="text" value="${esc(s.testTarget)}" maxlength="253" spellcheck="false" autocomplete="off"></label>
+    ${pick("Сценарий ответа","resultCode",[["pass","HTTP 200"],["fail","HTTP 503"]],s.resultCode||"pass")}
+    <div class="row" style="align-self:end">${btn(outcome==="running"?"Отменить проверку":"Проверить в Flow","diagnose","primary","diagnostics",busy()&&!holding()?"disabled":"")}</div></div><div id="targetIssue" role="alert"></div><div id="diagnosticResults">${result}
+    <div class="piece"><h2>Соединение приложения</h2><p class="note">${esc(how(rule))}</p>
+    ${proof?note(`Новая запись: ${appName(rule.app<0?0:rule.app)} · ${rule.host} → ${viaName(rule.via)}. Ревизия ${s.rev}.`,"ok"):note(allow?"Для этой версии правила пока нет записи нового соединения.":"Нужны активный туннель, доступный учёт и домен из правила примера.")}
+    <div class="split" style="margin-top:12px">${btn("Показать правило","go:routing","link")}${btn(proof?"Записать ещё раз":"Записать демосоединение","capture","","radio",allow&&!s.saving&&!s.rejected?"":"disabled")}</div></div></div>`;
+}
+function screenSettings(){
+  return `<h2>Оформление</h2><div class="chunk"><div class="togrow row"><strong>Тема</strong>${segment("Тема","theme",["Светлая","Тёмная"],theme==="dark"?1:0)}</div>
+    ${toggle("reduce","Уменьшить движение",media.matches?"Включено в системе.":"Переключатели меняют положение сразу.",reduce||media.matches,media.matches)}</div>
+    <div class="piece"><h2>Мониторинг</h2><div class="chunk">${toggle("apps","Трафик приложений",s.capable?"История сохраняется при остановке сбора.":"В этом сценарии недоступна идентификация приложений.",s.apps,s.capable===false)}
+    ${toggle("interfaces","Счётчики интерфейсов","Wi-Fi и Ethernet учитываются отдельно.",s.interfaces)}</div></div>
+    <div class="piece"><h2>Быстрый доступ</h2><div class="chunk">${toggle("tray",os==="mac"?"Раздел VPN в панели":"Значок в системном трее",os==="mac"?"Состояние блокировки остаётся видимым.":"Если трей недоступен, откройте Flow из меню приложений.",s.tray)}</div>
+    <p class="note">${os==="mac"?"Закрытие панели сохраняет подключение. Выход из Flow отключает VPN.":"Служба работает и после закрытия окна. Отключение VPN — отдельная команда."}</p></div>
+    <div class="piece"><h2>Возможности примера</h2>${note(s.capable?"Доступны демоданные приложений и интерфейсов.":"Только статистика интерфейсов. Настройки приложения и квота недоступны.","neutral")}${btn(s.capable?"Показать ограниченный режим":"Вернуть полный пример","capability","link")}</div>
+    ${os==="linux"?`<div class="piece"><h2>План поставки Linux</h2><div class="package">${pick("Целевая система","platform",platforms.map((name,i)=>[i,name]),distribution)}<output id="format" for="platform">${distribution===3?"RPM":"DEB"} · x86_64</output><a href="index.html#opencode">Сравнение с OpenCode</a></div><p class="note">Здесь показан выбор будущего пакета. Сборок для скачивания пока нет.</p></div>`:""}`
+}
+function showDialog(title,html){
+  $("#dialogbody").innerHTML=`<div class="split"><h2 id="modalHeading">${esc(title)}</h2>${ib("Закрыть","dismiss","close")}</div>${html}`;
+  if(!modal.open)modal.showModal();
+}
+function changeScene(sc){
+  if(modal.open)modal.close();
+  const oldPage=page;
+  initial(sc);
+  if(sc==="first")navigate("vpn",true);
+  else if(sc==="proxy")navigate("vpn",true);
+  else if(sc==="reject"){
+    s.draft={...s.rule,via:2};s.rejected={...s.draft};navigate("routing",true);
+  }else if(sc==="limited")navigate("monitor",true);
+  else navigate(oldPage==="panel"?"panel":"vpn",true);
+  announce(statusInfo[s.phase][0]);
+}
+function phase(next){
+  s.phase=next;resetEvidence();
+  if(["ready","offline","block","unknown","proxy","first"].includes(next))s.scene=next;
+  render(true);
+  announce(info()[0]+". "+statusDetail());
+}
+function power(){
+  if(s.saving)return;
+  s.lastNotice="";s.vpnNotice="";
+  if(s.phase==="switching"){
+    cancel("connection");s.chosen=s.server;const prior=s.switchFrom||"ready";s.switchFrom=null;phase(prior);return
+  }
+  if(s.phase==="first"){
+    showDialog("Добавить список",`<p>Проверено три демонстрационных сервера. Пример не принимает реальные ссылки.</p><div class="chunk">${cities.map((city,i)=>`<div class="preview"><span>${city}</span><strong>${nodes[i][0]}</strong></div>`).join("")}</div>${pick("Что направлять через VPN","firstScope",[["full","Весь интернет с учётом правил"],["some","Выбранные сайты и приложения"]],"full")}<div class="split">${btn("Отмена","dismiss")}${btn("Сохранить и продолжить","import","primary")}</div>`);
+  }else if(s.phase==="busy"||s.phase==="permission"){
+    cancel("connection");phase("offline");
+  }else if(s.phase==="recover"){cancel("connection");phase("block")}
+  else if(s.phase==="unknown"||s.phase==="block"){
+    const guard=s.phase==="block";
+    phase(guard?"recover":"verify");later("connection",1400,()=>phase("ready"));
+  }else if(s.phase==="offline"){
+    if(isProxy()){s.server=s.chosen;phase("proxy");return}
+    phase("permission");
+    later("connection",850,()=>{phase("busy");later("connection",950,()=>{phase("verify");later("connection",1050,()=>{s.server=s.chosen;phase("ready")})})})
+  }else if(s.phase!=="stopping"){
+    if(s.protection&&s.scope==="some"&&s.phase!=="proxy"){
+      askRelease();
+    }else disconnect();
+  }
+}
+function askRelease(){
+  showDialog("Отключить VPN?",`<p>${s.protection&&s.scope==="some"?"Защита выбранного трафика будет снята. ":""}Новые соединения снова будут следовать системным маршрутам.</p><div class="split">${btn("Отмена","dismiss")}${btn("Отключить VPN","disconnect","bad")}</div>`);
+}
+function disconnect(){
+  if(modal.open)modal.close();
+  cancel("connection"); cancel("record");
+  const proxy=isProxy();s.lastNotice="";s.switchFrom=null;phase("stopping");later("connection",430,()=>{phase("offline");if(proxy){s.scene="proxy";render()}});
+}
+function onSegment(group,index){
+  if(group==="os"){
+    const next=index?"mac":"linux";if(os===next)return;
+    os=next;initial();themeUI();navigate(page);
+    announce("Открыт новый пример для "+(os==="mac"?"macOS":"Linux")+". Правила и лимиты между платформами не перенесены.");
+    return
+  }
+  if(group==="theme"){
+    theme=index?"dark":"light";themeUI();return
+  }
+  s[group]=index;position(group,index);
+  if(group==="period"){s.periodPoint=null;$("#cursor").value=59;$("#axisStart").textContent=["10:20","09:35","Вчера, 10:35","30 дней назад"][s.period]}
+  if(group==="measure"||group==="period"||group==="mode")refreshTraffic();
+}
+function refreshTraffic(){
+  if(!$("#metrics"))return;
+  const h=page==="history";
+  $("#metrics").innerHTML=metrics(h,page==="panel");
+  $("#appTable").innerHTML=table(h,page==="panel");
+  updateGraph();
+}
+function updateSchedule(){
+  if(!$("#schedule"))return;
+  const d=Number($("#duration").value);
+  $("#schedule").textContent=d?(s.limiter?`После сохранения: ${d} мин`:`Начнётся с включением модуля · ${d} мин`):"Без срока";
+}
+function changeSwitch(key,el){
+  if(el.disabled)return;
+  if(key==="reduce"){reduce=!reduce;themeUI()}
+  else s[key]=!s[key];
+  el.setAttribute("aria-checked",key==="reduce"?reduce:s[key]);
+  if(key==="tray")$("#d-tray").textContent=os==="mac"?(s.tray?"Управление VPN видно в панели.":"Управление скрыто. Важные статусы останутся."):(s.tray?"Значок доступен, если его поддерживает окружение.":"Откройте Flow из меню приложений или через flowctl.");
+  if(key==="limiter"){
+    if(s.limitState!=="none")s.limitState="pending";
+    $("#d-limiter").textContent=s.limiter?"Обрабатывает новые подходящие соединения.":"Сохранённые лимиты пока не действуют.";
+    updateSchedule();
+    const p=$(".piece>.piece");
+    if(p){const v=document.createElement("div");v.innerHTML=screenLimits();p.replaceWith(v.querySelector(".piece>.piece"))}
+  }
+  announce($("#t-"+key).textContent+(el.getAttribute("aria-checked")==="true"?": включено":": выключено"));
+}
+function action(act,el){
+  const [k,v,i]=act.split(":");
+  if(k==="seg")return onSegment(v,Number(i));
+  if(k==="sw")return changeSwitch(v,el);
+  if(k==="go")return navigate(v,true);
+  if(k==="scene")return changeScene(v);
+  if(k==="app"){
+    const a=Number(v);
+    return showDialog(appName(a),`<div class="chunk"><div class="preview"><span>Сейчас</span><strong>${esc(pathsFor(a))}</strong></div><div class="preview"><span>За сеанс</span><strong>${MB(amounts[a][0]+amounts[a][1])}</strong></div></div>${btn("История приложения","hist:"+a,"navitem","history")}${btn("Ограничить скорость…","limit:"+a,"navitem","limits")}${btn("Правило для сайта…","appRule:"+a,"navitem","routing")}`);
+  }
+  if(k==="hist"){s.selected=Number(v);s.periodPoint=null;return navigate("history",true)}
+  if(k==="limit"){
+    s.limitDraft={...(s.limitDraft||s.limit),app:Number(v)};
+    navigate("limits",true);
+    if($("#limApp")){$("#limApp").value=v;$("#speed").focus();updateSchedule()}
+    return;
+  }
+  if(k==="appRule"){
+    if(s.saving)return;
+    if(!s.rejected){s.draft.app=Number(v);s.lastNotice=""}
+    return navigate("routing",true)
+  }
+  if(k==="node"){
+    if(s.chosen===Number(v))return;
+    if(routeActive()||s.phase==="proxy"){
+      return showDialog("Сменить сервер?",`<p>${cities[s.server]} → ${cities[Number(v)]}. Возможна короткая пауза. Серверы, указанные в отдельных правилах, сохранятся.</p><div class="split">${btn("Отмена","dismiss")}${btn("Переключить","confirmNode:"+v,"primary")}</div>`)
+    }
+    s.chosen=Number(v);render(true);return;
+  }
+  if(k==="confirmNode"){
+    modal.close();s.chosen=Number(v);s.switchFrom=s.phase;
+    phase("switching");later("connection",1200,()=>{s.server=s.chosen;s.switchFrom=null;phase(isProxy()?"proxy":"ready")});return
+  }
+  if(k==="scope"){
+    s.scope=v;
+    if(v==="full")s.protection=false;
+    s.lastNotice="";s.vpnNotice="";resetEvidence();render(true);return;
+  }
+  switch(k){
+    case "theme":theme=theme==="dark"?"light":"dark";themeUI();break;
+    case "reset":initial();navigate(os==="mac"?"panel":"monitor",true);break;
+    case "menu":showDialog("Разделы",nav()+navButton("settings"));break;
+    case "more":showDialog("Flow",btn("Мониторинг","go:monitor","navitem","monitor")+btn("Настройки","go:settings","navitem","settings")+btn("Быстрая панель","go:panel","navitem","panel")+btn("Закрыть окно","hide","navitem","close")+note(os==="mac"?"Закрытие окна не отключает VPN. Выход из приложения завершает подключение.":"При закрытии окна служба продолжит работу. Управление доступно через Flow и flowctl."));break;
+    case "dismiss":modal.close();break;
+    case "hide":if(modal.open)modal.close();s.hidden=true;render();break;
+    case "power":power();break;
+    case "release":askRelease();break;
+    case "disconnect":disconnect();break;
+    case "import":s.scope=$("#firstScope").value;s.knownProbes=false;s.vpnNotice="Список сохранён. Проверьте охват перед подключением.";modal.close();phase("offline");break;
+    case "probe":s.probing=true;render(true);later("probe",1250,()=>{s.probing=false;s.knownProbes=true;if(page==="vpn"&&!s.hidden)render(true);announce("Готово: три контрольных замера.")});break;
+    case "latest":s.point=59;s.periodPoint=null;$("#cursor").value=59;refreshTraffic();$("#cursor").focus();break;
+    case "network":showDialog("Интерфейсы за минуту",network()+`<div class="split">${btn("Готово","dismiss")}${btn("Настройки","go:settings","link")}</div>`);break;
+    case "discard":s.draft={...s.rule};s.lastNotice=s.rejected?"Прежнее правило восстановлено.":"";s.rejected=null;if(s.scene==="reject")s.scene=s.phase;render(true);$("#domain")?.focus({preventScroll:true});break;
+    case "saveRule":{
+      if(s.saving||!validHost(s.draft.host)||!changed())return;
+      s.saving=true;s.lastNotice="";s.rejected=null;const proposed={...s.draft};
+      render(true);
+      later("rules",850,()=>{s.saving=false;s.rule=proposed;s.draft={...proposed};s.rev++;resetEvidence();s.lastNotice=routeActive()?"Движок подтвердил правило. Запишите новое соединение для проверки.":"Правило сохранено. Оно вступит в силу при подключении.";s.scene=s.phase;render(true);announce(s.lastNotice)});break;
+    }
+    case "saveLimit":{
+      const speed=Number($("#speed").value);
+      if(!Number.isInteger(speed)||speed<1||speed>1000000){$("#limitError").innerHTML=note("Укажите целую скорость от 1 до 1 000 000 КБ/с.","err");$("#speed").focus();break}
+      s.limit={app:Number($("#limApp").value),speed,duration:Number($("#duration").value),quota:Number($("#quota").value)};s.limitDraft=null;s.limitState="pending";render(true);announce("Лимит сохранён");break
+    }
+    case "observe":s.limitState="observed";render();announce("Применение подтверждено новым соединением.");break;
+    case "removeLimit":showDialog("Снять ограничение?",`<p>Лимит для ${appName(s.limit.app)} будет снят только в этом примере.</p><div class="split">${btn("Отмена","dismiss")}${btn("Снять лимит","deleteLimit","bad")}</div>`);break;
+    case "deleteLimit":s.limitState="none";modal.close();render();break;
+    case "ruleDiag":cancel("diag");s.testTarget=s.rule.host;s.fromRule=true;s.diag="idle";navigate("diagnostics",true);break;
+    case "diagnose":{
+      if(busy()&&!holding())break;
+      if(s.diag==="running"){cancel("diag");s.diag="idle";render(true);break}
+      const h=$("#target").value.trim().toLowerCase();
+      if(!validHost(h)){$("#targetIssue").innerHTML=note("Введите домен без пути, например portal.example.org.","err");$("#target").focus();break}
+      s.testTarget=h;s.resultCode=$("#resultCode").value;s.diag="running";render(true);
+      later("diag",950,()=>{
+        const match=s.rule.app===-1&&(s.testTarget===s.rule.host||(s.rule.subs&&s.testTarget.endsWith("."+s.rule.host)));
+        s.diag=holding()||routeActive()&&match&&s.rule.via===-2?"blocked":s.resultCode;
+        if(page==="diagnostics"&&!s.hidden)render(true);
+        announce(s.diag==="fail"?"Сервис ответил HTTP 503.":s.diag==="blocked"?"Трафик заблокирован.":"Ответ HTTP 200.")
+      });break
+    }
+    case "capture":if(s.testTarget.trim().toLowerCase()===s.rule.host&&routeActive()&&!s.rejected&&s.capable&&!s.saving){s.testTarget=s.rule.host;s.recorded={rev:s.rev,host:s.rule.host};render(true);announce("Маршрут подтверждён в демонстрационной записи.")}break;
+    case "capability":initial(s.capable?"limited":"ready");s.draft={...s.rule};render(true);break
+  }
+}
+document.addEventListener("click",event=>{
+  const el=event.target.closest("[data-act]");if(!el||el.disabled)return;
+  action(el.dataset.act,el);
+  updateSchedule();
+});
+document.addEventListener("keydown",event=>{
+  const el=event.target;
+  if(event.key==="Escape"&&!modal.open&&page==="panel"){event.preventDefault();s.hidden=true;render();return}
+  if(event.key==="Enter"&&el.id==="target"){event.preventDefault();action("diagnose",el);return}
+  if(el.id==="cursor"&&page==="history"&&s.periodPoint===null&&["End","ArrowRight"].includes(event.key)){event.preventDefault();s.periodPoint=59;el.value=59;refreshTraffic();return}
+  if(!modal.open&&event.altKey&&event.key==="ArrowLeft"&&page==="diagnostics"&&s.fromRule){event.preventDefault();navigate("routing",true);return}
+  const seg=el.closest("[data-seg]");
+  if(seg&&["ArrowRight","ArrowLeft","Home","End"].includes(event.key)){
+    event.preventDefault();
+    const i=Array.from(seg.children).indexOf(el),n=seg.children.length;
+    const next=event.key==="Home"?0:event.key==="End"?n-1:(i+(event.key==="ArrowLeft"?n-1:1))%n;
+    seg.children[next].focus();seg.children[next].click();
+  }
+});
+document.addEventListener("input",event=>{
+  const el=event.target;
+  if(el.id==="cursor"){if(page==="history")s.periodPoint=Number(el.value);else s.point=Number(el.value);refreshTraffic()}
+  if(["domain","ruleApp","ruleVia","subs"].includes(el.id)){
+    s.draft={host:$("#domain").value.trim().toLowerCase(),app:Number($("#ruleApp").value),via:Number($("#ruleVia").value),subs:$("#subs").checked};
+    s.lastNotice="";updateRoutePreview()
+  }
+  if(el.id==="target"){
+    resetEvidence();s.testTarget=el.value;
+    $("#targetIssue").textContent="";
+    const scratch=document.createElement("section");scratch.innerHTML=screenDiag();
+    $("#diagnosticResults").replaceWith(scratch.querySelector("#diagnosticResults"));
+    const c=$('[data-act="diagnose"]');if(c)c.textContent="Проверить в Flow"
+  }
+  if(["limApp","duration","speed","quota"].includes(el.id))s.limitDraft={app:Number($("#limApp").value),duration:Number($("#duration").value),speed:$("#speed").value,quota:Number($("#quota").value)};
+  if(el.id==="speed")$("#limitError").textContent="";
+});
+document.addEventListener("change",event=>{
+  const el=event.target;
+  if(el.id==="scene")changeScene(el.value);
+  if(el.id==="platform"){distribution=Number(el.value);$("#format").textContent=(distribution===3?"RPM":"DEB")+" · x86_64"}
+  if(el.id==="filter"){s.selected=Number(el.value);refreshTraffic()}
+  if(el.id==="duration")updateSchedule();
+  if(el.id==="resultCode"){s.resultCode=el.value;cancel("diag");s.diag="idle";render();$("#resultCode").focus()}
+  updateSchedule();
+});
+$("#skip").addEventListener("click",e=>{e.preventDefault();main.focus()});
+media.addEventListener("change",e=>{reduce=e.matches;render(true);updateSchedule()});
+document.addEventListener("click",event=>{if(event.target.id==="cursor"&&page==="history"&&s.periodPoint===null){s.periodPoint=Number(event.target.value);refreshTraffic()}});
+const route=()=>{const [platform,p]=location.hash.slice(1).split("/");const next=platform==="mac"?"mac":"linux";if(os!==next){os=next;initial()}navigate(Object.hasOwn(screens,p)?p:os==="mac"?"panel":"monitor");updateSchedule()};
+initial();route();window.addEventListener("hashchange",route);
+</script>
+</body>
+</html>

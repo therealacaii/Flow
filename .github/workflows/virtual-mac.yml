@@ -12,10 +12,10 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64, flow-qa]
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: Scripts/build-app.sh
+      - run: FLOW_APP_OUTPUT="$RUNNER_TEMP/Flow.app" Scripts/build-app.sh
       - name: Test release and recovery on the dedicated guest
         env:
           TART: ${{ vars.FLOW_TART }}
@@ -24,11 +24,11 @@ jobs:
           "$TART" run --no-graphics --no-audio --no-clipboard --net-host flow-killswitch-qa &
           guest=$!
           trap 'if kill -0 "$guest" 2>/dev/null; then "$TART" stop flow-killswitch-qa; fi' EXIT
-          for i in {1..60}; do
+          for _ in {1..60}; do
             kill -0 "$guest" || exit 1
             if "$TART" exec flow-killswitch-qa /usr/bin/true; then break; fi
             sleep 2
           done
-          args=(--tart "$TART" --bundle "$PWD/build/Flow.app")
+          args=(--tart "$TART" --bundle "$RUNNER_TEMP/Flow.app")
           python3 -B Scripts/qa/kill-switch-darwin.py "${args[@]}" --strict --rearm --udp
           python3 -B Scripts/qa/kill-switch-darwin.py "${args[@]}" --strict --rearm --scope rules --rule-kind both

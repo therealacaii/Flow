@@ -1,0 +1,10 @@
+Package: @NAME@
+Version: @VERSION@-@RELEASE@
+Section: net
+Priority: optional
+Architecture: @ARCH@
+Maintainer: Flow maintainers <therealacaii@users.noreply.github.com>
+Depends: @DEPS@
+Conflicts: @CONFLICTS@
+@EXTRA@Description: @SUMMARY@ (early test build)
+ @DESCRIPTION@

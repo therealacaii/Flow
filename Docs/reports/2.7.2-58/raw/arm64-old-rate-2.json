@@ -1,0 +1,61 @@
+{
+  "arch": "aarch64",
+  "cpu_scope": "proxy processes only; user+system; excludes client and fixture",
+  "cpu_ticks_s": 100,
+  "emulated": false,
+  "execution": "native (staged ELF)",
+  "flow_version": "0.1.0",
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 2
+  },
+  "mode": "rate",
+  "ok": true,
+  "package_version": null,
+  "percentiles": "nearest rank; successful run requires every reply",
+  "rate": {
+    "after": {
+      "elapsed_s": 2.0000221509835683,
+      "rx_B": 169312256,
+      "rx_B_s": 84655190.40213421
+    },
+    "before": {
+      "elapsed_s": 2.0000093929702416,
+      "rx_B": 242941952,
+      "rx_B_s": 121470405.51604788
+    },
+    "block_B": 16384,
+    "direction": "download",
+    "error_pct": -2.1928276250360312e-05,
+    "expired": true,
+    "expires_unix_s": 1798700817,
+    "measured": {
+      "elapsed_s": 60.000013156968635,
+      "rx_B": 62914560,
+      "rx_B_s": 1048575.770065358
+    },
+    "minimum_unlimited_B_s": 2097152,
+    "target_B_s": 1048576,
+    "tolerance_pct": 5,
+    "warmup": {
+      "elapsed_s": 5.009670444007497,
+      "rx_B": 5357568,
+      "rx_B_s": 1069445.1980186948
+    },
+    "window_s": 60,
+    "within_tolerance": true
+  },
+  "scope": "IPv4 loopback; synthetic SOCKS5 fixture; no tunnel or WAN",
+  "sha256": {
+    "flowctl": "313e6971f018a8d5025df0288039b5add48c7436da5bcb88549228ee274f2e14",
+    "flowd": "91aefbe5ee1e648d4b0034f5c9c6b1b7bd8119a8b86bd47ae52c1a5146e4ca65",
+    "sing-box": "a06afdc73f8f0a6109b627930f38aeb3151ce03ee69d7f116c4a25eda165e3e6",
+    "xray": "c2d1e66a130556d32089adcf38202fcb6f9027e41fb456cc2cda9a5fabdc093a"
+  },
+  "stage": "done",
+  "test_runtime_sha256": {},
+  "transfer": "aggregate RX; equal TX; 16384 B stop-and-wait echoes; warm sockets",
+  "version": "0.1.0-1"
+}

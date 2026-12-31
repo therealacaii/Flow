@@ -175,18 +175,15 @@ struct RulesView: View {
     }
 
     private func detail(_ rule: AppRule, at date: Date) -> String {
+        if rule.awaitsActivation { return tr("15 минут после включения") }
         if rule.expired(at: date) { return tr("Срок закончился") }
         if !FileManager.default.fileExists(atPath: rule.appPath) { return tr("Приложение перемещено или удалено") }
-        let state: String
-        if model.state == .active && model.rulesSubmitted {
-            state = model.observed.contains(rule.id) ? tr("Модуль обработал подходящее соединение") : tr("Пока не было подтверждённых соединений")
-        } else if model.state == .off || model.state == .failed { state = tr("Модуль выключен") }
-        else { state = tr("Правило ещё не применено") }
+        let state = model.ruleStatus(for: rule.id)
         return state + (rule.expiresAt.map { tr(" · до ") + formatted(Date(timeIntervalSince1970: $0)) } ?? tr(" · бессрочно"))
     }
 
     private func formatted(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(FlowLocalization.shared.language.locale))
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(FlowLocalization.shared.language.locale))
     }
 
     private func chooseApp() {
@@ -212,7 +209,9 @@ private struct RuleEditor: View {
     @ObservedObject var model: RulesModel
     @ObservedObject var offline: OfflineLauncher
     let entry: TrafficEntry
-    private let original: AppRule?
+    // Keep the draft's initial version even when the module activates mid-edit.
+    @State private var original: AppRule?
+    private static let afterActivation = -3
     @State private var down: String
     @State private var up: String
     @State private var quota: String
@@ -230,7 +229,7 @@ private struct RuleEditor: View {
         self.model = model; self.offline = model.offline; self.entry = entry
         let url = entry.bundleURL?.resolvingSymlinksInPath()
         let saved = model.rules.first { $0.appPath == url?.path }
-        self.original = saved
+        _original = State(initialValue: saved)
         func number(_ bytes: Int?, unit: Double) -> String {
             bytes.map { String(format: "%.6f", Double($0) / unit).replacingOccurrences(of: #"0+$"#, with: "", options: .regularExpression)
                 .trimmingCharacters(in: CharacterSet(charactersIn: ".")) } ?? ""
@@ -241,7 +240,7 @@ private struct RuleEditor: View {
         _after = State(initialValue: number(saved?.afterQuotaBps, unit: 1000))
         _period = State(initialValue: saved?.quotaPeriod ?? "day")
         _block = State(initialValue: saved?.block ?? false)
-        _duration = State(initialValue: saved?.expiresAt == nil ? 0 : -1)
+        _duration = State(initialValue: saved?.awaitsActivation == true ? Self.afterActivation : (saved?.expiresAt == nil ? 0 : -1))
         _customExpiry = State(initialValue: max(Date().addingTimeInterval(3600),
                                                saved?.expiresAt.map(Date.init(timeIntervalSince1970:)) ?? .distantPast))
     }
@@ -264,6 +263,15 @@ private struct RuleEditor: View {
                     .flowScrollGutter()
             }
             .frame(maxHeight: 355)
+            if let url = entry.bundleURL, AppRule.unsuitableReason(for: url) == nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    expiryPreview.font(.callout.weight(.medium))
+                    Text(tr("Охвачены новые исходящие TCP/UDP к публичным адресам и ответы на них. Локальные сети и частные адреса остаются доступны."))
+                    Text(tr("Уже начатая загрузка может продолжиться без ограничений."))
+                }
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             if let issue = issue ?? model.problem ?? offline.problem {
                 Label(issue, systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.primary)
@@ -274,6 +282,7 @@ private struct RuleEditor: View {
                 Button(tr("Отмена")) { dismiss() }.keyboardShortcut(.cancelAction)
                 if let url = entry.bundleURL, AppRule.unsuitableReason(for: url) == nil {
                     Button(tr("Сохранить правило")) { save(url) }.keyboardShortcut(.defaultAction)
+                        .disabled(duration == Self.afterActivation && !model.canDeferRule)
                 }
             }
         }
@@ -309,27 +318,18 @@ private struct RuleEditor: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Picker(tr("Срок правила"), selection: $duration) {
-                    if original?.expiresAt != nil { Text(tr("Сохранить прежний срок")).tag(-1) }
-                    Text(tr("Без срока")).tag(0)
-                    Text(tr("5 минут")).tag(5)
-                    Text(tr("15 минут")).tag(15)
-                    Text(tr("30 минут")).tag(30)
-                    Text(tr("1 час")).tag(60)
-                    Text(tr("2 часа")).tag(120)
-                    Text(tr("4 часа")).tag(240)
-                    Text(tr("8 часов")).tag(480)
-                    Text(tr("1 день")).tag(1_440)
-                    Text(tr("3 дня")).tag(4_320)
-                    Text(tr("1 неделя")).tag(10_080)
-                    Text(tr("Дата и время…")).tag(-2)
+                let expiry = original?.awaitsActivation == true ? nil : original?.expiresAt.map(Date.init(timeIntervalSince1970:))
+                if let expiry {
+                    TimelineView(.explicit([expiry])) { _ in
+                        durationPicker(expired: expiry <= Date())
+                    }
+                } else {
+                    durationPicker(expired: false)
                 }
                 if duration == -2 {
                     DatePicker(tr("Действует до"), selection: $customExpiry, in: Date()...,
                                displayedComponents: [.date, .hourAndMinute])
                 }
-                Text(tr("Охвачены новые исходящие TCP/UDP к публичным адресам и ответы на них. Локальные сети и частные адреса остаются доступны."))
-                    .font(.caption).foregroundStyle(.secondary)
                 Divider()
                 if eligible {
                     Button(tr("Полностью без сети…"), systemImage: "network.slash") { confirmOffline = true }
@@ -347,6 +347,59 @@ private struct RuleEditor: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func durationPicker(expired: Bool) -> some View {
+        Picker(tr("Срок правила"), selection: $duration) {
+            if original?.expiresAt != nil && original?.awaitsActivation != true {
+                Text(expired ? tr("Срок закончился") : tr("Сохранить прежний срок"))
+                    .tag(-1).disabled(expired)
+            }
+            Text(tr("Без срока")).tag(0)
+            Text(tr("5 минут")).tag(5)
+            Text(tr("15 минут")).tag(15)
+            if model.canDeferRule || duration == Self.afterActivation {
+                Text(tr("15 минут после включения")).tag(Self.afterActivation)
+                    .disabled(!model.canDeferRule)
+            }
+            Text(tr("30 минут")).tag(30)
+            Text(tr("1 час")).tag(60)
+            Text(tr("2 часа")).tag(120)
+            Text(tr("4 часа")).tag(240)
+            Text(tr("8 часов")).tag(480)
+            Text(tr("1 день")).tag(1_440)
+            Text(tr("3 дня")).tag(4_320)
+            Text(tr("1 неделя")).tag(10_080)
+            Text(tr("Дата и время…")).tag(-2)
+        }
+        .onChange(of: duration) { issue = nil }
+    }
+
+    @ViewBuilder private var expiryPreview: some View {
+        if duration == Self.afterActivation {
+            Text(model.canDeferRule
+                 ? tr("Отсчёт начнётся, когда модуль подключится. Повторный запуск срок не продлит.")
+                 : tr("Выберите другой срок или выключите сетевой модуль."))
+        } else if duration > 0 {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let end = context.date.addingTimeInterval(Double(duration * 60))
+                Text(tr("Если сохранить сейчас, срок закончится \(endTime(end))."))
+                    .monospacedDigit()
+            }
+        } else if duration == -2 {
+            Text(tr("Действует до \(endTime(customExpiry))"))
+        } else if duration == -1, let end = original?.expiresAt {
+            let date = Date(timeIntervalSince1970: end)
+            TimelineView(.explicit([date])) { _ in
+                Text(date <= Date() ? tr("Срок закончился") : tr("Действует до \(endTime(date))"))
+            }
+        } else {
+            Text(tr("Без срока"))
+        }
+    }
+
+    private func endTime(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(FlowLocalization.shared.language.locale))
+    }
+
     private func field(_ title: String, _ value: Binding<String>, placeholder: String = tr("Без лимита")) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.caption).foregroundStyle(.secondary)
@@ -357,6 +410,7 @@ private struct RuleEditor: View {
     }
 
     private func save(_ url: URL) {
+        issue = nil
         func bytes(_ text: String, times unit: Double) throws -> Int? {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty { return nil }
@@ -372,19 +426,23 @@ private struct RuleEditor: View {
             rule.quotaBytes = block ? nil : try bytes(quota, times: 1_000_000)
             rule.quotaPeriod = period
             rule.afterQuotaBps = rule.quotaBytes == nil ? nil : try bytes(after, times: 1000)
-            if duration == -2 {
-                guard customExpiry > Date() else {
-                    issue = tr("Укажите будущую дату окончания правила.")
-                    return
-                }
+            if duration == Self.afterActivation {
+                rule.deferUntilActivation()
+            } else if duration == -2 {
+                rule.pendingDurationSeconds = nil
                 rule.expiresAt = customExpiry.timeIntervalSince1970
             } else if duration >= 0 {
+                rule.pendingDurationSeconds = nil
                 rule.expiresAt = duration == 0 ? nil : Date().addingTimeInterval(Double(duration * 60)).timeIntervalSince1970
             }
             guard block || rule.downBps != nil || rule.upBps != nil || rule.quotaBytes != nil else {
                 issue = tr("Укажите скорость, квоту или включите блокировку."); return
             }
-            if model.save(rule) { dismiss() }
+            guard rule.awaitsActivation || !rule.expired(at: Date()) else {
+                issue = tr("Укажите будущую дату окончания правила.")
+                return
+            }
+            if model.save(rule, replacing: original) { dismiss() }
         } catch { issue = tr("Введите положительное число. Дробную часть можно отделить запятой.") }
     }
 }

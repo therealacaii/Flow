@@ -1,0 +1,89 @@
+{
+  "arch": "arm64",
+  "cases": [
+    {
+      "added_fds": 0,
+      "child_exits": 0,
+      "churn": false,
+      "closed": [],
+      "elapsed_ns": 31155469,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 0,
+      "child_exits": 96,
+      "churn": true,
+      "closed": [],
+      "elapsed_ns": 33939006,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 1024,
+      "child_exits": 0,
+      "churn": false,
+      "closed": [],
+      "elapsed_ns": 194653916,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 1024,
+      "child_exits": 96,
+      "churn": true,
+      "closed": [],
+      "elapsed_ns": 187583807,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 4096,
+      "child_exits": 0,
+      "churn": false,
+      "closed": [],
+      "elapsed_ns": 651377483,
+      "received": 96,
+      "sent": 96
+    },
+    {
+      "added_fds": 4096,
+      "child_exits": 96,
+      "churn": true,
+      "closed": [],
+      "elapsed_ns": 625769586,
+      "received": 96,
+      "sent": 96
+    }
+  ],
+  "connections": 8,
+  "emulated": false,
+  "exit": 0,
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 5
+  },
+  "nofile": 8192,
+  "ok": true,
+  "rounds": 12,
+  "script_sha256": "c40dbf616790ec7f51a88c7c8fafa0d339039c8ec8597e50140b0309607510e0",
+  "sha256": {
+    "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+    "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91",
+    "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+    "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+  },
+  "source_sha256": {
+    "linux/integration/association_load.py": "c40dbf616790ec7f51a88c7c8fafa0d339039c8ec8597e50140b0309607510e0",
+    "linux/integration/perf.py": "2b90acddf8967eb646a2222accea89d08dccaf53f2d11c7ea8d9171bb983d3e6",
+    "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a",
+    "linux/integration/udp.py": "704729fc02d2dc057dca1a444c039817514acdc43832811ad943833b537ae7bf",
+    "linux/integration/udp_perf.py": "7109d53f9f6d4fe1f797adf0e3977192318fd6d0ec8e2006d51dd3e2c9c44b73"
+  },
+  "stage": "done",
+  "start": "2026-12-31T05:34:20.949653+00:00",
+  "version": "0.1.0-2",
+  "wall_s": 4.609242957999982
+}

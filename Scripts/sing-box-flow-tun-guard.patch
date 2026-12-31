@@ -16,7 +16,7 @@
  	tunStack               tun.Stack
  	platformInterface      adapter.PlatformInterface
  	usePlatformInterface   bool
-@@ -438,6 +440,10 @@
+@@ -441,6 +443,10 @@
  				}
  			}
  		}
@@ -27,7 +27,7 @@
  		monitor.Start("open interface")
  		if t.usePlatformInterface {
  			tunInterface, err = t.platformInterface.OpenInterface(&tunOptions, t.platformOptions)
-@@ -450,6 +456,9 @@
+@@ -453,6 +459,9 @@
  			return E.Cause(err, "configure tun interface")
  		}
  		scope.Add(tunInterface.Close)
@@ -37,7 +37,7 @@
  		t.logger.Trace("creating stack")
  		t.tunIf = tunInterface
  		if t.platformInterface != nil {
-@@ -506,6 +515,9 @@
+@@ -509,6 +518,9 @@
  				return E.Cause(err, "auto-redirect")
  			}
  		}

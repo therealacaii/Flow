@@ -1,0 +1,480 @@
+[
+  {
+    "container": false,
+    "emulated": false,
+    "id": "apple",
+    "note": {
+      "en": "Native tests, loopback and DMG.",
+      "ru": "Нативные тесты, локальные сокеты и DMG."
+    },
+    "overview": true,
+    "scope": {
+      "en": "Apple M4 Pro, macOS 27.3.1. No live system TUN, Developer ID or active Redirector test.",
+      "ru": "Apple M4 Pro, macOS 27.3.1. Системный TUN, Developer ID и работающий Redirector не проверены."
+    },
+    "status": "Partial",
+    "tests": [
+      "mac-arm64-verify",
+      "mac-arm64-release",
+      "mac-system",
+      "cancel-arm64",
+      "bench-mac-arm64",
+      "bench-mac-history-arm64",
+      "bench-mac-relay-arm64",
+      "bench-debits-arm64"
+    ],
+    "title": "Mac · Apple Silicon"
+  },
+  {
+    "container": false,
+    "emulated": true,
+    "id": "intel",
+    "note": {
+      "en": "Rosetta on the same Mac.",
+      "ru": "Rosetta на том же Mac."
+    },
+    "overview": true,
+    "scope": {
+      "en": "Separate x86_64 DMG. Binaries and test execution checked. A physical Intel Mac is still required.",
+      "ru": "Отдельный DMG x86_64. Проверены бинарники и запуск тестов. Нужен физический Intel Mac."
+    },
+    "status": "Emulated",
+    "tests": [
+      "mac-x86_64-verify",
+      "mac-x86_64-release",
+      "cancel-x86_64",
+      "bench-mac-x86_64",
+      "bench-mac-history-x86_64",
+      "bench-mac-relay-x86_64",
+      "bench-debits-x86_64"
+    ],
+    "title": "Mac · Intel"
+  },
+  {
+    "container": true,
+    "emulated": false,
+    "id": "linux-arm",
+    "note": {
+      "en": "Four systems sharing a Colima kernel.",
+      "ru": "Четыре системы, общее ядро Colima."
+    },
+    "overview": true,
+    "scope": {
+      "en": "Packages and network fixtures ran inside the ARM64 VM. No independent OS boot.",
+      "ru": "Пакеты и сетевые сценарии внутри виртуальной машины ARM64. Нет загрузки самостоятельной ОС."
+    },
+    "status": "Container tested",
+    "tests": [
+      "linux-arm64-unit",
+      "linux-arm64-desktop",
+      "strict-linux",
+      "peer-check-arm64",
+      "retention-arm64",
+      "history-series-arm64",
+      "bench-arm64-udp-perf",
+      "bench-arm64-idle",
+      "bench-udp-tail-arm64",
+      "bench-udp-delivery-arm64",
+      "fd-load-arm64",
+      "fd-share-arm64",
+      "quota-wait-arm64",
+      "queue-unit-arm64",
+      "earlier-06-fd-load-arm64",
+      "desktop",
+      "repeat-07-check1-desktop",
+      "watch-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy"
+    ],
+    "title": "Linux · ARM64"
+  },
+  {
+    "container": true,
+    "emulated": true,
+    "id": "linux-amd",
+    "note": {
+      "en": "QEMU. Earlier trials had failures and UDP delays.",
+      "ru": "QEMU. В предыдущих испытаниях были сбои и задержки UDP."
+    },
+    "overview": true,
+    "scope": {
+      "en": "At 64 UDP associations, 0 of 20,480 replies in the two Flow modes missed the cutoff. The kernel, polkit and system resolver remained ARM64 in TUN tests.",
+      "ru": "При 64 ассоциациях UDP в двух режимах Flow без ответа к сроку: 0 из 20 480. Ядро, polkit и системный резолвер в опытах TUN оставались ARM64."
+    },
+    "status": "Emulated",
+    "tests": [
+      "linux-amd64-unit",
+      "linux-amd64-desktop",
+      "matrix-noble-amd64",
+      "earlier-04-components-resolute-amd64",
+      "earlier-04-proxy-amd64-noble-100-emu",
+      "peer-check-amd64",
+      "retention-amd64",
+      "history-series-amd64",
+      "bench-amd64-udp-perf",
+      "bench-udp-tail-amd64",
+      "bench-udp-delivery-amd64",
+      "fd-load-amd64",
+      "fd-share-amd64",
+      "quota-wait-amd64",
+      "queue-unit-amd64",
+      "earlier-06-fd-load-amd64",
+      "matrix-trixie-amd64",
+      "repeat-07-check1-matrix-trixie-amd64"
+    ],
+    "title": "Linux · x86_64"
+  },
+  {
+    "arch": "arm64",
+    "container": false,
+    "emulated": false,
+    "id": "mac-files",
+    "note": {
+      "en": "Integrity of a single local image.",
+      "ru": "Целостность одного локального образа."
+    },
+    "overview": false,
+    "platform": "macOS",
+    "scope": {
+      "en": "Checked hdiutil, codesign, version, build, architecture, ABI and Python imports. Scope limited to local file and runtime checks.",
+      "ru": "Выполнены hdiutil, codesign, проверка версии, build, архитектуры, ABI и импортов Python. Только статическая и локальная проверка."
+    },
+    "status": "Verified",
+    "tests": [
+      "mac-arm64-verify"
+    ],
+    "title": "macOS 27.3.1 · ARM64 · DMG"
+  },
+  {
+    "container": false,
+    "emulated": false,
+    "id": "mac-os",
+    "note": {
+      "en": "Deployment target 15.0.",
+      "ru": "Минимум загрузчика 15.0."
+    },
+    "overview": false,
+    "scope": {
+      "en": "Results for older Sequoia releases cannot verify this candidate on those OS versions.",
+      "ru": "Предыдущие выпуски на Sequoia не подтверждают запуск кандидата на этих версиях ОС."
+    },
+    "status": "Not tested",
+    "tests": [
+      "physical-devices"
+    ],
+    "title": "macOS 15 / 26 · ARM64, x86_64"
+  },
+  {
+    "container": false,
+    "emulated": false,
+    "id": "darwin-live",
+    "note": {
+      "en": "Requires an authorized, isolated Mac.",
+      "ru": "Нужен изолированный Mac с правами."
+    },
+    "overview": false,
+    "scope": {
+      "en": "Negative cases and model transitions were tested. Live DNS, routes and the extension were left untouched.",
+      "ru": "Проверены отрицательные случаи и переходы на модели. Реальные DNS, маршруты и системное расширение не переключались."
+    },
+    "status": "Not tested",
+    "tests": [
+      "mac-system"
+    ],
+    "title": "macOS · TUN / XPC / Redirector"
+  },
+  {
+    "container": true,
+    "emulated": false,
+    "id": "noble-arm64",
+    "note": {
+      "en": "Packages, rollback, proxy and TUN.",
+      "ru": "Пакеты, откат, локальный прокси и TUN."
+    },
+    "overview": false,
+    "scope": {
+      "en": "DEBs in containers. No full boot, GNOME login or host policy qualification.",
+      "ru": "DEB в контейнере. Нет проверки полной загрузки, сеанса GNOME и штатных политик хоста."
+    },
+    "status": "Container tested",
+    "tests": [
+      "matrix-noble-arm64",
+      "components-noble-arm64",
+      "roundtrip-noble-arm64",
+      "tunnel-noble-system-check-policy-race-link-pause"
+    ],
+    "title": "Ubuntu 24.04 LTS · ARM64"
+  },
+  {
+    "container": true,
+    "emulated": true,
+    "id": "noble-amd64",
+    "note": {
+      "en": "In one of three DEB repeats the client closed its pipe before responding. Python crashed on the previous build.",
+      "ru": "В одном из трёх повторов DEB клиент закрыл канал до ответа. В предыдущей сборке аварийно завершился Python."
+    },
+    "overview": false,
+    "scope": {
+      "en": "DEBs in containers. No full boot, GNOME login or host policy qualification.",
+      "ru": "DEB в контейнере. Нет проверки полной загрузки, сеанса GNOME и штатных политик хоста."
+    },
+    "status": "Emulated",
+    "tests": [
+      "matrix-noble-amd64",
+      "components-noble-amd64",
+      "roundtrip-noble-amd64",
+      "tunnel-noble-system-amd64-emu-mark-qhelper-check-policy-race-link-pause",
+      "pilot-xhttp-amd64",
+      "bench-xhttp-amd64",
+      "earlier-04-proxy-amd64-noble-100-emu",
+      "proxy-amd64-noble-100-emu",
+      "earlier-05-history-amd64-noble-1-emu",
+      "repeat-06-r1-matrix-noble-amd64",
+      "repeat-06-explicit-1-matrix-noble-amd64",
+      "repeat-06-native-1",
+      "earlier-06-matrix-noble-amd64",
+      "repeat-07-r1-matrix-noble-amd64",
+      "repeat-07-native-1"
+    ],
+    "title": "Ubuntu 24.04 LTS · x86_64"
+  },
+  {
+    "container": true,
+    "emulated": false,
+    "id": "resolute-arm64",
+    "note": {
+      "en": "Packages, rollback, proxy and TUN.",
+      "ru": "Пакеты, откат, локальный прокси и TUN."
+    },
+    "overview": false,
+    "scope": {
+      "en": "DEBs in containers. No full boot, GNOME login or host policy qualification.",
+      "ru": "DEB в контейнере. Нет проверки полной загрузки, сеанса GNOME и штатных политик хоста."
+    },
+    "status": "Container tested",
+    "tests": [
+      "matrix-resolute-arm64",
+      "components-resolute-arm64",
+      "roundtrip-resolute-arm64",
+      "tunnel-resolute-system-check-policy-race-link-pause"
+    ],
+    "title": "Ubuntu 26.04 LTS · ARM64"
+  },
+  {
+    "container": true,
+    "emulated": true,
+    "id": "resolute-amd64",
+    "note": {
+      "en": "Earlier builds had add-on and permissions fixture failures.",
+      "ru": "Сбои проверки дополнений и прав в предыдущих сборках."
+    },
+    "overview": false,
+    "scope": {
+      "en": "DEBs in containers. No full boot, GNOME login or host policy qualification.",
+      "ru": "DEB в контейнере. Нет проверки полной загрузки, сеанса GNOME и штатных политик хоста."
+    },
+    "status": "Emulated",
+    "tests": [
+      "matrix-resolute-amd64",
+      "components-resolute-amd64",
+      "roundtrip-resolute-amd64",
+      "tunnel-resolute-system-amd64-emu-mark-qhelper-check-policy-race-link-pause",
+      "earlier-04-components-resolute-amd64",
+      "earlier-05-matrix-resolute-amd64",
+      "earlier-05-r1-matrix-resolute-amd64",
+      "earlier-05-r2-matrix-resolute-amd64"
+    ],
+    "title": "Ubuntu 26.04 LTS · x86_64"
+  },
+  {
+    "container": true,
+    "emulated": false,
+    "id": "trixie-arm64",
+    "note": {
+      "en": "A separate trial and three repeats saw LLMNR before filter installation.",
+      "ru": "До установки фильтра наблюдался LLMNR в отдельном опыте и трёх повторах."
+    },
+    "overview": false,
+    "scope": {
+      "en": "DEBs in containers. No full boot, GNOME login or host policy qualification.",
+      "ru": "DEB в контейнере. Нет проверки полной загрузки, сеанса GNOME и штатных политик хоста."
+    },
+    "status": "Container tested",
+    "tests": [
+      "matrix-trixie-arm64",
+      "components-trixie-arm64",
+      "roundtrip-trixie-arm64",
+      "tunnel-trixie-system-check-policy-race-link-pause",
+      "strict-linux",
+      "earlier-05-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "repeat-07-r1-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "repeat-07-r2-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "repeat-07-r3-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "watch-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy"
+    ],
+    "title": "Debian 13 · ARM64"
+  },
+  {
+    "container": true,
+    "emulated": true,
+    "id": "trixie-amd64",
+    "note": {
+      "en": "The full DEB test lost contact with a test client.",
+      "ru": "При проверке полного DEB прервалась связь с тестовым клиентом."
+    },
+    "overview": false,
+    "scope": {
+      "en": "All six DEB repeats passed. Three separate series with Python via binfmt recorded client SIGSEGV. Explicit QEMU 10.2.1 passed 300 socket handoffs.",
+      "ru": "Шесть повторов DEB прошли. В трёх отдельных сериях с Python через binfmt зафиксирован SIGSEGV клиента. При явном QEMU 10.2.1 прошли 300 передач сокета."
+    },
+    "status": "Emulated",
+    "tests": [
+      "matrix-trixie-amd64",
+      "components-trixie-amd64",
+      "roundtrip-trixie-amd64",
+      "tunnel-trixie-system-amd64-emu-mark-qhelper-check-policy-race-link-pause",
+      "repeat-07-r1-matrix-trixie-amd64",
+      "repeat-07-check1-matrix-trixie-amd64",
+      "tcp-client-binfmt-1",
+      "tcp-client-control-binfmt-1",
+      "tcp-client-explicit-1",
+      "tcp-client-baseline-binfmt-3",
+      "tcp-client-temphome-binfmt-1"
+    ],
+    "title": "Debian 13 · x86_64"
+  },
+  {
+    "container": true,
+    "emulated": false,
+    "id": "fedora-arm64",
+    "note": {
+      "en": "Packages, rollback, proxy and TUN.",
+      "ru": "Пакеты, откат, локальный прокси и TUN."
+    },
+    "overview": false,
+    "scope": {
+      "en": "RPMs in Fedora 45. No full Workstation session, SELinux or PID 1 coverage.",
+      "ru": "RPM в образе Fedora 45. Полный сеанс Workstation, SELinux и PID 1 не проверялись."
+    },
+    "status": "Container tested",
+    "tests": [
+      "matrix-fedora-arm64",
+      "components-fedora-arm64",
+      "roundtrip-fedora-arm64",
+      "tunnel-fedora-system-check-policy-race-link-pause"
+    ],
+    "title": "Fedora 45 · ARM64"
+  },
+  {
+    "container": true,
+    "emulated": true,
+    "id": "fedora-amd64",
+    "note": {
+      "en": "Packages, rollback, proxy and TUN.",
+      "ru": "Пакеты, откат, локальный прокси и TUN."
+    },
+    "overview": false,
+    "scope": {
+      "en": "RPMs in Fedora 45. No full Workstation session, SELinux or PID 1 coverage.",
+      "ru": "RPM в образе Fedora 45. Полный сеанс Workstation, SELinux и PID 1 не проверялись."
+    },
+    "status": "Emulated",
+    "tests": [
+      "matrix-fedora-amd64",
+      "components-fedora-amd64",
+      "roundtrip-fedora-amd64",
+      "tunnel-fedora-system-amd64-emu-mark-qhelper-check-policy-race-link-pause"
+    ],
+    "title": "Fedora 45 · x86_64"
+  },
+  {
+    "container": true,
+    "emulated": false,
+    "id": "managed",
+    "note": {
+      "en": "One user and one server.",
+      "ru": "Один пользователь и один сервер."
+    },
+    "overview": false,
+    "scope": {
+      "en": "Shares proxy budgets and uses socket and process attribution. Traffic can go direct before guard installation. Local console access required.",
+      "ru": "Общая квота с прокси, атрибуция через сокеты и процессы. До установки фильтра возможен прямой трафик. Нужен доступ к консоли."
+    },
+    "status": "Experimental",
+    "tests": [
+      "strict-linux",
+      "tunnel-resolute-system-managed-saturation",
+      "tunnel-resolute-system-managed-mismatch",
+      "watch-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy"
+    ],
+    "title": {
+      "en": "Linux · managed TUN",
+      "ru": "Linux · TUN с контролем трафика"
+    }
+  },
+  {
+    "container": true,
+    "emulated": false,
+    "id": "linux-ui",
+    "note": {
+      "en": "Xvfb, Weston, AT-SPI and Secret Service.",
+      "ru": "Xvfb, Weston, AT-SPI и Secret Service."
+    },
+    "overview": false,
+    "scope": {
+      "en": "Software displays and keyboard. Real GNOME, Plasma, Orca and multiple monitors remain to be tested.",
+      "ru": "Тестовые дисплеи и клавиатура. Отдельно нужны реальные сеансы GNOME, Plasma, Orca и два монитора."
+    },
+    "status": "Partial",
+    "tests": [
+      "linux-arm64-desktop",
+      "linux-amd64-desktop",
+      "linux-arm64-crash",
+      "linux-amd64-crash",
+      "bench-arm64-gtk",
+      "bench-amd64-gtk",
+      "desktop",
+      "repeat-07-r1-desktop",
+      "repeat-07-check1-desktop",
+      "atspi-tree",
+      "atspi-1-arm64",
+      "atspi-1-amd64",
+      "focus-atspi-1-arm64",
+      "focus-atspi-1-amd64"
+    ],
+    "title": "GTK 4 · X11 / Wayland"
+  },
+  {
+    "container": false,
+    "emulated": false,
+    "id": "flatpak",
+    "note": {
+      "en": "Launch groups use POSIX sessions.",
+      "ru": "Для групп используется POSIX-сессия."
+    },
+    "overview": false,
+    "scope": {
+      "en": "The fixture denied user namespace creation. No extrapolation to Bubblewrap, containers or game runtimes.",
+      "ru": "Стенд не разрешил отдельное пользовательское пространство имён. Нельзя переносить результат на Bubblewrap, контейнеры и игровые среды."
+    },
+    "status": "Not tested",
+    "tests": [],
+    "title": "Flatpak / Proton / cgroup"
+  },
+  {
+    "container": false,
+    "emulated": false,
+    "id": "other",
+    "note": {
+      "en": "Only DEB and RPM packages are provided.",
+      "ru": "В этом комплекте только DEB и RPM."
+    },
+    "overview": false,
+    "scope": {
+      "en": "No support claim for these formats or platforms. Derivative distributions require separate verification.",
+      "ru": "Не заявлена поддержка этих форматов и платформ. Производные дистрибутивы нужно проверять отдельно."
+    },
+    "status": "Unsupported",
+    "tests": [],
+    "title": "AppImage / Snap / musl"
+  }
+]

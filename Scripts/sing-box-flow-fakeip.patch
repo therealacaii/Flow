@@ -24,8 +24,8 @@
  type ClashAPIOptions struct {
 --- a/dns/transport/fakeip/store.go
 +++ b/dns/transport/fakeip/store.go
-@@ -12,6 +12,10 @@
- )
+@@ -14,6 +14,10 @@
+ const reservedAddressCount = 1024
  
  var _ adapter.FakeIPStore = (*Store)(nil)
 +
@@ -34,62 +34,39 @@
 +}
  
  type Store struct {
- 	ctx        context.Context
-@@ -117,6 +121,12 @@
- 		return address, nil
- 	}
- 
-+	metadata := &adapter.FakeIPMetadata{
-+		Inet4Range:   s.inet4Range,
-+		Inet6Range:   s.inet6Range,
-+		Inet4Current: s.inet4Current,
-+		Inet6Current: s.inet6Current,
-+	}
- 	var address netip.Addr
- 	if !isIPv6 {
- 		if !s.inet4Current.IsValid() {
-@@ -126,7 +136,7 @@
- 		if nextAddress == s.inet4Last || !s.inet4Range.Contains(nextAddress) {
- 			nextAddress = s.inet4Range.Addr().Next().Next()
+ 	ctx     context.Context
+@@ -166,6 +170,31 @@
  		}
--		s.inet4Current = nextAddress
-+		metadata.Inet4Current = nextAddress
- 		address = nextAddress
- 	} else {
- 		if !s.inet6Current.IsValid() {
-@@ -136,19 +146,25 @@
- 		if nextAddress == s.inet6Last || !s.inet6Range.Contains(nextAddress) {
- 			nextAddress = s.inet6Range.Addr().Next().Next()
- 		}
--		s.inet6Current = nextAddress
-+		metadata.Inet6Current = nextAddress
- 		address = nextAddress
+ 		return netip.Addr{}, E.New("missing IPv4 fakeip address range")
  	}
++	// Flow reserves exactly one address in the same transaction as its
++	// mapping. Advance the pool only after the commit succeeds.
 +	if durable, ok := s.storage.(flowDurableStorage); ok {
++		address := pool.next(pool.current)
++		metadata := &adapter.FakeIPMetadata{
++			Inet4Range:   s.inet4.addressRange,
++			Inet6Range:   s.inet6.addressRange,
++			Inet4Current: s.inet4.current,
++			Inet6Current: s.inet6.current,
++		}
++		if isIPv6 {
++			metadata.Inet6Current = address
++		} else {
++			metadata.Inet4Current = address
++		}
 +		handled, err := durable.FlowStoreFakeIP(address, domain, metadata)
 +		if err != nil {
 +			return netip.Addr{}, E.Cause(err, "save Flow FakeIP mapping")
 +		}
 +		if handled {
-+			s.inet4Current, s.inet6Current = metadata.Inet4Current, metadata.Inet6Current
++			pool.current = address
++			pool.resetReservation()
 +			return address, nil
 +		}
 +	}
-+	s.inet4Current, s.inet6Current = metadata.Inet4Current, metadata.Inet6Current
- 	err := s.storage.FakeIPStore(address, domain)
- 	if err != nil {
- 		s.logger.Warn("save FakeIP cache: ", err)
- 	}
--	s.storage.FakeIPSaveMetadataAsync(&adapter.FakeIPMetadata{
--		Inet4Range:   s.inet4Range,
--		Inet6Range:   s.inet6Range,
--		Inet4Current: s.inet4Current,
--		Inet6Current: s.inet6Current,
--	})
-+	s.storage.FakeIPSaveMetadataAsync(metadata)
- 	return address, nil
- }
- 
+ 	if pool.reservedCount == 0 {
+ 		reservedEnd := pool.current
+ 		for range pool.reservedStep {
 --- a/experimental/cachefile/cache.go
 +++ b/experimental/cachefile/cache.go
 @@ -46,6 +46,7 @@
@@ -100,7 +77,7 @@
  	storeFakeIP        bool
  	storeRDRC          bool
  	storeDNS           bool
-@@ -103,20 +104,21 @@
+@@ -100,20 +101,21 @@
  		}
  	}
  	return &CacheFile{
@@ -138,55 +115,8 @@
  
 --- a/experimental/cachefile/fakeip.go
 +++ b/experimental/cachefile/fakeip.go
-@@ -32,9 +32,12 @@
- 		if len(metadataBinary) == 0 {
- 			return os.ErrInvalid
- 		}
--		err := bucket.Delete(keyMetadata)
--		if err != nil {
--			return err
-+		// New Flow routers must be able to recover the cursor even if they
-+		// stop before serving a DNS request.
-+		if !c.flowDurableFakeIP {
-+			if err := bucket.Delete(keyMetadata); err != nil {
-+				return err
-+			}
- 		}
- 		return metadata.UnmarshalBinary(metadataBinary)
- 	})
-@@ -46,16 +49,20 @@
- 
- func (c *CacheFile) FakeIPSaveMetadata(metadata *adapter.FakeIPMetadata) error {
- 	return c.batch(func(tx *bbolt.Tx) error {
--		bucket, err := tx.CreateBucketIfNotExists(bucketFakeIP)
--		if err != nil {
--			return err
--		}
--		metadataBinary, err := metadata.MarshalBinary()
--		if err != nil {
--			return err
--		}
--		return bucket.Put(keyMetadata, metadataBinary)
--	})
-+		return saveFakeIPMetadata(tx, metadata)
-+	})
-+}
-+
-+func saveFakeIPMetadata(tx *bbolt.Tx, metadata *adapter.FakeIPMetadata) error {
-+	bucket, err := tx.CreateBucketIfNotExists(bucketFakeIP)
-+	if err != nil {
-+		return err
-+	}
-+	metadataBinary, err := metadata.MarshalBinary()
-+	if err != nil {
-+		return err
-+	}
-+	return bucket.Put(keyMetadata, metadataBinary)
- }
- 
- func (c *CacheFile) FakeIPSaveMetadataAsync(metadata *adapter.FakeIPMetadata) {
-@@ -76,32 +83,51 @@
- 	}
+@@ -115,33 +115,52 @@
+ 	return nil
  }
  
 +// FlowStoreFakeIP commits the allocator position with the address and domain
@@ -200,7 +130,7 @@
 +		if err := storeFakeIP(tx, address, domain); err != nil {
 +			return err
 +		}
-+		return saveFakeIPMetadata(tx, metadata)
++		return putFakeIPMetadata(tx, metadata)
 +	})
 +}
 +
@@ -208,6 +138,29 @@
  	return c.batch(func(tx *bbolt.Tx) error {
 -		bucket, err := tx.CreateBucketIfNotExists(bucketFakeIP)
 -		if err != nil {
+-			return err
+-		}
+-		oldDomain := bucket.Get(address.AsSlice())
+-		err = bucket.Put(address.AsSlice(), []byte(domain))
+-		if err != nil {
+-			return err
+-		}
+-		if address.Is4() {
+-			bucket, err = tx.CreateBucketIfNotExists(bucketFakeIPDomain4)
+-		} else {
+-			bucket, err = tx.CreateBucketIfNotExists(bucketFakeIPDomain6)
+-		}
+-		if err != nil {
+-			return err
+-		}
+-		if oldDomain != nil && bytes.Equal(bucket.Get(oldDomain), address.AsSlice()) {
+-			err = bucket.Delete(oldDomain)
+-			if err != nil {
+-				return err
+-			}
+-		}
+-		return bucket.Put([]byte(domain), address.AsSlice())
+-	})
 +		return storeFakeIP(tx, address, domain)
 +	})
 +}
@@ -230,30 +183,11 @@
 +	if err != nil {
 +		return err
 +	}
-+	if oldDomain != nil {
-+		if err := bucket.Delete(oldDomain); err != nil {
- 			return err
- 		}
--		oldDomain := bucket.Get(address.AsSlice())
--		err = bucket.Put(address.AsSlice(), []byte(domain))
--		if err != nil {
--			return err
--		}
--		if address.Is4() {
--			bucket, err = tx.CreateBucketIfNotExists(bucketFakeIPDomain4)
--		} else {
--			bucket, err = tx.CreateBucketIfNotExists(bucketFakeIPDomain6)
--		}
--		if err != nil {
--			return err
--		}
--		if oldDomain != nil {
--			if err := bucket.Delete(oldDomain); err != nil {
--				return err
--			}
--		}
--		return bucket.Put([]byte(domain), address.AsSlice())
--	})
++	if oldDomain != nil && bytes.Equal(bucket.Get(oldDomain), address.AsSlice()) {
++		err = bucket.Delete(oldDomain)
++		if err != nil {
++			return err
++		}
 +	}
 +	return bucket.Put([]byte(domain), address.AsSlice())
  }

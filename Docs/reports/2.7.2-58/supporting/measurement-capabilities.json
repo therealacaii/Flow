@@ -1,0 +1,11 @@
+{
+  "arch": "aarch64",
+  "date": "2026-12-30T22:59:11.898773+00:00",
+  "kernel": "6.8.0-117-generic",
+  "power_supply_count": 0,
+  "powercap_entries": 0,
+  "powercap_present": true,
+  "readable_powercap_count": 0,
+  "sched_schedstats": "0",
+  "uid": 10001
+}

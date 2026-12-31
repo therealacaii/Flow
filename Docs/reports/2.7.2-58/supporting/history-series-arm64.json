@@ -1,0 +1,42 @@
+{
+  "arch": "arm64",
+  "baseline_B": 5,
+  "completed": 2048,
+  "emulated": false,
+  "exit": 0,
+  "expected": 11264,
+  "first": [
+    11264,
+    11264
+  ],
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 5
+  },
+  "ok": true,
+  "pairs": 2048,
+  "reopened": true,
+  "script_sha256": "c869214a9caac611de04d73d1ecde4d095e2b9bcbacf3f393c97eb19ac480f71",
+  "second": [
+    11264,
+    11264
+  ],
+  "sha256": {
+    "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+    "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91",
+    "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+    "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+  },
+  "source_sha256": {
+    "linux/integration/history.py": "ead05faa39a53a6fef94bdeda8be87dd73682162832ec2649b5a88708efa8fdd",
+    "linux/integration/history_series.py": "c869214a9caac611de04d73d1ecde4d095e2b9bcbacf3f393c97eb19ac480f71",
+    "linux/integration/perf.py": "2b90acddf8967eb646a2222accea89d08dccaf53f2d11c7ea8d9171bb983d3e6",
+    "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a",
+    "linux/integration/udp.py": "704729fc02d2dc057dca1a444c039817514acdc43832811ad943833b537ae7bf"
+  },
+  "start": "2026-12-31T05:30:30.125984+00:00",
+  "version": "0.1.0-2",
+  "wall_s": 4.836267583
+}

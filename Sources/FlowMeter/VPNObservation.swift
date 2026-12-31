@@ -218,7 +218,7 @@ extension VPNModel {
     }
 
     var observationEndpoint: VPNObservationEndpoint? {
-        if tunnel.state == .connected { return tunnel.observationEndpoint }
+        if tunnel.state == .connected { return observedTunnelSettings == nil ? nil : tunnel.observationEndpoint }
         if engine.state == .connected { return engine.observationEndpoint }
         return nil
     }

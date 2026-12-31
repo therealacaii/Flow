@@ -1,0 +1,141 @@
+{
+  "arch": "amd64",
+  "emulated": true,
+  "error": "ConnectionResetError",
+  "exit": 1,
+  "generator_arch": "aarch64",
+  "image_sha256": "d832834aaed19167205d7ef062cc696c3bb3ca565b2d5214f2a653864b976046",
+  "ipc": {
+    "major": 1,
+    "minor": 5
+  },
+  "method": "Fresh clients, one Xray gateway. Excludes startup, SOCKS and two warm echoes per connection. RTT 1024 B; bulk 16 KiB echoes with one outstanding request per socket. CPU during bulk and final memory: local proxy processes only, excluding gateway and generator.",
+  "ok": false,
+  "quick": true,
+  "rows": [
+    {
+      "bytes_each_way": 16384,
+      "connections": 1,
+      "elapsed_s": 0.116328208,
+      "mode": "xray",
+      "proxy_cpu_s": {
+        "xray": 0.010000000000000009
+      },
+      "proxy_memory": {
+        "xray": {
+          "pss_KiB": 65102,
+          "rss_KiB": 79884
+        }
+      },
+      "repeat": 1,
+      "rtt_ns": [
+        35494010,
+        40339511
+      ],
+      "rx_MiB_s": 0.13431823861672484
+    },
+    {
+      "bytes_each_way": 16384,
+      "connections": 1,
+      "elapsed_s": 0.123084641,
+      "mode": "flow",
+      "proxy_cpu_s": {
+        "flowd": 0.010000000000000009,
+        "sing-box": 0.0,
+        "xray": 0.010000000000000009
+      },
+      "proxy_memory": {
+        "flowd": {
+          "pss_KiB": 43776,
+          "rss_KiB": 46180
+        },
+        "sing-box": {
+          "pss_KiB": 81800,
+          "rss_KiB": 84204
+        },
+        "xray": {
+          "pss_KiB": 64884,
+          "rss_KiB": 79996
+        }
+      },
+      "repeat": 1,
+      "rtt_ns": [
+        33131846,
+        39619724
+      ],
+      "rx_MiB_s": 0.12694516450675597
+    },
+    {
+      "bytes_each_way": 131072,
+      "connections": 8,
+      "elapsed_s": 0.102128885,
+      "mode": "flow",
+      "proxy_cpu_s": {
+        "flowd": 0.0,
+        "sing-box": 0.0,
+        "xray": 0.02999999999999997
+      },
+      "proxy_memory": {
+        "flowd": {
+          "pss_KiB": 88528,
+          "rss_KiB": 90932
+        },
+        "sing-box": {
+          "pss_KiB": 83868,
+          "rss_KiB": 86272
+        },
+        "xray": {
+          "pss_KiB": 68406,
+          "rss_KiB": 83644
+        }
+      },
+      "repeat": 1,
+      "rtt_ns": [
+        37558158,
+        39399504,
+        37650246,
+        39357419,
+        38086144,
+        38659757,
+        37502697,
+        39590722,
+        37569492,
+        39477758,
+        37408900,
+        39612639,
+        36698447,
+        40332760,
+        37470486,
+        39307957
+      ],
+      "rx_MiB_s": 1.223943647284507
+    }
+  ],
+  "schema": 1,
+  "scope": "IPv4 loopback; VLESS/XHTTP packet-up, no TLS. TCP only. Flow monitoring off.",
+  "script_sha256": "5fa3ec75fcace92ba978807e92b175ac063fc5acb444f7d0dcd72b9a8e130f4d",
+  "sha256": {
+    "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+    "flowd": "5993566e1d4287db462829952ac86b01a150794cecc7f4664db968e49ec32831",
+    "qemu-x86_64": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+    "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+    "x86_64-linux-gnu/ld-linux-x86-64.so.2": "d333bf967c0aeddd2acf189144c7adbfc0ebcc75e41a65309c94a6e4d2cf67cd",
+    "x86_64-linux-gnu/libc.so.6": "88070ddfe757b6cfbc03185317c49cae60028f4fca12d17a3fcc2a224ce8712b",
+    "x86_64-linux-gnu/libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+    "x86_64-linux-gnu/libm.so.6": "a0f8308a939c2ec794ad21a5994f1ae65109834e79ba96ddb2e4415091054fe2",
+    "x86_64-linux-gnu/libsqlite3.so.0": "2e6eef9a727f081f0d453b4e5e6cbd8b9ef8b6f86cbf7681cbad444d3b0b55c8",
+    "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+  },
+  "source_sha256": {
+    "linux/integration/perf.py": "2b90acddf8967eb646a2222accea89d08dccaf53f2d11c7ea8d9171bb983d3e6",
+    "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a",
+    "linux/integration/udp.py": "704729fc02d2dc057dca1a444c039817514acdc43832811ad943833b537ae7bf",
+    "linux/integration/xhttp.py": "523ddc5fda8c7dda27e818ae96ae7efbde88280a3c9d182c47ae500d2ed72ca2",
+    "linux/integration/xhttp_perf.py": "5fa3ec75fcace92ba978807e92b175ac063fc5acb444f7d0dcd72b9a8e130f4d"
+  },
+  "stage": "xray-8-1",
+  "start": "2026-12-30T22:25:23.047322+00:00",
+  "ticks_s": 100,
+  "version": "0.1.0-2",
+  "wall_s": 5.073663583999999
+}

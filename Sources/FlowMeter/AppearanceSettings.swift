@@ -280,6 +280,11 @@ private struct FlowUpdateSettings: View {
         }
         .toggleStyle(.switch)
         .padding(.vertical, 8)
+        Text(tr("Flow запрашивает версию на GitHub при запуске и каждые 12 часов. При ошибке первая повторная проверка — через 30 минут. Мониторинг трафика на это не влияет."))
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, 8)
         Divider()
         LabeledContent {
             Button(tr("Проверить обновления")) { updates.check() }

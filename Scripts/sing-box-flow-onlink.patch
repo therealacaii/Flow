@@ -18,7 +18,7 @@
  	// Deprecated: Use Route Action instead
 --- a/protocol/direct/outbound.go
 +++ b/protocol/direct/outbound.go
-@@ -59,6 +59,7 @@
+@@ -66,6 +66,7 @@
  		Options:        options.DialerOptions,
  		RemoteIsDomain: true,
  		DirectOutbound: true,
@@ -54,7 +54,7 @@
  	}
 --- a/common/dialer/default.go
 +++ b/common/dialer/default.go
-@@ -51,6 +51,7 @@
+@@ -56,6 +56,7 @@
  	fallbackNetworkType    []C.InterfaceType
  	networkFallbackDelay   time.Duration
  	networkLastFallback    common.TypedValue[time.Time]
@@ -62,7 +62,7 @@
  }
  
  func NewDefault(ctx context.Context, options option.DialerOptions) (*DefaultDialer, error) {
-@@ -289,6 +290,9 @@
+@@ -319,6 +320,9 @@
  				return DialSlowContext(&d.dialer6, ctx, d.netns, network, address)
  			}
  		})
@@ -71,8 +71,8 @@
 +		}
  		return d.trackConn(ctx, address, conn, err)
  	} else {
- 		return d.DialParallelInterface(ctx, network, address, d.networkStrategy, d.networkType, d.fallbackNetworkType, d.networkFallbackDelay)
-@@ -344,6 +348,11 @@
+ 		return d.DialParallelNetwork(ctx, network, address, nil, nil, 0)
+@@ -380,6 +384,11 @@
  }
  
  func (d *DefaultDialer) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
@@ -81,6 +81,6 @@
 +			return conn, err
 +		}
 +	}
- 	if d.networkStrategy == nil {
+ 	if d.networkStrategy == nil || !d.canUseNetworkStrategy.Load() {
  		packetConn, err := listener.ListenNetworkNamespace[net.PacketConn](ctx, d.netns, func() (net.PacketConn, error) {
  			listenConfig := d.udpListener

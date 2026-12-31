@@ -1,0 +1,997 @@
+[
+  {
+    "component": "macOS · VPNModel",
+    "evidence": [
+      "Sources/FlowMeter/VPNModel.swift",
+      "Tests/FlowMeterTests/VPNModelTests.swift: interruptAutomaticProxyWinnerWrite, automaticProxyUsesOnlyLatestRequest"
+    ],
+    "fix": {
+      "en": "Flow checks the user request, selected profile and network again before launch. Cancellation and a new selection retire the pending action.",
+      "ru": "Перед запуском Flow снова сверяет намерение пользователя, выбранный профиль и сеть. Отмена и новый выбор отзывают отложенное действие."
+    },
+    "id": "FLOW-01",
+    "impact": {
+      "en": "Saving an automatically selected server could finish after Stop and start the proxy again.",
+      "ru": "Сохранение результата автоподбора могло завершиться после команды остановки и снова запустить прокси."
+    },
+    "residual": {
+      "en": "A loopback listener cannot establish system network recovery after sleep.",
+      "ru": "Опыты с локальным слушателем не проверяют восстановление системной сети после сна."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "mac-arm64-debug",
+      "mac-x86_64-release",
+      "cancel-arm64",
+      "cancel-x86_64"
+    ],
+    "title": {
+      "en": "Delayed proxy start after cancellation",
+      "ru": "Отложенный запуск прокси после отмены"
+    }
+  },
+  {
+    "component": "macOS · TunnelEngine",
+    "evidence": [
+      "Sources/FlowMeter/TunnelPolicyUpdate.swift",
+      "Sources/FlowMeter/TunnelEngine.swift",
+      "Tests/FlowMeterTests/TunnelEngineTests.swift: timedOutCommitRemainsUnconfirmedUntilExactOwnerRevision, ordinaryChannelLossCannotConfirmQuit"
+    ],
+    "fix": {
+      "en": "A sent profile requires a terminal response. Flow matches committed changes to the revision and original session. Disconnection remains available while state is uncertain.",
+      "ru": "После передачи профиля требуется конечный ответ. Для принятой смены правил Flow проверяет ревизию и исходный запуск. При неопределённости сохраняется возможность отключить туннель."
+    },
+    "id": "FLOW-02",
+    "impact": {
+      "en": "Losing the control channel could leave the app reporting a stopped session or a previous policy without confirmation from the owner.",
+      "ru": "После потери управляющего канала приложение могло показать завершение сеанса или прежнюю политику без ответа владельца туннеля."
+    },
+    "residual": {
+      "en": "Coverage includes the model and local channels. Real route changes and Developer ID XPC need a separate lab.",
+      "ru": "Проверены модель и локальные каналы. Смена реальных системных маршрутов и XPC с Developer ID требуют отдельного стенда."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "mac-arm64-release",
+      "mac-x86_64-debug",
+      "mac-system"
+    ],
+    "title": {
+      "en": "Stop and policy change acknowledgements",
+      "ru": "Подтверждение остановки и смены правил"
+    }
+  },
+  {
+    "component": "macOS + Linux · SQLite",
+    "evidence": [
+      "Backend/relay.py",
+      "Backend/test_budget_storage.py: test_committed_spend_survives_abrupt_exit_without_wal",
+      "crates/flow-history/src/budget/upgrade.rs: recovered_wal_is_folded_into_main_before_new_grants"
+    ],
+    "fix": {
+      "en": "Both quota stores use DELETE and synchronous=EXTRA. Migration folds in the previous WAL before issuing grants. History stores retain WAL.",
+      "ru": "Для квот обеих систем применены DELETE и synchronous=EXTRA. Миграция переносит старый WAL до первой выдачи байтов. Базы истории по-прежнему используют WAL."
+    },
+    "id": "FLOW-03",
+    "impact": {
+      "en": "When the WAL was lost, the fixture showed 120 B used after a confirmed 190 B debit. This made 70 B available again.",
+      "ru": "В опыте с утраченным журналом WAL база показывала 120 Б вместо ранее подтверждённых 190 Б. Повторно становились доступны 70 Б."
+    },
+    "residual": {
+      "en": "Durability depends on filesystem and storage acknowledgements. A process crash does not simulate physical disk failure.",
+      "ru": "Гарантии зависят от файловой системы и подтверждения записи накопителем. Тест аварии процесса не моделирует физическую поломку диска."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "mac-arm64-backend",
+      "mac-x86_64-backend",
+      "linux-arm64-unit",
+      "linux-amd64-unit"
+    ],
+    "title": {
+      "en": "Spent quota restored after a crash",
+      "ru": "Возврат части израсходованной квоты после аварии"
+    }
+  },
+  {
+    "component": "macOS + Linux · Quota",
+    "evidence": [
+      "Backend/test_budget_storage.py",
+      "crates/flow-history/src/budget/upgrade.rs",
+      "linux/integration/upgrade.py",
+      "linux/integration/roundtrip.py"
+    ],
+    "fix": {
+      "en": "Directory, lock, marker and schema checks stop admission on detected inconsistencies. Linux keeps private snapshots of earlier schemas.",
+      "ru": "Проверки каталога, блокировки, маркера и схемы останавливают выдачу при обнаруженном расхождении. На Linux сохраняются закрытые снимки прежних схем."
+    },
+    "id": "FLOW-04",
+    "impact": {
+      "en": "A damaged database could be treated as a new one, losing recorded usage.",
+      "ru": "Повреждённую базу можно было принять за новую и потерять накопленный расход."
+    },
+    "residual": {
+      "en": "A consistent older snapshot may go undetected. These budgets cannot serve as financial records or resist the storage owner.",
+      "ru": "Восстановление согласованной старой копии может остаться незамеченным. Квота не служит средством финансового учёта или защиты от владельца хранилища."
+    },
+    "severity": "High",
+    "status": "partial",
+    "tests": [
+      "mac-arm64-upgrade",
+      "mac-x86_64-upgrade",
+      "upgrade-arm64-noble-1",
+      "upgrade-amd64-noble-1-emu"
+    ],
+    "title": {
+      "en": "Missing or replaced usage database",
+      "ru": "Утрата или подмена базы расхода"
+    }
+  },
+  {
+    "component": "Linux · flowd / sing-box",
+    "evidence": [
+      "linux/flowd/src/identity.rs",
+      "linux/flowd/src/relay/managed.rs",
+      "linux/engines/gate_linux.go",
+      "linux/integration/managed_tun.py"
+    ],
+    "fix": {
+      "en": "The controller checks the owner, session and request ID again. Loss of confirmation stops new grants. Managed TUN rejects unverified identities.",
+      "ru": "Контроллер повторно проверяет владельца, сеанс и идентификатор запроса. При потере подтверждения новых разрешений нет. Управляемый TUN отклоняет неподтверждённое приложение."
+    },
+    "id": "FLOW-05",
+    "impact": {
+      "en": "A change in socket ownership or session generation could leave an app using a previous owner’s routing or budget decision.",
+      "ru": "Смена владельца сокета или поколения сеанса могла оставить приложению чужое решение о маршруте или квоте."
+    },
+    "residual": {
+      "en": "Ownership is observed at a point in time. A trusted broker can act for other apps. Previously admitted connections close asynchronously.",
+      "ru": "Проверка владельца относится к моменту наблюдения. Доверенный посредник может действовать от имени других программ. Закрытие уже принятых соединений асинхронно."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "ownership-arm64-noble-1",
+      "ownership-amd64-noble-1-emu",
+      "tunnel-resolute-system-managed-handoff-foreign-other-dns-check-policy",
+      "tunnel-resolute-system-amd64-emu-mark-qhelper-managed-handoff-foreign-other-dns-check-policy",
+      "association-arm64",
+      "association-amd64",
+      "fd-share-arm64",
+      "fd-share-amd64",
+      "quota-wait-arm64",
+      "quota-wait-amd64",
+      "group-udp-arm64",
+      "group-udp-amd64"
+    ],
+    "title": {
+      "en": "Stale transfer permission",
+      "ru": "Устаревшее разрешение на передачу"
+    }
+  },
+  {
+    "component": "Linux · TUN / nftables",
+    "evidence": [
+      "linux/flow-netd/netd.c: method, authorize",
+      "linux/flow-netd/network.h: preflight, guard_install",
+      "linux/integration/filter_trace.py",
+      "linux/integration/tunnel.py: --strict-request"
+    ],
+    "fix": {
+      "en": "The confirmation dialog, status and CLI warn about startup. The fixture distinguishes authorization, an installed filter and confirmed HTTPS connectivity.",
+      "ru": "В окне подтверждения, статусе и CLI есть предупреждение. Стенд различает период запроса прав, установленный фильтр и подтверждённую доступность HTTPS."
+    },
+    "id": "FLOW-06",
+    "impact": {
+      "en": "In the isolated network, the observer received LLMNR after the connect command. A subsequent query still found no guard. Blocking from the instant of the command was not achieved.",
+      "ru": "В изолированной сети наблюдатель видел LLMNR после команды подключения. Следующая проверка ещё показывала отсутствие фильтра. Требование блокировки с момента команды не выполнено."
+    },
+    "residual": {
+      "en": "System mode does not provide continuous protection from the button press. Avoid this mode if that property is essential. Pre-session protection needs a separate design.",
+      "ru": "Системный режим нельзя считать непрерывной защитой с нажатия кнопки. Если такое свойство обязательно, не используйте его. Требуется отдельное решение для защиты до запуска сеанса."
+    },
+    "severity": "High",
+    "status": "open",
+    "tests": [
+      "earlier-llmnr",
+      "tunnel-resolute-cancel",
+      "tunnel-resolute-cancel-amd64-emu-mark-qhelper",
+      "strict-linux",
+      "earlier-05-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "watch-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "repeat-07-r1-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "repeat-07-r2-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy",
+      "repeat-07-r3-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy"
+    ],
+    "title": {
+      "en": "Direct traffic before firewall installation",
+      "ru": "Прямой трафик до установки фильтра"
+    }
+  },
+  {
+    "component": "Linux · WatchGuard",
+    "evidence": [
+      "linux/flow-netd/watch.h",
+      "linux/flowd/src/net.rs",
+      "linux/flowd/src/engine.rs",
+      "linux/flowd/src/daemon.rs",
+      "linux/integration/filter_trace.py: withdraw"
+    ],
+    "fix": {
+      "en": "The system helper watches nftables and gives the client a read-only pipe. Closure retires the proof and wakes subscribers, including during engine restart.",
+      "ru": "Системный помощник отслеживает nftables. Клиенту доступен только канал чтения. Закрытие канала отзывает доказательство и уведомляет подписчиков, в том числе при перезапуске движка."
+    },
+    "id": "FLOW-07",
+    "impact": {
+      "en": "The earlier candidate updated status only at the next check after external filter removal. The fixture recorded 5.02 s during a session and 2.99 s with a held guard.",
+      "ru": "В прежнем кандидате при внешней потере фильтра статус менялся только при повторной сверке. На стенде это заняло 5,02 с в сеансе и 2,99 с при удержании."
+    },
+    "residual": {
+      "en": "Detection is asynchronous and cannot restore a removed guard. Sustained unrelated changes may interrupt a session. IPC timing excludes window drawing.",
+      "ru": "Обнаружение асинхронно и не восстанавливает удалённый фильтр. Длительные изменения сторонних таблиц могут прервать сеанс. Время доставки IPC не измеряет перерисовку окна."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "earlier-guard",
+      "tunnel-resolute-system-lost-active",
+      "tunnel-resolute-system-lost-before",
+      "tunnel-resolute-system-lost-retry",
+      "tunnel-resolute-system-lost-retry-amd64-emu-mark-qhelper",
+      "tunnel-resolute-system-lost"
+    ],
+    "title": {
+      "en": "Stale firewall state",
+      "ru": "Показ устаревшего состояния фильтра"
+    }
+  },
+  {
+    "component": "Linux · DNS",
+    "evidence": [
+      "linux/flowd/src/net.rs",
+      "linux/flowd/src/engine.rs",
+      "linux/integration/managed_tun.py: setup, check"
+    ],
+    "fix": {
+      "en": "The internal destination is handled separately. Other port 53 destinations are blocked. Conflicting rules fail before changing the network.",
+      "ru": "Служебное назначение выделено отдельно. Другие назначения порта 53 блокируются. Конфликтующие правила отклоняются до переключения сети."
+    },
+    "id": "FLOW-08",
+    "impact": {
+      "en": "A request addressed to a blocked resolver could receive an answer from the internal resolver in managed mode.",
+      "ru": "В управляемом режиме запрос к запрещённому адресу мог получить ответ от служебного резолвера."
+    },
+    "residual": {
+      "en": "Service DNS is shared and outside individual budgets. In-app DoH can look like ordinary HTTPS.",
+      "ru": "Служебный DNS общий и исключён из индивидуального бюджета. Встроенный в приложение DoH может выглядеть как обычный HTTPS."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "tunnel-resolute-system-managed-handoff-foreign-other-dns-check-policy",
+      "tunnel-resolute-system-amd64-emu-mark-qhelper-managed-handoff-foreign-other-dns-check-policy"
+    ],
+    "title": {
+      "en": "Handling an explicitly denied DNS destination",
+      "ru": "Обработка явно запрещённого DNS"
+    }
+  },
+  {
+    "component": "Linux · Secret Service",
+    "evidence": [
+      "linux/flowd/src/daemon.rs: temporary_policy",
+      "linux/flowd/src/store.rs",
+      "linux/integration/wallet.py"
+    ],
+    "fix": {
+      "en": "Temporary policy and catalog are isolated. Unlock restores saved bindings. The UI explains when temporary edits expire.",
+      "ru": "Временный каталог и политика отделены. Разблокировка восстанавливает сохранённые привязки. Интерфейс предупреждает о сроке правок."
+    },
+    "id": "FLOW-09",
+    "impact": {
+      "en": "A temporary import could lose server assignments from the saved list.",
+      "ru": "После временного импорта могли потеряться назначения серверов из сохранённого списка."
+    },
+    "residual": {
+      "en": "The fixture used a private Secret Service session. Desktop keyrings after sleep and re-login need device tests.",
+      "ru": "Проверен локальный сеанс Secret Service. Поведение штатных кошельков после сна и повторного входа требует проверки на рабочих столах."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "linux-arm64-desktop",
+      "linux-amd64-desktop"
+    ],
+    "title": {
+      "en": "Temporary profile edits affected saved rules",
+      "ru": "Правки временного списка затрагивали сохранённые правила"
+    }
+  },
+  {
+    "component": "Linux · HTTPS / curl",
+    "evidence": [
+      "linux/flowd/src/store.rs",
+      "linux/integration/subscription.py"
+    ],
+    "fix": {
+      "en": "URL expansion is disabled. Tests check literal brackets, redirects, failures and size limits.",
+      "ru": "Подстановка отключена. Стенд проверяет буквальные скобки и отказы при переходах, ошибках и превышении размера."
+    },
+    "id": "FLOW-10",
+    "impact": {
+      "en": "curl URL expansion could generate additional requests to the provider.",
+      "ru": "Клиент мог раскрыть часть URL по правилам подстановки curl и запросить другие адреса у провайдера."
+    },
+    "residual": {
+      "en": "The provider sees the request and can change the subscription. Import cannot establish server trustworthiness.",
+      "ru": "Провайдер видит запрос и может менять содержимое подписки. При импорте Flow не подтверждает благонадёжность сервера."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "protocols-arm64-noble-1",
+      "protocols-amd64-noble-1-emu"
+    ],
+    "title": {
+      "en": "One subscription URL caused multiple requests",
+      "ru": "Одна ссылка подписки вызывала несколько запросов"
+    }
+  },
+  {
+    "component": "macOS + Linux · Import",
+    "evidence": [
+      "Tests/FlowMeterTests/VPNImportTests.swift",
+      "Tests/FlowMeterTests/XrayBridgeTests.swift",
+      "crates/flow-formats/src/lib.rs",
+      "linux/integration/catalog.py"
+    ],
+    "fix": {
+      "en": "Length and decoding depth are bounded. Errors use fixed messages. Ambiguous Xray settings are rejected.",
+      "ru": "Ограничены размер и глубина обработки, ошибки используют фиксированные сообщения. Неоднозначные настройки Xray отклоняются."
+    },
+    "id": "FLOW-11",
+    "impact": {
+      "en": "Encoding and long labels could conceal URL-like material in server names or errors.",
+      "ru": "Кодирование и длинные названия могли скрывать признаки ссылки в подписи сервера или ошибке."
+    },
+    "residual": {
+      "en": "An arbitrary name can itself be personal. Review any report, screenshot or CLI output before sharing.",
+      "ru": "Произвольное имя может само содержать личные сведения. Перед передачей отчёта, снимка или вывода CLI нужна ручная проверка."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "mac-arm64-debug",
+      "linux-arm64-unit",
+      "catalog-arm64-noble-1",
+      "catalog-amd64-noble-1-emu"
+    ],
+    "title": {
+      "en": "Sensitive values in displayed strings",
+      "ru": "Чувствительные данные в отображаемых строках"
+    }
+  },
+  {
+    "component": "macOS + Linux · History",
+    "evidence": [
+      "Sources/FlowMeter/HistoryModel.swift",
+      "Tests/FlowMeterTests/HistoryTests.swift",
+      "linux/flowd/src/archive/shutdown_tests.rs",
+      "linux/integration/history.py"
+    ],
+    "fix": {
+      "en": "Gap signals, retention maintenance and write completion checks were added. Linux reserves time for archival before waiting for network tasks.",
+      "ru": "Появились отдельные признаки пропуска, обслуживание архива и проверка завершения записи. Для Linux предусмотрено время на запись до ожидания сетевых процессов."
+    },
+    "id": "FLOW-12",
+    "impact": {
+      "en": "A missing observation could appear as idle time. Queue overflow or shutdown could leave a partial archive. Paused collection could delay retention cleanup.",
+      "ru": "Потерянный отсчёт мог выглядеть как простой. Переполнение очереди или выход могли оставить неполную историю. Выключенный сбор задерживал очистку старых строк."
+    },
+    "residual": {
+      "en": "A stalled disk may prevent even the gap marker from being written. Application and interface metrics represent different layers.",
+      "ru": "Зависший диск может помешать даже записи признака пропуска. Метрики приложения и интерфейса относятся к разным слоям."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "mac-arm64-release",
+      "linux-arm64-unit",
+      "history-arm64-noble-1",
+      "history-amd64-noble-1-emu",
+      "retention-arm64",
+      "retention-amd64",
+      "interrupted-27-amd64-database"
+    ],
+    "title": {
+      "en": "History gaps and stale data",
+      "ru": "Пропуски в истории и устаревшие данные"
+    }
+  },
+  {
+    "component": "macOS · Redirector",
+    "evidence": [
+      "Backend/native/capture/src/peer.rs",
+      "Backend/native/capture/src/submission.rs",
+      "Backend/test_shutdown.py",
+      "Tests/FlowMeterTests/ApplicationTerminationTests.swift"
+    ],
+    "fix": {
+      "en": "The adapter checks its peer and message sizes, bounds its queue and distinguishes socket writes, failures and process exit. Flow asks before quitting with active limits alone.",
+      "ru": "Адаптер проверяет собеседника и размер сообщений, ограничивает очередь и различает запись в сокет, ошибку и выход процесса. Flow запрашивает подтверждение выхода и при одних активных лимитах."
+    },
+    "id": "FLOW-13",
+    "impact": {
+      "en": "The queue could accept an update after losing contact with the provider. The app could report completion too early.",
+      "ru": "Очередь могла принять команду при уже потерянной связи с провайдером. Приложение могло считать остановку выполненной раньше времени."
+    },
+    "residual": {
+      "en": "The extension protocol does not acknowledge applying the selection. This run did not exercise a live authorized system extension.",
+      "ru": "Протокол расширения не подтверждает фактическое применение списка. Работа с запущенным системным расширением и одобрением пользователя здесь не проверялась."
+    },
+    "severity": "High",
+    "status": "partial",
+    "tests": [
+      "mac-arm64-adapter",
+      "mac-x86_64-adapter",
+      "mac-arm64-backend",
+      "mac-system"
+    ],
+    "title": {
+      "en": "Acknowledging local capture changes",
+      "ru": "Подтверждение управления локальным перехватом"
+    }
+  },
+  {
+    "component": "Go · Rust · Python",
+    "evidence": [
+      "linux/engines/pins/sources.sh",
+      "Backend/native/prepare.py",
+      "Scripts/security/scan-go.py",
+      "Scripts/security/inventory.py"
+    ],
+    "fix": {
+      "en": "Both engines were rebuilt from pinned source and Rust dependencies updated. A local adapter replaced the full wheel. Engine checksums match the inventories.",
+      "ru": "Оба движка собраны из закреплённых исходников, обновлены зависимости Rust. Локальный адаптер заменил полный wheel. Контрольные суммы движков сверены с инвентарями."
+    },
+    "id": "FLOW-14",
+    "impact": {
+      "en": "Scanners flagged symbols in earlier engines and component versions embedded in a wheel. Checking Python packages alone missed these dependencies.",
+      "ru": "Сканеры отметили символы в старых движках и версии вложенных зависимостей wheel. Проверки списка пакетов Python было недостаточно."
+    },
+    "residual": {
+      "en": "Matches do not establish reachability. Clean results are limited by the databases. The signed provider’s internal composition is not fully inventoried.",
+      "ru": "Совпадение не доказывает достижимость. Отсутствие совпадений ограничено версиями баз. Состав подписанного провайдера раскрыт не полностью."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "scan-go",
+      "scan-rust",
+      "scan-python",
+      "scan-swift",
+      "inventory"
+    ],
+    "title": {
+      "en": "Dependency advisories in earlier inputs",
+      "ru": "Совпадения с бюллетенями в прежней поставке"
+    }
+  },
+  {
+    "component": "macOS + Linux · Packaging",
+    "evidence": [
+      "Scripts/build-app.sh",
+      "Scripts/package-release.sh",
+      "Scripts/qa/verify-dmg.sh",
+      "Scripts/security/inventory.py",
+      "crates/release-env.sh"
+    ],
+    "fix": {
+      "en": "Debug information is stripped before signing. Mac packaging requires fresh paths. Checks cover the DMG root, app files, Linux package headers and uncompressed payloads. The local ZIP accepts only listed files with matching hashes.",
+      "ru": "Перед подписью удаляется отладочная информация. Скрипты Mac требуют свежие пути. Проверяются корень DMG, файлы приложения, заголовки и распакованные пакеты Linux. В локальный ZIP попадают только файлы из проверенного списка с совпадающими хешами."
+    },
+    "id": "FLOW-15",
+    "impact": {
+      "en": "Debug data could expose the build directory. Repackaging a Mac image could affect an existing kit.",
+      "ru": "Отладочная информация могла раскрывать каталог сборки. Повторная упаковка Mac могла затронуть существующий комплект."
+    },
+    "residual": {
+      "en": "Pattern scanning does not decode every nested archive. Builds and publication still require independent review.",
+      "ru": "Поиск шаблонов не разбирает все форматы вложенных архивов. Сборка и публикация требуют независимого просмотра."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "mac-arm64-verify",
+      "mac-x86_64-verify",
+      "inventory"
+    ],
+    "title": {
+      "en": "Local paths and reused build outputs",
+      "ru": "Локальные пути и повторное использование результатов сборки"
+    }
+  },
+  {
+    "component": "Distribution",
+    "evidence": [
+      "Scripts/qa/verify-dmg.sh",
+      "Packaging/linux/package.py",
+      "Docs/quality/RELEASE-CHECKLIST.md"
+    ],
+    "fix": {
+      "en": "Bytes and local signatures were checked. Release requires trusted provenance, signed manifests, clean installation checks and an explicit owner decision.",
+      "ru": "Сверены байты и локальные подписи. Выпуск требует подтверждённого источника, подписанных ведомостей, проверки чистой установки и отдельного решения владельца."
+    },
+    "id": "FLOW-16",
+    "impact": {
+      "en": "A checksum from the same directory cannot establish the publisher’s identity.",
+      "ru": "Получатель не может установить личность издателя по контрольной сумме из того же каталога."
+    },
+    "residual": {
+      "en": "Mac apps have ad hoc signatures without notarization. DEBs and RPMs are unsigned. This report does not authorize distribution.",
+      "ru": "DMG содержат приложения с подписью ad hoc, без нотариализации. DEB и RPM не подписаны. Отчёт не даёт разрешения на распространение."
+    },
+    "severity": "High",
+    "status": "open",
+    "tests": [
+      "mac-arm64-verify",
+      "mac-x86_64-verify",
+      "inventory",
+      "release-signing"
+    ],
+    "title": {
+      "en": "Local packages lack publisher authentication",
+      "ru": "Не подтверждён издатель локальных пакетов"
+    }
+  },
+  {
+    "component": "macOS · Privacy",
+    "evidence": [
+      "PRIVACY.md",
+      "Docs/security/SECURITY-ARCHITECTURE.md",
+      "Backend/native/prepare.py"
+    ],
+    "fix": {
+      "en": "The privacy policy describes these logging boundaries. The signed extension remains unchanged.",
+      "ru": "В политике описаны границы журналирования. Проверка не меняет уже подписанное расширение."
+    },
+    "id": "FLOW-17",
+    "impact": {
+      "en": "Provider diagnostics can include socket paths, app identifiers and connection error details.",
+      "ru": "Диагностика поставщика может включать путь сокета, идентификаторы программ и данные об ошибках соединений."
+    },
+    "residual": {
+      "en": "Retention and access depend on the OS. An unconditional no-logs claim is unsupported.",
+      "ru": "Срок и доступность записей зависят от ОС. Утверждение о полном отсутствии журналов не обосновано."
+    },
+    "severity": "Medium",
+    "status": "documented",
+    "tests": [
+      "privacy-review",
+      "mac-system"
+    ],
+    "title": {
+      "en": "Third-party extension system logs",
+      "ru": "Системные журналы стороннего расширения"
+    }
+  },
+  {
+    "component": "macOS · Updates / rules",
+    "evidence": [
+      "Sources/FlowMeter/FlowUpdates.swift",
+      "Tests/FlowMeterTests/FlowUpdateTests.swift",
+      "Tests/FlowMeterTests/RulesTests.swift"
+    ],
+    "fix": {
+      "en": "Expired limits need explicit renewal. A deferred duration starts once. Intel accepts only an uploaded x86_64 image.",
+      "ru": "Для истёкшего правила требуется явное продление. Срок после включения фиксируется один раз. Intel выбирает только загруженный образ x86_64."
+    },
+    "id": "FLOW-18",
+    "impact": {
+      "en": "An expired limit could be saved. An unsuitable update image might fail to launch on Intel.",
+      "ru": "Можно было сохранить истёкший срок. Неподходящий образ обновления мог не запуститься на Intel."
+    },
+    "residual": {
+      "en": "Rosetta tests do not establish startup on a physical Intel Mac.",
+      "ru": "Тесты под Rosetta не подтверждают запуск на физическом Intel Mac."
+    },
+    "severity": "Low",
+    "status": "fixed",
+    "tests": [
+      "mac-arm64-debug",
+      "mac-x86_64-debug"
+    ],
+    "title": {
+      "en": "Limit duration and Intel image selection",
+      "ru": "Срок ограничений и выбор образа для Intel"
+    }
+  },
+  {
+    "component": "Lab · macOS / Linux",
+    "evidence": [
+      "Scripts/qa/measure-relay.py: cpu_clock",
+      "Scripts/qa/qemu-10.2.1-linux-user.patch",
+      "linux/integration/roundtrip.sh",
+      "linux/integration/ownership.py: ClientExit, monitor_transfers",
+      "linux/integration/client_control.py: take_over",
+      "linux/integration/handoff-driver.sh: sys.executable"
+    ],
+    "fix": {
+      "en": "CPU measurement is checked against the process clock. The report identifies the translators, negative controls and networking fixture.",
+      "ru": "Для замеров CPU используется проверка по процессорным часам. В отчёте указаны эмуляторы, контрольные отказы и особенности сетевого стенда."
+    },
+    "id": "FLOW-19",
+    "impact": {
+      "en": "The virtual timebase can materially understate CPU time on Rosetta. The default Linux translator lacked required system calls.",
+      "ru": "Время процессора под Rosetta можно существенно занизить при использовании виртуальной шкалы времени. Встроенная трансляция Linux не поддержала часть системных вызовов."
+    },
+    "residual": {
+      "en": "The Python child crashed in three binfmt runs. Explicit QEMU 10.2.1 passed 300 handoffs. The emulation failures and an isolated IPv6 startup refusal remain unexplained. Physical devices are needed for retesting.",
+      "ru": "В трёх сериях с Python через binfmt прервался дочерний клиент. При явном запуске через QEMU 10.2.1 прошли 300 передач. Причины сбоев под эмуляцией и одиночного отказа при запуске IPv6 остаются неизвестными. Нужен повтор на физических устройствах."
+    },
+    "severity": "Informational",
+    "status": "documented",
+    "tests": [
+      "earlier-rollback",
+      "earlier-gateway",
+      "roundtrip-noble-amd64",
+      "components-resolute-amd64",
+      "proxy-amd64-noble-100-emu",
+      "proxy-amd64-native-driver-3",
+      "physical-devices",
+      "earlier-04-components-resolute-amd64",
+      "earlier-04-proxy-amd64-noble-100-emu",
+      "earlier-05-history-amd64-noble-1-emu",
+      "earlier-05-matrix-resolute-amd64",
+      "matrix-noble-amd64",
+      "repeat-06-r1-matrix-noble-amd64",
+      "repeat-06-explicit-1-matrix-noble-amd64",
+      "repeat-06-native-1",
+      "earlier-06-matrix-noble-amd64",
+      "repeat-07-r1-matrix-noble-amd64",
+      "repeat-07-native-1",
+      "matrix-trixie-amd64",
+      "repeat-07-r1-matrix-trixie-amd64",
+      "repeat-07-check1-matrix-trixie-amd64",
+      "desktop",
+      "atspi-tree",
+      "repeat-07-check1-desktop",
+      "tcp-client-binfmt-1",
+      "tcp-client-control-binfmt-1",
+      "tcp-client-explicit-1",
+      "tcp-client-control-explicit-1",
+      "tcp-client-baseline-binfmt-3",
+      "tcp-client-temphome-binfmt-1"
+    ],
+    "title": {
+      "en": "Translation and clock limitations",
+      "ru": "Границы эмуляции и часовых шкал"
+    }
+  },
+  {
+    "component": "Linux · flowd / TCP",
+    "evidence": [
+      "linux/flowd/src/identity.rs: diag::checked, verify_child_accept",
+      "linux/flowd/src/relay.rs: unverified_listener_receives_no_greeting_or_credentials",
+      "linux/integration/peer_check.py"
+    ],
+    "fix": {
+      "en": "The initial outbound connection to the child permits a single owner readback for the same socket. The descriptor check and subsequent owner verification remain mandatory. A mismatch prevents authentication.",
+      "ru": "При первом обращении к дочернему процессу разрешено одно уточнение владельца того же сокета. Затем обязательны проверка дескриптора и повторная сверка владельца. При любом расхождении авторизация не начинается."
+    },
+    "id": "FLOW-20",
+    "impact": {
+      "en": "A healthy local proxy could return a SOCKS5 refusal before forwarding data while the kernel was still reporting incomplete socket ownership.",
+      "ru": "Когда ядро ОС ещё не подтвердило владельца нового сокета, исправный локальный прокси мог вернуть отказ SOCKS5 до передачи данных."
+    },
+    "residual": {
+      "en": "The lab covered short connections and rejection of changed identities. Physical hosts and other kernel versions still need testing.",
+      "ru": "На стенде проверены короткие соединения, включая отказ при подмене идентичности. Нужен повтор на физических системах и с другими версиями ядра ОС."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "early-connect-refusal",
+      "peer-stock-short-a",
+      "peer-readback-short-a",
+      "peer-unit-arm64",
+      "peer-unit-amd64",
+      "peer-check-arm64",
+      "peer-check-amd64",
+      "attempt-17-arm64-old-stream",
+      "bench-arm64-old-stream",
+      "bench-arm64-stream"
+    ],
+    "title": {
+      "en": "False refusal when connecting to the engine",
+      "ru": "Ложный отказ при открытии соединения с движком"
+    }
+  },
+  {
+    "component": "Linux · flowd / history",
+    "evidence": [
+      "linux/flowd/src/relay.rs: configure, account_at",
+      "linux/flowd/src/relay/datagram.rs: account",
+      "linux/flowd/src/daemon.rs: apply_settings",
+      "linux/integration/history.py"
+    ],
+    "fix": {
+      "en": "The service checks monitoring and recording consent before a write and when publishing its counter. Live and archived totals are separate. A sync failure after replacing settings pauses collection until restart.",
+      "ru": "Служба сверяет состояние мониторинга и разрешение на запись перед передачей и при публикации счётчика. Активность и архив имеют отдельные суммы. При ошибке синхронизации после замены настроек сбор останавливается до перезапуска."
+    },
+    "id": "FLOW-21",
+    "impact": {
+      "en": "A delayed update after opt-in could store the app path and volumes from a previous transfer. A pause and resume could also assign old bytes to a new interval.",
+      "ru": "Обновление после включения архива могло записать путь программы и объёмы более ранней передачи. При паузе и возобновлении счётчик мог отнести их к новому периоду."
+    },
+    "residual": {
+      "en": "A transfer spanning a switch can stay outside history. After a sync failure, the next launch reads settings from disk. Check both switches. Existing data remains subject to retention.",
+      "ru": "На границе переключения передача может остаться вне архива. При ошибке синхронизации следующий запуск читает файл с диска. Нужно проверить оба переключателя. Существующие данные удаляются по сроку хранения."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "earlier-05-matrix-noble-arm64",
+      "history-before-consent",
+      "history-after-consent",
+      "history-fsync",
+      "history-unit-arm64",
+      "history-unit-amd64",
+      "history-arm64-noble-1",
+      "history-amd64-noble-1-emu",
+      "history-before-immediate",
+      "history-series-arm64",
+      "history-series-amd64"
+    ],
+    "title": {
+      "en": "Late counter updates crossed the opt-in boundary",
+      "ru": "Запоздалый счётчик пересекал границу согласия"
+    }
+  },
+  {
+    "component": "Linux · flowd / UDP",
+    "evidence": [
+      "linux/flowd/src/identity.rs: departed, confirm_exit, pid_gone",
+      "linux/flowd/src/identity/association.rs: UdpLookups, confirm_with_budget",
+      "linux/flowd/src/identity/association/tests.rs: delayed_follower_rescans_new_holder_with_the_original_budget",
+      "linux/integration/association_load.py",
+      "linux/integration/association_quota.py"
+    ],
+    "fix": {
+      "en": "The service rechecks process state within the original deadline. Skipping a process requires confirmation of its exit. Concurrent checks can share process reads. The next socket and each post-debit check require a new walk.",
+      "ru": "Служба уточняет состояние процесса в пределах исходного срока. Для пропуска требуется подтверждение завершения. Параллельные проверки могут читать список процессов вместе. Для следующего сокета и после ожидания списания нужен новый обход."
+    },
+    "id": "FLOW-22",
+    "impact": {
+      "en": "The service could lose access to the descriptors of another process under the same UID before its exit status appeared. Verification stopped forwarding. One trial closed one of eight associations.",
+      "ru": "При завершении другой программы того же пользователя служба могла потерять доступ к её дескрипторам до появления отметки о выходе. Проверка останавливала передачу. В одном опыте закрылась одна из восьми ассоциаций."
+    },
+    "residual": {
+      "en": "Missing evidence still causes a refusal. A closure recurred in one intermediate build trial. Its cause is unknown. A walk of visible processes establishes ownership at observation time.",
+      "ru": "При недоступных сведениях остаётся отказ. В одном из опытов с промежуточной сборкой закрытие повторилось. Причина этого случая неизвестна. Обход видимых процессов отражает владение в момент наблюдения."
+    },
+    "severity": "Medium",
+    "status": "partial",
+    "tests": [
+      "earlier-06-fd-load-arm64",
+      "earlier-06-fd-load-amd64",
+      "early-udp-queue",
+      "pilot-load-a-arm64",
+      "pilot-load-b-arm64",
+      "queue-unit-arm64",
+      "queue-unit-amd64",
+      "fd-load-arm64",
+      "fd-load-amd64",
+      "fd-share-arm64",
+      "fd-share-amd64",
+      "quota-wait-arm64",
+      "quota-wait-amd64",
+      "ci-debit-setup",
+      "ci-debit-test",
+      "bench-udp-delivery-arm64",
+      "bench-udp-delivery-amd64"
+    ],
+    "title": {
+      "en": "UDP interruption when a neighboring process exits",
+      "ru": "Прерывание UDP при выходе соседнего процесса"
+    }
+  },
+  {
+    "component": "Reports · TAP",
+    "evidence": [
+      "Scripts/reports/network.py: observation, NO_TAP",
+      "linux/integration/tunnel.py: FilterTrace",
+      "Scripts/reports/test_runner.py: test_tap_fixture_cannot_pass_on_restoration_alone"
+    ],
+    "fix": {
+      "en": "Verification distinguishes monitored intervals, status withdrawals and permission denials. Each requires its own observations.",
+      "ru": "Проверяющий код различает сценарии с наблюдателем, отзывом статуса и отказом в правах. Для каждого нужны соответствующие наблюдения."
+    },
+    "id": "FLOW-23",
+    "impact": {
+      "en": "A zero exit and successful restoration could pass verification without required TAP control packets.",
+      "ru": "Запись с кодом 0 и подтверждённым восстановлением могла пройти без обязательных контрольных пакетов TAP."
+    },
+    "residual": {
+      "en": "Checking completeness does not broaden observer coverage or resolve FLOW-06.",
+      "ru": "Проверка полноты не расширяет охват самого наблюдателя и не устраняет риск FLOW-06."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "report-tap",
+      "watch-tunnel-trixie-system-managed-handoff-foreign-other-dns-check-policy"
+    ],
+    "title": {
+      "en": "Required egress observation could be absent",
+      "ru": "Пропуск обязательной проверки выхода"
+    }
+  },
+  {
+    "component": "Reports · archive",
+    "evidence": [
+      "Scripts/reports/network.py: archived, archived_udp_result",
+      "Scripts/reports/controls.py: association_load",
+      "Scripts/reports/test_runner.py: test_archived_failure_cannot_disappear_or_borrow_current_programs"
+    ],
+    "fix": {
+      "en": "The verifier uses the archived program inventory, recalculates UDP outcomes and checks for missing original failures and repeats.",
+      "ru": "Сценарии сверяются с отдельным архивом программ. Проверка заново вычисляет исход UDP и требует сохранить прежние отказы и повторы."
+    },
+    "id": "FLOW-24",
+    "impact": {
+      "en": "The summary could report a successful UDP trial while the underlying record still showed a failure.",
+      "ru": "В сводке можно было пометить неудачный опыт UDP успешным, хотя исходная запись по-прежнему показывала отказ."
+    },
+    "residual": {
+      "en": "Internal consistency cannot establish the origin of the archived evidence. That requires trusted signatures.",
+      "ru": "Проверка внутренней согласованности не подтверждает происхождение исходного архива. Для этого нужны доверенные подписи."
+    },
+    "severity": "High",
+    "status": "fixed",
+    "tests": [
+      "report-archive",
+      "earlier-06-fd-load-arm64",
+      "earlier-06-bench-udp-tail-amd64"
+    ],
+    "title": {
+      "en": "Archived measurement could be mislabeled",
+      "ru": "Неверный статус прежнего измерения"
+    }
+  },
+  {
+    "component": "Reports · repeats",
+    "evidence": [
+      "Scripts/reports/network.py: repeats",
+      "Scripts/reports/generate.py: validate",
+      "Scripts/reports/test_runner.py: test_repeat_cannot_point_to_an_identical_scenario_from_another_build"
+    ],
+    "fix": {
+      "en": "Repeats of the main run now require a matching original series, source record, exit status and execution conditions.",
+      "ru": "Для повторов основной серии дополнительно сверяются исходная серия, её протокол, код и условия выполнения."
+    },
+    "id": "FLOW-25",
+    "impact": {
+      "en": "A repeat could refer to a trial from an earlier build if its arguments and architecture matched.",
+      "ru": "При совпадении аргументов и архитектуры повтор можно было ошибочно связать с результатом прежней сборки."
+    },
+    "residual": {
+      "en": "A control with a different driver remains a separate experiment.",
+      "ru": "Контроль с другим генератором остаётся отдельным опытом."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "report-repeat",
+      "earlier-06-matrix-noble-amd64",
+      "repeat-07-r1-matrix-noble-amd64"
+    ],
+    "title": {
+      "en": "Repeat could point to a different build",
+      "ru": "Повтор мог ссылаться на другую сборку"
+    }
+  },
+  {
+    "component": "Reports · compatibility",
+    "evidence": [
+      "Scripts/reports/generate.py: device_record",
+      "Scripts/reports/test_reports.py: test_verified_status_needs_a_successful_physical_observation"
+    ],
+    "fix": {
+      "en": "Every linked test now needs explicit physical hardware, a passing result and matching OS and architecture.",
+      "ru": "Для каждой ссылки на подтверждённую проверку теперь обязательны физический стенд, успешный исход, совпадение ОС и архитектуры."
+    },
+    "id": "FLOW-26",
+    "impact": {
+      "en": "A compatibility entry could claim device verification based on its own flags while linking to an emulated run.",
+      "ru": "Статус мог опираться только на флаги строки совместимости при ссылке на эмулируемый запуск."
+    },
+    "residual": {
+      "en": "Verifying one disk image does not qualify system tunneling, sleep or other OS versions.",
+      "ru": "Проверка одного образа не подтверждает системный туннель, сон или остальные версии ОС."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "report-device",
+      "mac-arm64-verify",
+      "physical-devices"
+    ],
+    "title": {
+      "en": "Verified without a device test",
+      "ru": "Статус Verified без проверки на устройстве"
+    }
+  },
+  {
+    "component": "Reports · JSON",
+    "evidence": [
+      "Scripts/reports/generate.py: checked_json, PRIVATE_FIELDS",
+      "Scripts/reports/test_reports.py: test_no_unsafe_text_or_script_interpolation"
+    ],
+    "fix": {
+      "en": "Verification rejects known credential field names after decoding, including nested objects.",
+      "ru": "Проверка отклоняет известные имена таких полей после декодирования, в том числе во вложенных объектах."
+    },
+    "id": "FLOW-27",
+    "impact": {
+      "en": "Pattern checks could accept a password field or authorization header. Reproduced with synthetic values.",
+      "ru": "Проверка шаблонов могла принять отдельное поле пароля или заголовок авторизации. Воспроизведено на вымышленных значениях."
+    },
+    "residual": {
+      "en": "An arbitrary field name or unfamiliar format may still pass. Manual review remains necessary before publication.",
+      "ru": "Произвольное имя поля и незнакомый формат могут пройти. Перед публикацией нужен ручной просмотр."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "report-privacy",
+      "actions-local",
+      "privacy-review"
+    ],
+    "title": {
+      "en": "Credential fields in JSON",
+      "ru": "Поля с учётными данными в JSON"
+    }
+  },
+  {
+    "component": "Reports · CPU / memory",
+    "evidence": [
+      "Scripts/reports/metrics.py: swift_cpu, relay_resources, idle_resources, udp_resources, stream_ticks",
+      "Scripts/reports/test_runner.py: test_resource_totals_need_matching_process_counters",
+      "Scripts/reports/test_resources.py: ResourceTests, reduce_fixture"
+    ],
+    "fix": {
+      "en": "Recalculation checks Swift CPU, Mac relay totals, Linux idle clock ticks and memory, and CPU costs and PSS for UDP transfers.",
+      "ru": "Пересчёт проверяет CPU Swift, суммы ресурсов ретранслятора Mac, такты и память процессов в простое Linux, затраты CPU и PSS при передаче UDP."
+    },
+    "id": "FLOW-28",
+    "impact": {
+      "en": "The reducer accepted CPU or memory totals that disagreed with process readings. Reproduced on modified copies of benchmark records.",
+      "ru": "Измеритель мог передать итоговую нагрузку CPU или память, расходящиеся со счётчиками процессов. Пересчёт сводки принимал эти значения. Ошибка воспроизведена на изменённых копиях записей."
+    },
+    "residual": {
+      "en": "Consistent fields do not authenticate a record. A single TCP cost field without individual process counters cannot independently establish CPU time.",
+      "ru": "Согласованность полей не подтверждает происхождение записи. Для TCP без отдельных счётчиков процессов нельзя независимо восстановить затраты CPU по одному итоговому полю."
+    },
+    "severity": "Medium",
+    "status": "fixed",
+    "tests": [
+      "report-resources",
+      "bench-mac-arm64",
+      "bench-mac-relay-arm64",
+      "bench-mac-relay-x86_64",
+      "bench-arm64-idle",
+      "bench-amd64-idle",
+      "bench-arm64-udp-perf",
+      "bench-amd64-udp-perf"
+    ],
+    "title": {
+      "en": "Resource totals inconsistent with process counters",
+      "ru": "Расхождение итогов и счётчиков процессов"
+    }
+  }
+]

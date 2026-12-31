@@ -81,7 +81,14 @@ struct RulesTests {
         let model = RulesModel(directory: root, backend: fake)
         model.start()
         try await wait { model.state == .active }
-        model.prepareToQuit()
+        if FlowQuitPrompt.canProceed(vpnTitle: nil, limits: model.quitStopStatus, confirm: { _ in false }) {
+            model.prepareToQuit()
+        }
+        #expect(model.state == .active)
+        if FlowQuitPrompt.canProceed(vpnTitle: nil, limits: model.quitStopStatus, confirm: { _ in true }) {
+            model.prepareToQuit()
+        }
+        #expect(model.state == .stopping)
         model.prepareToQuit()
         try await wait { FileManager.default.fileExists(atPath: state.path + "-acknowledged") }
         #expect(model.state == .stopping && model.quitStopStatus == .stopping)
@@ -91,7 +98,8 @@ struct RulesTests {
         try FileManager.default.removeItem(at: root)
     }
 
-    @Test func quitRefusesUnacknowledgedStopAndCanBeRetriedAfterRestart() async throws {
+    @Test(arguments: [false, true])
+    func quitRefusesUnacknowledgedStopAndCanBeRetriedAfterRestart(reportsStopError: Bool) async throws {
         let root = try folder()
         defer { try? FileManager.default.removeItem(at: root) }
         let fake = try backend(at: root, script: #"""
@@ -104,6 +112,9 @@ struct RulesTests {
             printf '%s\n' '{"event":"status","state":"stopped"}'
         else
             touch "$5-retry"
+            if \#(reportsStopError ? "true" : "false"); then
+                printf '%s\n' '{"event":"status","state":"stopError","message":"Fixture stop failed"}'
+            fi
         fi
         """#)
         let model = RulesModel(directory: root, backend: fake)
@@ -112,6 +123,7 @@ struct RulesTests {
         model.prepareToQuit()
         try await wait { model.quitStopStatus == .unconfirmed }
         #expect(model.state == .failed)
+        #expect(model.ruleStatus(for: "fixture-rule") == tr("Отключение модуля не подтверждено"))
         model.quitWasCancelled()
         #expect(model.canStart)
 
@@ -120,6 +132,7 @@ struct RulesTests {
         model.prepareToQuit()
         try await wait { model.quitStopStatus == .stopped }
         #expect(model.state == .off)
+        #expect(model.ruleStatus(for: "fixture-rule") == tr("Модуль выключен"))
     }
 
     @Test(arguments: [false, true])
@@ -171,6 +184,207 @@ struct RulesTests {
         let reopened = RulesModel(directory: root, backend: nil)
         #expect(reopened.save(stale))
         #expect(RulesModel(directory: root, backend: nil).rules.first?.downBps == 3_000)
+    }
+
+    @Test func expiredRuleNeedsExplicitRenewalBeforeSavingEdits() throws {
+        let root = try folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var saved = try makeRule(at: root)
+        saved.appPath = URL(fileURLWithPath: saved.appPath).resolvingSymlinksInPath().standardizedFileURL.path
+        let deadline = Date(timeIntervalSince1970: 1_700_000_000)
+        saved.expiresAt = deadline.timeIntervalSince1970
+        let file = root.appendingPathComponent("rules.json")
+        let original = try JSONEncoder().encode([saved])
+        try original.write(to: file)
+        let model = RulesModel(directory: root, backend: nil)
+        var draft = try #require(model.rules.first)
+        #expect(!model.rulesAreReadOnly)
+        #expect(!draft.expired(at: deadline.addingTimeInterval(-1)))
+        #expect(draft.expired(at: deadline))
+        draft.downBps = 2_000
+        #expect(!model.save(draft))
+        #expect(model.problem != nil)
+        #expect(model.rules == [saved])
+        #expect(try Data(contentsOf: file) == original)
+
+        draft.expiresAt = Date().addingTimeInterval(900).timeIntervalSince1970
+        try #require(model.save(draft))
+        #expect(RulesModel(directory: root, backend: nil).rules == [draft])
+        draft.expiresAt = nil
+        #expect(model.save(draft))
+        #expect(model.rules.first?.expiresAt == nil)
+    }
+
+    @Test func deferredMarkerStaysExpiredWhenAnOlderClientDropsTheNewKey() throws {
+        let root = try folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var rule = try makeRule(at: root)
+        rule.deferUntilActivation()
+        let model = RulesModel(directory: root, backend: nil)
+        try #require(model.save(rule))
+        let file = root.appendingPathComponent("rules.json")
+        let data = try Data(contentsOf: file)
+        var rows = try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        #expect(rows[0]["pendingDurationSeconds"] as? Int == 900)
+        #expect(rows[0]["expiresAt"] as? Double == 0)
+        // 2.7.1 preserves the absolute deadline when saving another rule.
+        rows[0].removeValue(forKey: "pendingDurationSeconds")
+        try JSONSerialization.data(withJSONObject: rows).write(to: file)
+        let older = RulesModel(directory: root, backend: nil)
+        let expired = try #require(older.rules.first)
+        #expect(!expired.awaitsActivation && expired.expired(at: .now))
+        #expect(expired.activated(at: .now) == expired)
+        #expect(!older.save(expired))
+
+        let invalidMarkers: [(Int, Double?)] = [(900, nil), (900, 2_000_000_000), (901, 0)]
+        for (duration, expiry) in invalidMarkers {
+            rule.pendingDurationSeconds = duration
+            rule.expiresAt = expiry
+            let invalid = try JSONEncoder().encode([rule])
+            try invalid.write(to: file)
+            let reopened = RulesModel(directory: root, backend: nil)
+            #expect(reopened.rulesAreReadOnly && !reopened.canStart && reopened.rules.isEmpty)
+            #expect(try Data(contentsOf: file) == invalid)
+        }
+    }
+
+    @Test func activationPreservesAbsoluteDeadlinesAndDoesNotRestartAfterClockRollback() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var rule = AppRule(appPath: "/Fixture.app", name: "Fixture", block: true)
+        #expect(rule.activated(at: start) == rule)
+        rule.expiresAt = start.timeIntervalSince1970 + 30
+        #expect(rule.activated(at: start) == rule)
+        rule.deferUntilActivation()
+        let fixed = rule.activated(at: start)
+        #expect(fixed.expiresAt == 1_800_000_900)
+        #expect(!fixed.expired(at: start.addingTimeInterval(899)))
+        #expect(fixed.expired(at: start.addingTimeInterval(900)))
+        #expect(fixed.activated(at: start.addingTimeInterval(901)) == fixed)
+        #expect(fixed.activated(at: start.addingTimeInterval(-60)) == fixed)
+    }
+
+    @Test func deferredRuleStartsOnlyOnceAfterActiveAndSurvivesRestart() async throws {
+        let root = try folder()
+        let gate = root.appendingPathComponent("budget.sqlite3-continue")
+        defer { try? FileManager.default.removeItem(at: root) }
+        var rule = try makeRule(at: root)
+        rule.deferUntilActivation()
+        try #require(RulesModel(directory: root, backend: nil).save(rule))
+        let file = root.appendingPathComponent("rules.json")
+        let pending = try Data(contentsOf: file)
+        let fake = try backend(at: root, script: #"""
+        printf '%s\n' '{"event":"status","state":"ready"}'
+        IFS= read -r rules
+        IFS= read -r start
+        printf '%s\n' "$rules" > "$5-initial"
+        printf '%s\n' '{"event":"status","state":"starting","message":"Waiting"}'
+        until [ -e "$5-continue" ]; do [ -e "$5-initial" ] || exit 1; sleep 0.02; done
+        printf '%s\n' '{"event":"status","state":"active"}' '{"event":"rulesSubmitted","revision":1}'
+        IFS= read -r update
+        printf '%s\n' "$update" > "$5-applied"
+        printf '%s\n' '{"event":"status","state":"active"}' '{"event":"flow","revision":1,"id":"fixture-rule"}'
+        printf '%s\n' '{"event":"rulesSubmitted","revision":2}'
+        IFS= read -r stop
+        printf '%s\n' '{"event":"status","state":"stopped"}'
+        """#)
+        let model = RulesModel(directory: root, backend: fake)
+        let draft = try #require(model.rules.first)
+        try #require(draft.awaitsActivation)
+        model.start()
+        defer { try? Data().write(to: gate); model.stop() }
+        try await wait { model.message == "Waiting" }
+        #expect(!model.canDeferRule && !model.save(draft))
+        #expect(try Data(contentsOf: file) == pending)
+        struct Command: Decodable { let revision: Int; let rules: [AppRule] }
+        func command(_ suffix: String) throws -> Command {
+            let data = try Data(contentsOf: root.appendingPathComponent("budget.sqlite3-" + suffix))
+            return try JSONDecoder().decode(Command.self, from: data)
+        }
+        let first = try command("initial")
+        #expect(first.revision == 1 && first.rules.isEmpty)
+        let earliest = Date().timeIntervalSince1970 + 900
+        try Data().write(to: gate)
+        try await wait { model.state == .active && model.rulesSubmitted }
+        let applied = try command("applied")
+        let fixed = try #require(model.rules.first)
+        let end = try #require(fixed.expiresAt)
+        #expect(earliest <= end && end <= Date().timeIntervalSince1970 + 900)
+        #expect(!fixed.awaitsActivation && model.observed.isEmpty)
+        #expect(applied.revision == 2 && applied.rules == [fixed])
+        let committed = try Data(contentsOf: file)
+        #expect(try JSONDecoder().decode([AppRule].self, from: committed) == [fixed])
+        model.stop()
+        try await wait { model.state == .off }
+        #expect(!model.save(draft, replacing: draft))
+        #expect(try Data(contentsOf: file) == committed)
+
+        let restart = try backend(at: root, script: #"""
+        printf '%s\n' '{"event":"status","state":"ready"}'
+        IFS= read -r rules
+        IFS= read -r start
+        printf '%s\n' "$rules" > "$5-restarted"
+        printf '%s\n' '{"event":"status","state":"active"}' '{"event":"rulesSubmitted","revision":1}'
+        IFS= read -r stop
+        printf '%s\n' '{"event":"status","state":"stopped"}'
+        """#)
+        let reopened = RulesModel(directory: root, backend: restart)
+        reopened.start()
+        defer { reopened.stop() }
+        try await wait { reopened.rulesSubmitted }
+        #expect(try command("restarted").rules == [fixed])
+        #expect(reopened.rules == [fixed])
+        #expect(try Data(contentsOf: file) == committed)
+        reopened.stop()
+        try await wait { reopened.state == .off }
+        var edited = fixed
+        edited.downBps = 3_000
+        try #require(reopened.save(edited, replacing: fixed))
+        #expect(reopened.rules.first?.expiresAt == end)
+        edited.deferUntilActivation()
+        try #require(reopened.save(edited, replacing: reopened.rules.first))
+        #expect(reopened.rules.first?.awaitsActivation == true)
+    }
+
+    @Test(arguments: ["denied", "conflict", "lock"])
+    func failedActivationNeverSendsOrOverwritesPendingRule(_ failure: String) async throws {
+        let root = try folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var rule = try makeRule(at: root)
+        rule.deferUntilActivation()
+        let file = root.appendingPathComponent("rules.json")
+        let pending = try JSONEncoder().encode([rule])
+        try pending.write(to: file)
+        let fake = try backend(at: root, script: #"""
+        printf '%s\n' '{"event":"status","state":"ready"}'
+        IFS= read -r rules
+        IFS= read -r start
+        printf '%s\n' "$rules" > "$5-initial"
+        printf '%s\n' '{"event":"status","state":"starting","message":"Waiting"}'
+        until [ -e "$5-continue" ]; do [ -e "$5-initial" ] || exit 1; sleep 0.02; done
+        printf '%s\n' '{"event":"status","state":"\#(failure == "denied" ? "error" : "active")","message":"Fixture"}'
+        cat > "$5-after"
+        printf '%s\n' '{"event":"status","state":"stopped"}'
+        """#)
+        let gate = root.appendingPathComponent("budget.sqlite3-continue")
+        let model = RulesModel(directory: root, backend: fake)
+        model.start()
+        defer { try? Data().write(to: gate); model.stop() }
+        try await wait { model.message == "Waiting" }
+        let external = Data("[]".utf8)
+        if failure == "conflict" {
+            try external.write(to: file, options: .atomic)
+        } else if failure == "lock" {
+            try FileManager.default.createDirectory(at: file.appendingPathExtension("lock"), withIntermediateDirectories: false)
+        }
+        try Data().write(to: gate)
+        try await wait { model.state == .failed && model.canStart }
+        #expect(!model.rulesSubmitted && model.rules.first?.awaitsActivation == true)
+        #expect(try Data(contentsOf: file) == (failure == "conflict" ? external : pending))
+        let initial = try Data(contentsOf: root.appendingPathComponent("budget.sqlite3-initial"))
+        let command = try #require(JSONSerialization.jsonObject(with: initial) as? [String: Any])
+        #expect((command["rules"] as? [Any])?.isEmpty == true)
+        #expect(try Data(contentsOf: root.appendingPathComponent("budget.sqlite3-after")).isEmpty)
+        if failure != "denied" { #expect(model.problem != nil) }
     }
 
     @Test func invalidRuleCannotReplaceValidConfiguration() throws {

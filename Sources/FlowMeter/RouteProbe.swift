@@ -140,7 +140,7 @@ struct RouteReport: Codable, Equatable {
         func proxyUsage(_ value: Bool?) -> String {
             switch value {
             case true?: tr("Через системный прокси")
-            case false?: tr("Напрямую")
+            case false?: tr("Без системного прокси")
             case nil: tr("Не удалось определить")
             }
         }
@@ -151,7 +151,11 @@ struct RouteReport: Codable, Equatable {
 
     var connectionSummary: String {
         if let web {
+            if web.statusCode == 407 { return tr("HTTP 407. Прокси требует входа.") }
             if web.https.status != .ok { return tr("HTTPS-соединение не подтверждено.") }
+            if let status = web.statusCode {
+                return tr("HTTPS работает. Сервис ответил HTTP \(status).")
+            }
             return tr("HTTPS-соединение установлено.")
         }
         switch (ipv4.tls.status == .ok, ipv6.tls.status == .ok) {
@@ -163,6 +167,21 @@ struct RouteReport: Codable, Equatable {
                 ? tr("DNS не вернул адрес для проверки.")
                 : tr("TLS-соединение не подтверждено.")
         }
+    }
+
+    // A configured proxy (including PAC) is not evidence that the request used it.
+    // An observed physical interface or tunnel describes Flow's socket only.
+    var observedPath: String {
+        if let web {
+            guard let used = web.proxyUsed else { return RouteKind.unknown.title }
+            if used { return tr("Через системный прокси") }
+            return web.path?.label ?? tr("Без системного прокси")
+        }
+        let summaries = [("IPv4", ipv4), ("IPv6", ipv6)].compactMap { family, result -> String? in
+            guard !result.addresses.isEmpty else { return nil }
+            return "\(family): \(result.path?.label ?? RouteKind.unknown.title)"
+        }
+        return summaries.isEmpty ? RouteKind.unknown.title : summaries.joined(separator: " · ")
     }
 
     func verdict(for expected: RouteExpectation) -> String? {

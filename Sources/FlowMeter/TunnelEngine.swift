@@ -123,6 +123,7 @@ class TunnelEngine: ObservableObject {
     private struct TunnelStopUnconfirmed: Error { let mayRetainGuard: Bool }
     private static let siteCacheIssue = VPNIssue("Не удалось перенести адреса сайтов при обновлении VPN. Подключитесь снова.")
     private static let stopUnconfirmedIssue = VPNIssue("Системный помощник Flow не подтвердил остановку VPN.")
+    private static let policyUnconfirmedIssue = VPNIssue("Flow не подтвердил смену правил VPN. Отключите VPN и подключитесь снова.")
 
     @Published private(set) var state: TunnelEngineState = .off
     @Published private(set) var message = "Системный VPN выключен."
@@ -133,6 +134,7 @@ class TunnelEngine: ObservableObject {
     @Published private(set) var upstreamHealth: TunnelUpstreamHealth = .unknown
     @Published private(set) var upstreamCheckedAt: Date?
     @Published private(set) var routingConfirmed = false
+    @Published private(set) var policyCommitUnconfirmed = false
     @Published private(set) var ordinaryTunnelReadiness: TunnelLocalReadiness = .ready
     @Published private(set) var strictGuardNeedsRecovery = false
     @Published private(set) var strictGuardRetryInFlight = false
@@ -140,6 +142,14 @@ class TunnelEngine: ObservableObject {
     @Published private(set) var strictGuardBackupLost = false
     @Published private(set) var primaryRevision: UInt64 = 0
     private var policy: RunningTunnelPolicy?
+    private struct PendingPolicy {
+        let commit: TunnelPolicyCommit
+        let candidate: RunningTunnelPolicy
+        let node: VPNNode
+        let configuration: TunnelConfiguration
+        let acceptLateCommit: @MainActor () -> Bool
+    }
+    private var pendingPolicy: PendingPolicy?
     private var drainingPolicies: [RunningTunnelPolicy] = []
     private var primarySession: ProtectedPrimarySession? { policy?.primary }
     private var activeConfiguration: TunnelConfiguration?
@@ -243,8 +253,16 @@ class TunnelEngine: ObservableObject {
     }
 
     var canSwitchProtectedPrimary: Bool {
-        state == .connected && protectionActive && !updatingPolicy && !routerUnavailable && primarySession != nil &&
+        state == .connected && protectionActive && !updatingPolicy && !policyCommitUnconfirmed &&
+            !routerUnavailable && primarySession != nil &&
             observationWindow.permitsProbe() && peer?.guardState() == .ready
+    }
+
+    func cancelUncommittedPrimarySwitch() {
+        guard let session = primarySession, session.isSwitching else { return }
+        session.cancelSwitch()
+        primaryRevision &+= 1
+        resetUpstreamCheck()
     }
 
     func switchProtectedPrimary(to node: VPNNode) async throws {
@@ -281,10 +299,11 @@ class TunnelEngine: ObservableObject {
         }
     }
 
-    func reconfigureProtected(node: VPNNode, configuration: TunnelConfiguration) async throws {
+    func reconfigureProtected(node: VPNNode, configuration: TunnelConfiguration,
+                              acceptLateCommit: @escaping @MainActor () -> Bool) async throws {
         guard let previous = policy, let activeNode, let activeConfiguration,
               configuration.canReplacePolicy(of: activeConfiguration), state == .connected, protectionActive,
-              let controlPath, let peer, peer.guardState() == .ready, !updatingPolicy,
+              let controlPath, let peer, peer.guardState() == .ready, !updatingPolicy, !policyCommitUnconfirmed,
               previous.primary?.isSwitching == false else {
             throw VPNIssue("Защищённый туннель ещё не готов к переключению.")
         }
@@ -311,28 +330,75 @@ class TunnelEngine: ObservableObject {
         let prepared = try PreparedTunnel(node: node, configuration: configuration, addresses: addresses, excluding: reserved,
                                           preserveSiteAddresses: previous.prepared.retainsSiteAddresses)
         let next = try RunningTunnelPolicy(prepared, mayRetryXray: false)
+        // Staging pauses the old router. Its last proof no longer describes
+        // forwarding, even while the commit is still within its deadline.
+        routingConfirmed = false
+        let commit: TunnelPolicyCommit
         do {
-            try await TunnelPolicyUpdate.apply(next, session: controlPath, owner: peer, checkExit: node != activeNode,
-                                               launchTunnel: launchTunnel(controlPath:config:), checkSession: checkSession)
-            guard policy === previous, self.peer === peer, state == .connected else { throw CancellationError() }
-            policy = next
-            retirePolicy(previous)
-            self.activeNode = node
-            self.activeConfiguration = configuration
-            observationEndpoint = prepared.observationEndpoint
-            bootstrapAddresses = addresses
-            resetUpstreamCheck()
-            routerUnavailable = false
-            relayUnavailable = false
-            xrayFailureMessage = nil
+            commit = try await TunnelPolicyUpdate.apply(
+                next, session: controlPath, owner: peer, checkExit: node != activeNode,
+                launchTunnel: launchTunnel(controlPath:config:), checkSession: checkSession,
+                sessionActive: { self.policy === previous && self.peer === peer && self.state == .connected },
+                onCommitSent: { self.markPolicyUnconfirmed() })
         } catch {
+            // Only pre-commit failures throw from apply.
             retirePolicy(next)
             throw error
         }
+        guard policy === previous, self.peer === peer, state == .connected else {
+            retirePolicy(next)
+            throw CancellationError()
+        }
+        let replacement = PendingPolicy(commit: commit, candidate: next, node: node, configuration: configuration,
+                                        acceptLateCommit: acceptLateCommit)
+        guard commit.isConfirmed(by: peer) else {
+            if !policyCommitUnconfirmed { markPolicyUnconfirmed() }
+            pendingPolicy = replacement
+            message = Self.policyUnconfirmedIssue.message
+            throw Self.policyUnconfirmedIssue
+        }
+        adopt(replacement, replacing: previous)
+        policyCommitUnconfirmed = false
+        message = "Проверяем состояние туннеля VPN"
+    }
+
+    func markPolicyUnconfirmed() {
+        policyCommitUnconfirmed = true
+        routingConfirmed = false
+        observationEndpoint = nil
+        resetUpstreamCheck()
+        message = "Flow ожидает подтверждения новых правил VPN."
+    }
+
+    func reconcilePolicy(_ accept: @MainActor () -> Bool) {
+        guard policyCommitUnconfirmed, state == .connected, protectionActive, accept() else { return }
+        policyCommitUnconfirmed = false
+        // The owner revision reconciles the model. The next local proof and
+        // HTTPS probe still have to establish readiness and exit health.
+        routingConfirmed = false
+        resetUpstreamCheck()
+        message = "Проверяем состояние туннеля VPN"
+    }
+
+    private func adopt(_ replacement: PendingPolicy, replacing previous: RunningTunnelPolicy) {
+        let next = replacement.candidate
+        policy = next
+        retirePolicy(previous)
+        activeNode = replacement.node
+        activeConfiguration = replacement.configuration
+        observationEndpoint = next.prepared.observationEndpoint
+        bootstrapAddresses = next.prepared.addresses
+        resetUpstreamCheck()
+        // A revision identifies the policy. Only a fresh readiness check
+        // confirms forwarding, including after a backup takeover.
+        routingConfirmed = false
+        routerUnavailable = false
+        relayUnavailable = false
+        xrayFailureMessage = nil
     }
 
     func restartProtectedRouter() {
-        guard state == .connected, protectionActive, !updatingPolicy, !routerUnavailable,
+        guard state == .connected, protectionActive, !updatingPolicy, !policyCommitUnconfirmed, !routerUnavailable,
               peer?.requestRouterRestart() == true else { return }
         routerUnavailable = true
         relayUnavailable = true
@@ -346,7 +412,7 @@ class TunnelEngine: ObservableObject {
     }
 
     func retryStrictGuard(requestRestart: () -> Bool) {
-        guard strictGuardNeedsRecovery, !strictGuardRetryInFlight, !retainedGuardWithoutPeer,
+        guard strictGuardNeedsRecovery, !strictGuardRetryInFlight, !retainedGuardWithoutPeer, pendingPolicy == nil,
               !strictGuardBackupLost, state == .connected, requestRestart() else { return }
         strictGuardRetryInFlight = true
     }
@@ -412,26 +478,30 @@ class TunnelEngine: ObservableObject {
                 if generation == attempt {
                     let retained = await TunnelControl.strictGuardPresent()
                     guard generation == attempt else { return }
-                    let unconfirmedStop = error as? TunnelStopUnconfirmed
-                    if protectionActive || retained || unconfirmedStop?.mayRetainGuard == true {
-                        holdRetainedGuard(confirmed: retained)
-                        if !retained { refreshRetainedGuard(waitingForHandoff: true) }
-                    } else if unconfirmedStop != nil {
-                        stopUnconfirmed = true
-                        fail(Self.stopUnconfirmedIssue.localizedDescription)
-                    } else if error is SiteCacheTransferFailed {
-                        fail(Self.siteCacheIssue.localizedDescription)
-                    } else if state == .stopping {
-                        off()
-                    } else if error is TunnelOwnerBusy {
-                        fail(tr("Системный VPN уже запущен в другом экземпляре Flow."))
-                        refreshRetainedGuard(waitingForHandoff: true)
-                    } else {
-                        fail((error as? VPNIssue)?.errorDescription ?? tr("Не удалось запустить системный VPN."))
-                    }
+                    handleSessionFailure(error, retained: retained)
                 }
             }
             if generation == attempt { work = nil }
+        }
+    }
+
+    func handleSessionFailure(_ error: any Error, retained: Bool) {
+        let unconfirmedStop = error as? TunnelStopUnconfirmed
+        if protectionActive || retained || unconfirmedStop?.mayRetainGuard == true {
+            holdRetainedGuard(confirmed: retained)
+            if !retained { refreshRetainedGuard(waitingForHandoff: true) }
+        } else if unconfirmedStop != nil || (state == .stopping && stopUnconfirmed) {
+            stopUnconfirmed = true
+            fail(Self.stopUnconfirmedIssue.localizedDescription)
+        } else if error is SiteCacheTransferFailed {
+            fail(Self.siteCacheIssue.localizedDescription)
+        } else if state == .stopping {
+            off()
+        } else if error is TunnelOwnerBusy {
+            fail(tr("Системный VPN уже запущен в другом экземпляре Flow."))
+            refreshRetainedGuard(waitingForHandoff: true)
+        } else {
+            fail((error as? VPNIssue)?.errorDescription ?? tr("Не удалось запустить системный VPN."))
         }
     }
 
@@ -625,10 +695,8 @@ class TunnelEngine: ObservableObject {
             }
             try await Task.sleep(for: .milliseconds(100))
         }
-        if state == .stopping {
-            try Self.confirmStop(sentPayload: sentPayload, protected: protected, status: stoppedPeer?.exitStatus())
-            return
-        }
+        try verifySessionEnd(sentPayload: sentPayload, protected: protected, peer: stoppedPeer)
+        if state == .stopping { return }
         if state == .connected {
             let status = stoppedPeer?.exitStatus() ?? launch.status
             sessionLog.notice("VPN session ended without a stop request; helper status: \(status.map(String.init) ?? "unavailable", privacy: .public)")
@@ -645,6 +713,18 @@ class TunnelEngine: ObservableObject {
         }
     }
 
+    func verifySessionEnd(sentPayload: Bool, protected: Bool, peer: TunnelPeer?) throws {
+        if state == .stopping && !sentPayload && stopUnconfirmed {
+            throw TunnelStopUnconfirmed(mayRetainGuard: false)
+        }
+        let status = peer?.terminalStatus()
+        // Keep explicit start refusals (busy, signing, DNS) distinguishable.
+        // EOF after delivery is never proof of cleanup, even without a stop request.
+        if state == .stopping || status == nil || (!protected && state == .connected) {
+            try Self.confirmStop(sentPayload: sentPayload, protected: protected, status: status)
+        }
+    }
+
     static func confirmStop(sentPayload: Bool, protected: Bool, status: Int?) throws {
         if status == 27 { throw SiteCacheTransferFailed() }
         if sentPayload && status != 0 { throw TunnelStopUnconfirmed(mayRetainGuard: protected) }
@@ -654,6 +734,9 @@ class TunnelEngine: ObservableObject {
         policy = try RunningTunnelPolicy(prepared, mayRetryXray: protected)
         defer {
             strictGuardRetryInFlight = false
+            if let pendingPolicy { retirePolicy(pendingPolicy.candidate) }
+            pendingPolicy = nil
+            policyCommitUnconfirmed = false
             if let policy { retirePolicy(policy) }
             policy = nil
             xrayFailureMessage = nil
@@ -669,7 +752,7 @@ class TunnelEngine: ObservableObject {
         let prepared = current.prepared
         let proof = prepared.proof, relayProof = prepared.relayProof, bridge = prepared.xray
         let upstreamProbe = prepared.upstreamProbe, primary = current.primary
-        var nextXrayRetry = ContinuousClock.now
+        var xrayRetry = GuardedRetry()
         var readinessLoss = TunnelReadinessLoss()
         var nextServiceCheck = ContinuousClock.now
         var nextUpstreamCheck = ContinuousClock.now
@@ -689,6 +772,16 @@ class TunnelEngine: ObservableObject {
                 readinessLoss.reset()
                 invalidateUpstreamCheck()
                 try await Task.sleep(for: .milliseconds(150))
+                continue
+            }
+            if let pendingPolicy {
+                if pendingPolicy.commit.isConfirmed(by: peer) {
+                    self.pendingPolicy = nil
+                    adopt(pendingPolicy, replacing: current)
+                    reconcilePolicy(pendingPolicy.acceptLateCommit)
+                    return
+                }
+                try await Task.sleep(for: .milliseconds(250))
                 continue
             }
             let recovery = peer.guardRecoveryCount()
@@ -751,12 +844,10 @@ class TunnelEngine: ObservableObject {
             primary?.maintain(proofResponded: primaryReady)
             if let bridge, current.xray?.isRunning != true {
                 guard protected else { throw XrayProcess.exited }
-                if ContinuousClock.now >= nextXrayRetry {
-                    nextXrayRetry = .now + .seconds(2)
-                    current.retryXray(bridge)
-                }
+                if xrayRetry.allowRestart() { current.retryXray(bridge) }
             }
             let xrayReady = bridge == nil || current.xray?.isReady == true
+            if protected, bridge != nil { xrayRetry.observe(ready: xrayReady) }
             let xrayFailure = bridge != nil && current.xray?.isRunning != true
                 ? (current.xrayIssue ?? XrayProcess.exited).message : nil
             if xrayFailureMessage != xrayFailure { xrayFailureMessage = xrayFailure }
@@ -773,9 +864,12 @@ class TunnelEngine: ObservableObject {
                 if xrayReady {
                     if state != .connected { didConnect(protected: retained) }
                     else if !protected { observeOrdinaryTunnelReadiness(.ready) }
-                    else if !routingConfirmed { routingConfirmed = true }
+                    else if !unavailable && !routingConfirmed && !policyCommitUnconfirmed {
+                        message = "Системный туннель Flow включён."
+                        routingConfirmed = true
+                    }
                 }
-                if !unavailable && ContinuousClock.now >= nextUpstreamCheck {
+                if !unavailable && !policyCommitUnconfirmed && ContinuousClock.now >= nextUpstreamCheck {
                     upstreamTask?.cancel()
                     nextUpstreamCheck = .now + .seconds(60)
                     if upstreamHealth == .unknown { upstreamHealth = .checking }
@@ -896,6 +990,7 @@ class TunnelEngine: ObservableObject {
 
     func off() {
         stopUnconfirmed = false
+        policyCommitUnconfirmed = false
         observationEndpoint = nil
         bootstrapAddresses = []
         activeNode = nil

@@ -102,7 +102,7 @@ struct CompactPanelHeight: Equatable, PreferenceKey {
     }
 }
 
-private enum DisplayMode: String, CaseIterable {
+enum TrafficDisplayMode: String, CaseIterable {
     case volume = "Объём"
     case speed = "Скорость"
     var title: String { tr(verbatim: rawValue) }
@@ -111,6 +111,16 @@ private enum DisplayMode: String, CaseIterable {
         switch self {
         case .volume: Double(row.received) + Double(row.sent)
         case .speed: row.receiveRate + row.sendRate
+        }
+    }
+
+    func ordered(_ rows: [TrafficEntry]) -> [TrafficEntry] {
+        rows.sorted {
+            let lhs = amount(for: $0)
+            let rhs = amount(for: $1)
+            if lhs != rhs { return lhs > rhs }
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
     }
 }
@@ -141,8 +151,9 @@ private enum Direction {
 
     var title: String { self == .receive ? tr("Приём") : tr("Отдача") }
     var symbol: String { self == .receive ? "arrow.down" : "arrow.up" }
-    var color: Color {
-        self == .receive ? Color(nsColor: .systemTeal) : Color(nsColor: .systemIndigo)
+    func color(in scheme: ColorScheme) -> Color {
+        if self == .send { return Color(nsColor: .systemIndigo) }
+        return scheme == .dark ? Color(nsColor: .systemTeal) : Color(red: 0, green: 0.41, blue: 0.46)
     }
 }
 
@@ -155,6 +166,7 @@ struct FlowPanel: View {
     @ObservedObject private var proxy: VPNEngine
     @ObservedObject private var appearance: AppearanceSettings
     private let updates: FlowUpdates
+    private let rules: RulesModel
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let onSettings: () -> Void
     let onQuit: () -> Void
@@ -163,11 +175,11 @@ struct FlowPanel: View {
     let onHistory: (HistoryFocus.Target) -> Void
     let onRules: () -> Void
     let onResize: () -> Void
-    @State private var mode: DisplayMode = .volume
+    @State private var mode: TrafficDisplayMode = .volume
     @State private var applicationListWidth: CGFloat?
     @State private var vpnServerSearch = ""
 
-    init(model: FlowPanelModel, vpn: VPNModel, appearance: AppearanceSettings, updates: FlowUpdates,
+    init(model: FlowPanelModel, vpn: VPNModel, appearance: AppearanceSettings, updates: FlowUpdates, rules: RulesModel,
          onSettings: @escaping () -> Void, onQuit: @escaping () -> Void, onRoutes: @escaping () -> Void,
          onHistory: @escaping (HistoryFocus.Target) -> Void,
          onVPN: @escaping () -> Void, onRules: @escaping () -> Void,
@@ -178,6 +190,7 @@ struct FlowPanel: View {
         self.proxy = vpn.engine
         self.appearance = appearance
         self.updates = updates
+        self.rules = rules
         self.onSettings = onSettings
         self.onQuit = onQuit
         self.onRoutes = onRoutes
@@ -197,13 +210,7 @@ struct FlowPanel: View {
     }
 
     private var orderedRows: [TrafficEntry] {
-        data.rows.sorted {
-            let lhs = mode.amount(for: $0)
-            let rhs = mode.amount(for: $1)
-            if lhs != rhs { return lhs > rhs }
-            let order = $0.name.localizedStandardCompare($1.name)
-            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
-        }
+        mode.ordered(data.rows)
     }
 
     var body: some View {
@@ -320,11 +327,8 @@ struct FlowPanel: View {
     }
 
     @ViewBuilder private func overview(showsPauseNotice: Bool) -> some View {
-        HStack(spacing: 16) {
-            speed(.receive, value: data.rows.reduce(0) { $0 + $1.receiveRate })
-            speed(.send, value: data.rows.reduce(0) { $0 + $1.sendRate })
-        }
-        .padding(.horizontal, 22)
+        TrafficSpeeds(data: data, isPaused: isPaused)
+            .padding(.horizontal, 22)
         if showsPauseNotice {
             pauseNotice.padding(.top, 8)
                 .padding(.bottom, data.history.isEmpty ? 8 : 0)
@@ -435,28 +439,45 @@ struct FlowPanel: View {
             .buttonBorderShape(.circle)
             .accessibilityLabel(tr("Настройки"))
             .flowHoverHelp(tr("Язык, оформление панели и справка Flow."))
-            Group {
-                if #available(macOS 26.0, *), effectiveTransparency == .system {
-                    quitButton.buttonStyle(.glass)
-                } else {
-                    quitButton.buttonStyle(.bordered)
-                }
+            Menu {
+                QuitMenuItem(vpnTitle: vpn.quitConfirmationTitle, rules: rules, action: onQuit)
+            } label: {
+                Label(tr("Ещё"), systemImage: "ellipsis.circle")
+                    .labelStyle(.iconOnly)
             }
-            .buttonBorderShape(.capsule)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .flowHoverHelp(tr("Ещё"))
         }
         .padding(.horizontal, 21)
         .padding(.top, 15)
         .padding(.bottom, 17)
     }
 
-    private var quitButton: some View {
-        Button(action: onQuit) {
-            Text(tr("Выйти")).font(.body.weight(.medium))
-                .fixedSize()
-                .frame(minHeight: 22)
+}
+
+private struct QuitMenuItem: View {
+    let vpnTitle: String?
+    @ObservedObject var rules: RulesModel
+    let action: () -> Void
+
+    var body: some View {
+        let prompt = FlowQuitPrompt(vpnTitle: vpnTitle, limits: rules.quitStopStatus)
+        Button(prompt?.title ?? tr("Завершить Flow"), action: action)
+    }
+}
+
+struct TrafficSpeeds: View {
+    let data: FlowPanelSnapshot
+    let isPaused: Bool
+    @Environment(\.colorScheme) private var scheme
+    private var ratesKnown: Bool { !isPaused && data.status == .live && data.ratesKnown }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            speed(.receive, value: data.rows.reduce(0) { $0 + $1.receiveRate })
+            speed(.send, value: data.rows.reduce(0) { $0 + $1.sendRate })
         }
-        .accessibilityLabel(tr("Выйти из Flow"))
-        .flowHoverHelp(tr("Закрыть Flow, остановить мониторинг и отключить VPN."))
     }
 
     private func speed(_ direction: Direction, value: Double) -> some View {
@@ -464,13 +485,13 @@ struct FlowPanel: View {
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Image(systemName: direction.symbol)
-                    .fontWeight(.bold).foregroundStyle(direction.color)
+                    .fontWeight(.bold).foregroundStyle(direction.color(in: scheme))
                 Text(direction.title).foregroundStyle(.secondary)
                 Path { path in
                     path.move(to: CGPoint(x: 0, y: 1))
                     path.addLine(to: CGPoint(x: 17, y: 1))
                 }
-                .stroke(direction.color, style: StrokeStyle(
+                .stroke(direction.color(in: scheme), style: StrokeStyle(
                     lineWidth: 1.8, lineCap: .round, dash: direction == .send ? [3, 3] : []
                 ))
                 .frame(width: 17, height: 2)
@@ -481,7 +502,7 @@ struct FlowPanel: View {
                     .font(.system(size: 27, weight: .medium, design: .rounded))
                     .monospacedDigit()
                 if ratesKnown {
-                    Text(display.unit).font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                    Text(display.unit).font(.callout.weight(.medium))
                 }
             }
         }
@@ -496,7 +517,9 @@ struct FlowPanel: View {
         if isPaused { return tr("Мониторинг приложений выключен") }
         return data.status == .starting ? tr("Ожидание данных") : tr("Данные недоступны")
     }
+}
 
+extension FlowPanel {
     private var listHeading: some View {
         HStack {
             disclosure(tr("Приложения"), expanded: model.showsApplications) {
@@ -526,7 +549,7 @@ struct FlowPanel: View {
                 .frame(width: TrafficListRow.columnWidth, alignment: .trailing)
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.primary)
         .padding(.horizontal, 22)
         .padding(.bottom, 4)
     }
@@ -562,7 +585,11 @@ struct FlowPanel: View {
                 } label: {
                     Text(statusTitle).lineLimit(2)
                 }
-                if tunnel.state != .off || !vpn.selectedUsesLocalProxy && vpn.selectedNode != nil {
+                if tunnel.state == .off && vpn.proxyAction != nil {
+                    Button(tr("Отменить запуск"), action: vpn.cancelTesting)
+                } else if tunnel.state == .off && proxy.state == .starting && vpn.activeNode != nil {
+                    Button(tr("Отменить запуск"), action: vpn.disconnect)
+                } else if tunnel.state != .off || !vpn.selectedUsesLocalProxy && vpn.selectedNode != nil {
                     controls
                 }
                 if vpn.selectedProfile?.canRefresh == true {
@@ -588,9 +615,9 @@ struct FlowPanel: View {
                     .flowHoverHelp(activeServerDescription)
             }
             controls.savedRoutingNotice
-            if let activeScope = controls.activeScope {
-                Text(activeScope)
-                    .font(.caption).foregroundStyle(.secondary)
+            if let scope = controls.activeScope ?? plannedScope {
+                Text(scope)
+                    .font(.callout.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -648,6 +675,7 @@ struct FlowPanel: View {
     private var vpnStatusDetail: String? {
         if tunnel.state == .authorizing { return tr(verbatim: tunnel.message) }
         if tunnel.state == .stopping { return nil }
+        if tunnel.policyCommitUnconfirmed { return tr(verbatim: tunnel.message) }
         if tunnel.protectionActive && !vpn.switchingTunnelServer && !vpn.applyingTunnelConfiguration &&
             !vpn.canApplySavedProtectedServer && vpn.tunnelHasPendingConfiguration {
             return vpn.protectedConfigurationStatus
@@ -655,12 +683,26 @@ struct FlowPanel: View {
         return vpn.subscriptionStatus
     }
 
+    private var plannedScope: String? {
+        guard tunnel.state == .off || tunnel.state == .failed else { return nil }
+        if vpn.selectedUsesLocalProxy || (proxy.state == .connected && vpn.selectedNode == nil) {
+            return tr("Прокси · только приложения, настроенные на этот порт")
+        }
+        guard vpn.loaded, vpn.selectedNode != nil else { return nil }
+        return tr("При подключении · \(vpn.tunnelSettings.trafficTitle)")
+    }
+
     private var activeServerDescription: String? {
         if let name = vpn.activeTunnelServerName {
             return tr("Основной сервер · \(name)")
         }
-        if proxy.state == .connected, let name = vpn.activeProxyName {
+        if proxy.state == .connected, vpn.selectedUsesLocalProxy || vpn.selectedNode == nil,
+           let name = vpn.activeProxyName {
             return tr("Сервер прокси · \(name)")
+        }
+        if let node = vpn.selectedNode, tunnel.state == .off || tunnel.state == .failed {
+            let name = vpn.selectsServerAutomatically ? tr("Автовыбор") : vpn.serverLabel(for: node)
+            return tr("Выбрано · \(name)")
         }
         return nil
     }
@@ -691,7 +733,7 @@ struct FlowPanel: View {
             .locale(appearance.language.locale)
         let start = data.sessionStart.formatted(style)
         return HStack(spacing: 8) {
-            Text(tr("За сеанс · \(ByteDisplay(bytes).text)"))
+            Text(tr("Приложения за сеанс · \(ByteDisplay(bytes).text)"))
                 .font(.callout.weight(.medium)).monospacedDigit()
             Spacer(minLength: 0)
             Text(tr("С \(start)")).font(.caption).foregroundStyle(.secondary)
@@ -733,7 +775,8 @@ struct FlowPanel: View {
     }
 
     private var proxyStatusTitle: String? {
-        switch proxy.state {
+        if vpn.proxyAction != nil { return tr("Подготовка прокси…") }
+        return switch proxy.state {
         case .off: nil
         case .starting: vpn.activeNode == nil ? tr("Прокси отключается") : tr("Прокси запускается")
         case .connected: [tr("VPN выключен"), tr("Локальный порт готов")].joined(separator: " · ")
@@ -769,13 +812,13 @@ private struct PanelBackdrop: NSViewRepresentable {
 }
 
 private struct GlassModePicker: View {
-    @Binding var selection: DisplayMode
+    @Binding var selection: TrafficDisplayMode
     let usesGlass: Bool
     let animatesSelection: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @FocusState private var focused: DisplayMode?
+    @FocusState private var focused: TrafficDisplayMode?
     @Namespace private var animation
 
     var body: some View {
@@ -789,7 +832,7 @@ private struct GlassModePicker: View {
         .animation(reduceMotion || !animatesSelection ? nil : .snappy(duration: 0.18), value: selection)
         .accessibilityRepresentation {
             Picker(tr("Данные по приложениям"), selection: $selection) {
-                ForEach(DisplayMode.allCases, id: \.self) { item in
+                ForEach(TrafficDisplayMode.allCases, id: \.self) { item in
                     Text(item.title).tag(item)
                 }
             }
@@ -800,7 +843,7 @@ private struct GlassModePicker: View {
 
     private var segments: some View {
         HStack(spacing: 0) {
-            ForEach(DisplayMode.allCases, id: \.self) { item in
+            ForEach(TrafficDisplayMode.allCases, id: \.self) { item in
                 Button {
                     selection = item
                 } label: {
@@ -834,11 +877,11 @@ private struct GlassModePicker: View {
     }
 }
 
-private struct TrafficListRow: View {
+struct TrafficListRow: View {
     static let columnWidth: CGFloat = 77
     static let height: CGFloat = 34
     let row: TrafficEntry
-    let mode: DisplayMode
+    let mode: TrafficDisplayMode
     let ratesKnown: Bool
     let isPaused: Bool
     @State private var hovering = false
@@ -902,16 +945,23 @@ private struct TrafficListRow: View {
     }
 }
 
-private struct TrafficPlot: View {
+struct TrafficPlot: View {
     let points: [FlowPanelPoint]
     let isLive: Bool
+    var height: CGFloat = 54
     let onHistory: (Date) -> Void
     private let span: TimeInterval = 60
+    @Environment(\.colorScheme) private var scheme
+    @FocusState private var focused: Bool
+    @State private var cursor: Date?
 
     var body: some View {
         let end = points.last?.time ?? .now
         let recent = points.filter { end.timeIntervalSince($0.time) <= span }
         let peak = recent.reduce(0.0) { max($0, $1.receiveRate, $1.sendRate) }
+        let start = end.addingTimeInterval(-span)
+        let selected = min(end, max(start, cursor ?? end))
+        let time = selected.formatted(.dateTime.hour().minute().second())
 
         VStack(spacing: 3) {
             Canvas { context, size in
@@ -927,6 +977,7 @@ private struct TrafficPlot: View {
                 }
                 guard peak > 0 else { return }
                 for direction in [Direction.receive, .send] {
+                    let color = direction.color(in: scheme)
                     // Start a new path after a gap, e.g. after the Mac wakes from sleep.
                     var line = Path()
                     var fill = Path()
@@ -956,18 +1007,23 @@ private struct TrafficPlot: View {
                     }
                     if direction == .receive {
                         context.fill(fill, with: .linearGradient(
-                            Gradient(colors: [direction.color.opacity(0.25), direction.color.opacity(0.03)]),
+                            Gradient(colors: [color.opacity(0.25), color.opacity(0.03)]),
                             startPoint: .zero, endPoint: CGPoint(x: 0, y: baseline)
                         ))
                     }
-                    context.stroke(line, with: .color(direction.color),
+                    context.stroke(line, with: .color(color),
                                    style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round,
                                                       dash: direction == .send ? [3, 3] : []))
                 }
             }
-            .frame(height: 54)
+            .frame(height: height)
             .overlay {
                 GeometryReader { geo in
+                    if cursor != nil && !recent.isEmpty {
+                        Rectangle().fill(.primary).frame(width: 2)
+                            .offset(x: max(0, geo.size.width - 2) * selected.timeIntervalSince(start) / span)
+                            .allowsHitTesting(false)
+                    }
                     Color.clear.contentShape(.rect).onTapGesture { location in
                         let fraction = min(1, max(0, location.x / max(1, geo.size.width)))
                         onHistory(end.addingTimeInterval((fraction - 1) * span))
@@ -978,17 +1034,38 @@ private struct TrafficPlot: View {
             HStack {
                 Text(tr("−1 мин"))
                 Spacer()
-                if peak > 0 {
+                if cursor != nil && !recent.isEmpty {
+                    Text(time).monospacedDigit()
+                } else if peak > 0 {
                     Text(tr("Пик \(ByteDisplay(peak, perSecond: true).text)")).monospacedDigit()
                 }
                 Spacer()
                 Text(isLive ? tr("Сейчас") : tr("Последний замер"))
             }
-            .font(.caption2).foregroundStyle(.secondary)
+            .font(.caption2).foregroundStyle(.primary)
+        }
+        .focusable(!recent.isEmpty)
+        .focused($focused)
+        .onChange(of: focused) { if !focused { cursor = nil } }
+        .onKeyPress(keys: [.leftArrow, .rightArrow]) { key in
+            let step: TimeInterval = key.modifiers.contains(.shift) ? 10 : 1
+            cursor = min(end, max(start, selected.addingTimeInterval(key.key == .leftArrow ? -step : step)))
+            return .handled
+        }
+        .onKeyPress(.return) {
+            guard !recent.isEmpty else { return .ignored }
+            onHistory(selected)
+            return .handled
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Приём и отдача за последнюю минуту"))
-        .accessibilityAction { onHistory(end) }
-        .accessibilityValue(recent.isEmpty ? tr("Ожидание данных") : tr("Пик скорости \(ByteDisplay(peak, perSecond: true).text)"))
+        .accessibilityHint(tr("Стрелки выбирают время. Return открывает историю."))
+        .accessibilityAction { if !recent.isEmpty { onHistory(selected) } }
+        .accessibilityAdjustableAction { direction in
+            guard !recent.isEmpty else { return }
+            cursor = min(end, max(start, selected.addingTimeInterval(direction == .increment ? 1 : -1)))
+        }
+        .accessibilityValue(recent.isEmpty ? tr("Ожидание данных") :
+            (cursor == nil ? tr("Пик скорости \(ByteDisplay(peak, perSecond: true).text)") : time))
     }
 }

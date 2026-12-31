@@ -137,15 +137,31 @@ struct HappRelayTests {
         if core != nil {
             for _ in 0..<120 where model.engine.state != .connected { try await Task.sleep(for: .milliseconds(50)) }
             try #require(model.engine.state == .connected)
+            // A retry during teardown must not queue a launch behind the user's stop.
+            model.disconnect()
+            try #require(model.engine.state == .starting && model.activeNode == nil)
+            model.connect()
+            #expect(model.happValidation == nil)
+            for _ in 0..<120 where model.engine.state != .off { try await Task.sleep(for: .milliseconds(50)) }
+            try #require(model.engine.state == .off && model.activeNode == nil && model.engine.port == nil)
+            model.connect()
+            try #require(model.happValidation != nil)
+            await model.happValidation?.value
+            for _ in 0..<120 where model.engine.state != .connected { try await Task.sleep(for: .milliseconds(50)) }
+            try #require(model.engine.state == .connected && model.activeNode?.port == 31103)
             await listener.move(to: [], valid: nil)
             for _ in 0..<120 where model.activeNode != nil { try await Task.sleep(for: .milliseconds(50)) }
             #expect(model.activeNode == nil && model.problem?.contains("остановлен") == true)
+            for _ in 0..<120 where model.engine.state != .off { try await Task.sleep(for: .milliseconds(50)) }
+            try #require(model.engine.state == .off && model.engine.port == nil)
         } else {
             model.disconnect()
             await listener.move(to: [], valid: nil)
         }
+        let beforeRetry = model.engine.state
         model.connect()
-        await model.happValidation?.value
+        let validation = try #require(model.happValidation, "Happ retry was ignored in \(beforeRetry)")
+        await validation.value
         #expect(model.activeNode == nil && model.problem?.contains("недоступно") == true)
         #expect(model.selectedNode?.port == 31103 && model.profiles.count == 1)
     }

@@ -5,11 +5,11 @@ extension VPNModel {
         let profileID = selectedProfileID
         let requestedPort = port
         let requestedRoutes = routes
-        happValidation = Task { [weak self, ownsHappPort, probe, happPorts] in
+        runProxyLaunch { [weak self, ownsHappPort, probe, happPorts] _ in
             let owned = await ownsHappPort(node)
             guard let self else { return }
             @MainActor func stillRequested() -> Bool {
-                !Task.isCancelled && selectedProfileID == profileID && selectedNode == node &&
+                !Task.isCancelled && selectedProfileID == profileID && selectedNode == node && selectedUsesLocalProxy &&
                     port == requestedPort && routes == requestedRoutes
             }
             guard stillRequested() else { return }
@@ -22,6 +22,7 @@ extension VPNModel {
                     relay = try await HappRelay.verifiedNode(excluding: requestedPort, probe: probe) {
                         try await happPorts().filter { $0 != node.port }
                     }
+                    guard stillRequested() else { return }
                     guard await ownsHappPort(relay) else { throw VPNIssue("Порт Happ изменился во время проверки.") }
                 } catch {
                     guard stillRequested() else { return }
@@ -30,13 +31,14 @@ extension VPNModel {
                     return
                 }
                 guard stillRequested(), await replaceHappPort(node, with: relay),
-                      !Task.isCancelled, selectedProfileID == profileID, selectedNode == relay,
+                       !Task.isCancelled, selectedProfileID == profileID, selectedNode == relay, selectedUsesLocalProxy,
                       port == requestedPort, routes == requestedRoutes else { return }
             }
             guard relay.port != requestedPort else {
                 problem = tr("Выберите для Flow локальный порт, отличный от порта Happ.")
                 return
             }
+            guard !savingVault, !busy, pending == nil else { return }
             startProxy(relay)
             happWatch = Task { [weak self, relay] in
                 while !Task.isCancelled {

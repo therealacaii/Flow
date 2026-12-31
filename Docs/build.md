@@ -1,18 +1,79 @@
 # Сборка Flow из исходников
 
-Для сборки нужны Xcode со Swift 6.2 или новее, uv и Go. Минимальная версия системы для запуска Flow 2.6.0 на Apple Silicon — macOS 15.0. Система сборки может быть новее: скрипт задаёт цель для sing-box и C-помощника из `Packaging/Info.plist` и сверяет минимальную версию в собранных бинарниках перед подписью. При первой сборке скрипт проверяет SHA-256 архива CPython 3.12.16 для архитектуры Mac, а uv устанавливает пакеты с хешами из requirements.lock. Скрипт сверяет SHA-256 исходников sing-box 1.14.4 и собирает ядро для текущего Mac. В сборку входят поправки для определения владельца соединения и выбора сетевого интерфейса при переходе между Ethernet и Wi-Fi. Для Xray 26.11.9 скрипт сверяет SHA-256 архива релиза. Лицензии, патчи и ссылки на исходники входят в приложение.
+[English](build.en.md)
 
-Из корня репозитория выполните те же проверки, что и [релизный CI](../.github/workflows/check.yml). Сначала соберите приложение: тесты используют ядра и интерпретатор Python из его пакета. Для этих проверок не требуется устанавливать или открывать Flow.
+Для пакета macOS нужны Xcode со Swift 6.2 или новее, Go 1.27.5, Python 3.11 или новее, uv и Rust 1.95.0 с Cargo и целевой архитектурой Darwin. Rust нужен для библиотеки правил и локального адаптера захвата трафика. См. также [сборку Linux](../linux/build.md) и [проверку происхождения файлов](quality/REPRODUCIBLE-BUILDS.md).
+
+В [Info.plist](../Packaging/Info.plist) задан минимум macOS 15.0. Скрипты сверяют SHA-256 архивов CPython 3.12.16, mitmproxy_rs 0.12.16, sing-box 1.14.12 и Xray 26.12.22. Подписанный поставщиком Redirector входит в `mitmproxy-macos` из [requirements.lock](../Backend/requirements.lock). В пакет входят лицензии, сведения об исходниках и перечни компонентов. [Состав и ограничения проверки](security/DEPENDENCIES.md).
+
+Из корня чистой рабочей копии выполните проверки для текущей архитектуры. Нужен свежий абсолютный путь к `Flow.app`; существующее приложение скрипт не заменит. Тесты используют ядра и интерпретатор Python из собранного пакета. Устанавливать или открывать приложение не нужно.
 
 ```sh
+(
+set -e
+export RUSTUP_TOOLCHAIN=1.95.0
+export FLOW_TARGET_ARCH="$(uname -m)"
+export FLOW_APP_OUTPUT="$PWD/build/qa-$FLOW_TARGET_ARCH/Flow.app"
+export CARGO_PROFILE_DEV_BUILD_OVERRIDE_STRIP=none CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none
+FLOW_POLICY_ARCHIVE="$(bash Scripts/build-policy.sh "$FLOW_TARGET_ARCH")"
+export FLOW_POLICY_ARCHIVE
 ./Scripts/build-app.sh
-helpers="$PWD/build/Flow.app/Contents/Helpers"
+helpers="$FLOW_APP_OUTPUT/Contents/Helpers"
 FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helpers" \
   POTOK_TUNNEL_QA_CORE="$helpers/sing-box" POTOK_HAPP_SYNTHETIC_CORE="$helpers/sing-box" swift test --no-parallel
-"build/Flow.app/Contents/Resources/Backend/runtime/bin/python3" -B -m unittest discover -s Backend
+"$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -B -m unittest discover -s Backend
+"$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -I -B Scripts/qa/upgrade-mac.py "$FLOW_TARGET_ARCH"
+out="$(dirname "$FLOW_APP_OUTPUT")"
+version="$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)"
+Scripts/package-release.sh "$FLOW_APP_OUTPUT" "$out"
+bash Scripts/qa/verify-dmg.sh "$out/Flow-$version.dmg" "$FLOW_TARGET_ARCH" --static
+if [ "$FLOW_TARGET_ARCH" = x86_64 ]; then
+  test ! -d "$out/Flow-$version-x86_64.dmg"
+  mv -n "$out/Flow-$version.dmg" "$out/Flow-$version-x86_64.dmg"
+  test ! -e "$out/Flow-$version.dmg"
+fi
+)
 ```
 
-Скрипт собирает пакет для архитектуры текущего Mac и подписывает его локально. Чтобы собрать Flow с поддержкой однократного разрешения системного VPN, укажите установленный в Связке ключей сертификат Developer ID Application в переменной `FLOW_SIGNING_IDENTITY`. Не меняйте Bundle ID при обновлении, чтобы сохранить доступ к существующему ключу VPN-профилей.
+`upgrade-mac.py` требует историю Git с коммитом выпуска 2.7.1 (`c5b567f`). Скрипт по очереди открывает временные базы истории и квот старым и новым кодом. Рабочие данные и Связка ключей в проверке не участвуют.
+
+Обычная команда `swift test` без `FLOW_POLICY_ARCHIVE` проверяет нативный прогноз Swift. Тесты общего формата и меню переноса доступны при подключении библиотеки. Для готового архива укажите абсолютный путь к `libflow_policy.a`. Рядом нужны `libflow_policy.notices.txt` с SHA-256 того же файла и `libflow_policy.cdx.json`. Общую библиотеку можно собрать в Linux с установленными целями `aarch64-apple-darwin` и `x86_64-apple-darwin`.
+
+### Проверить сборку для Intel на Apple Silicon
+
+Собирайте архитектуры по очереди: SwiftPM использует общую папку продуктов. Для запуска Intel-тестов на Apple Silicon нужна Rosetta. На машине сборки должен быть установлен Rust target `x86_64-apple-darwin`, если нет готовой библиотеки. Укажите новый путь для каждого комплекта.
+
+```sh
+(
+set -e
+export RUSTUP_TOOLCHAIN=1.95.0
+export FLOW_TARGET_ARCH=x86_64 FLOW_CROSS_TESTS=1
+export CARGO_PROFILE_DEV_BUILD_OVERRIDE_STRIP=none CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none
+export FLOW_APP_OUTPUT="$PWD/build/Intel/Flow.app"
+FLOW_POLICY_ARCHIVE="$(bash Scripts/build-policy.sh "$FLOW_TARGET_ARCH")"
+export FLOW_POLICY_ARCHIVE
+Scripts/build-app.sh
+bash Scripts/qa/test-intel-mac.sh "$FLOW_APP_OUTPUT"
+bash Scripts/qa/test-intel-mac.sh "$FLOW_APP_OUTPUT" release
+"$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -B -m unittest discover -s Backend
+"$FLOW_APP_OUTPUT/Contents/Resources/Backend/runtime/bin/python3" -I -B Scripts/qa/upgrade-mac.py x86_64
+out="$(dirname "$FLOW_APP_OUTPUT")"
+version="$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)"
+Scripts/package-release.sh "$FLOW_APP_OUTPUT" "$out"
+bash Scripts/qa/verify-dmg.sh "$out/Flow-$version.dmg" "$FLOW_TARGET_ARCH" --static
+test ! -d "$out/Flow-$version-x86_64.dmg"
+mv -n "$out/Flow-$version.dmg" "$out/Flow-$version-x86_64.dmg"
+test ! -e "$out/Flow-$version.dmg"
+)
+```
+
+Для автономной сборки `FLOW_MAC_ASSETS` задаёт каталог с архивом CPython для выбранной архитектуры и одним wheel `mitmproxy-macos`. В `FLOW_ENGINE_CACHE` укажите абсолютный путь к каталогу с архивами исходников обоих движков. Даже при смене этого каталога скрипт ищет лицензию в `.build/vpn-engine-check/GPL-3.0.txt` от корня проекта. В `FLOW_CAPTURE_CACHE` нужен `mitmproxy_rs-0.12.16.tar.gz`. Подготовьте модули Go, Cargo и SwiftPM по закреплённым версиям. Отсутствующий архив некоторые скрипты попытаются получить по HTTPS. Для воспроизведения без сети используйте уже заполненный кеш в изолированной среде.
+
+`Scripts/qa/verify-dmg.sh` открывает образ только для чтения, сверяет версию, сборку, архитектуру, подпись, хеши помощников и наличие функций Rust в основном процессе. Режим `--trusted-runtime` запускает Python из образа. Используйте его только для доверенной сборки после статической проверки.
+
+### Подпись и разрешения macOS
+
+По умолчанию скрипт собирает пакет для архитектуры текущего Mac и подписывает его локально. Оба локальных образа 2.7.2 (58) содержат приложения с подписью ad hoc, без нотариализации Apple. Чтобы собрать Flow с поддержкой однократного разрешения системного VPN, укажите установленный в Связке ключей сертификат Developer ID Application в переменной `FLOW_SIGNING_IDENTITY`. Не меняйте Bundle ID при обновлении, чтобы сохранить доступ к существующему ключу VPN-профилей.
 
 Для публичной сборки скрипт также подписывает вложенный интерпретатор Python и его загружаемые библиотеки. После упаковки отправьте образ на нотариализацию со своей учётной записью разработчика и приложите полученный билет. Перед публикацией проверьте установку на чистом Mac с обычной политикой Gatekeeper и регистрацию постоянного помощника.
 
@@ -20,7 +81,7 @@ FLOWMETER_TEST_SING_BOX="$helpers/sing-box" FLOWMETER_TEST_XRAY_HELPERS="$helper
 
 Ночной сетевой тест использует выделенный Apple Silicon runner с меткой `flow-qa` и выключенным гостем `flow-killswitch-qa`. Укажите абсолютный путь к обёртке Tart в переменной репозитория `FLOW_TART` и включите задание через `FLOW_TART_ENABLED=true`. Воркфлоу запускает только код основной ветки.
 
-При наличии Developer ID Application создайте DMG из подписанной сборки. Команды для владельца сохранённого профиля notarytool:
+При наличии Developer ID Application создайте DMG из подписанной сборки. Задайте `FLOW_DMG` (путь к готовому образу) и `FLOW_NOTARY_PROFILE` (имя сохранённого профиля notarytool). Выполните первую команду и дождитесь статуса `Accepted`, прежде чем выполнять остальные:
 
 ```sh
 xcrun notarytool submit "$FLOW_DMG" --keychain-profile "$FLOW_NOTARY_PROFILE" --wait
@@ -37,10 +98,14 @@ hdiutil verify "$FLOW_DMG"
 
 Минимальная поддерживаемая система для 2.6.0 — macOS 15 Sequoia. На macOS 15.8.2 приложение запустилось из DMG; прошли тесты с VPN-ядрами из пакета и Python-тесты модуля ограничений. На Sequoia интерфейс использует системные стили кнопок, а начиная с macOS 26 — Liquid Glass. Пробная сборка для Sonoma компилировалась, но её работу на macOS 14 не проверяли.
 
-Чтобы увидеть минимум собственного бинарника на Apple Silicon, выполните `xcrun vtool -show-build build/Flow.app/Contents/Helpers/sing-box` и найдите поле `minos`. Оно задаёт нижнюю границу для загрузчика, но не заменяет проверку установленного пакета на нужной версии macOS.
+Для локальной сборки 2.7.2 (58) запуск на macOS 15 и 26 не проверяли. [Проверенные конфигурации](quality/COMPATIBILITY.md).
+
+Чтобы увидеть минимум собственного бинарника на Apple Silicon после первого примера, выполните `xcrun vtool -show-build build/qa-arm64/Flow.app/Contents/Helpers/sing-box` и найдите поле `minos`. Оно задаёт нижнюю границу для загрузчика, но не заменяет проверку установленного пакета на нужной версии macOS.
 
 ## Публикация в GitHub Releases
 
-В PR с новой версией измените `CFBundleShortVersionString` и увеличьте `CFBundleVersion` в `Packaging/Info.plist`. Для исправлений увеличивается третье число версии, для новых функций — второе. После слияния в `main` GitHub Actions собирает чистый коммит, запускает тесты, упаковывает проверенное приложение и публикует тег `vX.Y.Z` с файлом `Flow-X.Y.Z.dmg`. Главная ссылка в README ведёт на последний стабильный выпуск.
+В PR с новой версией измените `CFBundleShortVersionString` и увеличьте `CFBundleVersion` в `Packaging/Info.plist`. После слияния в `main` [GitHub Actions](../.github/workflows/check.yml) запускает проверки. Подготовка черновика требует отдельного ручного запуска из `main` с точной версией в `draft_version` и успешного завершения зависимых заданий. Публикация требует отдельного решения владельца по [контрольному списку](quality/RELEASE-CHECKLIST.md).
 
-Для локальной проверки упаковки используйте `Scripts/package-release.sh build/Flow.app build/distribution`. Предварительную сборку из PR можно опубликовать отдельно с флагами `--prerelease --latest=false` и отдельным тегом конкретного коммита.
+Для публикации проверенного черновика запустите тот же процесс из `main` с той же версией и `publish_digest`. Это SHA-256 ведомости из 21 строки в формате `хеш`, два пробела, имя файла и перевод строки, отсортированной при `LC_ALL=C`. Сверьте его с `Draft manifest SHA-256` в сводке задания. Публикация повторно проверяет файлы, аттестации и коммит без пересборки.
+
+`package-release.sh` принимает путь к приложению и каталог вывода. Он создаёт `Flow-X.Y.Z.dmg` для обеих архитектур. Держите образы в разных каталогах. После проверки примеры выше сохраняют имя для Apple Silicon и переименовывают образ Intel в `Flow-X.Y.Z-x86_64.dmg`. Если такое имя занято, `mv -n` оставляет оба файла на месте, а `test` завершает блок с ошибкой. После переименования обновите пути в ведомости и сверьте хеши. [Как собрать отчёт](reports/README.md).

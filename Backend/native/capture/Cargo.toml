@@ -1,0 +1,19 @@
+[package]
+name = "mitmproxy"
+version = "0.12.16"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0"
+log = "0.4"
+tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "sync", "time", "io-util", "process"] }
+prost = "0.14.4"
+tokio-util = { version = "0.7", features = ["codec"] }
+futures-util = { version = "0.3", features = ["sink"] }
+tempfile = "3.25"
+
+[build-dependencies]
+cc = "1.2"

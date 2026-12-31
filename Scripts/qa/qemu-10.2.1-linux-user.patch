@@ -1,0 +1,42 @@
+--- a/linux-user/syscall.c
++++ b/linux-user/syscall.c
+@@ -2512,4 +2512,9 @@
+ 		optname = SO_KEEPALIVE;
+ 		break;
++#if defined(TARGET_X86_64) && defined(SO_MARK)
++        case 36: /* Linux x86_64 SO_MARK, integer argument */
++                optname = SO_MARK;
++                break;
++#endif
+         case TARGET_SO_OOBINLINE:
+ 		optname = SO_OOBINLINE;
+@@ -2760,4 +2765,9 @@
+             optname = SO_KEEPALIVE;
+             goto int_case;
++#if defined(TARGET_X86_64) && defined(SO_MARK)
++        case 36: /* Linux x86_64 SO_MARK, integer result */
++            optname = SO_MARK;
++            goto int_case;
++#endif
+         case TARGET_SO_OOBINLINE:
+             optname = SO_OOBINLINE;
+@@ -3205,4 +3215,8 @@
+          protocol == NETLINK_ROUTE ||
+ #endif
++#if defined(TARGET_X86_64) && HOST_BIG_ENDIAN == TARGET_BIG_ENDIAN
++         /* Flow test helper observes readability only; no payload translation. */
++         protocol == NETLINK_NETFILTER ||
++#endif
+          protocol == NETLINK_KOBJECT_UEVENT ||
+          protocol == NETLINK_AUDIT)) {
+@@ -3229,6 +3243,10 @@
+                 fd_trans_register(ret, &target_netlink_route_trans);
+                 break;
+ #endif
++#if defined(TARGET_X86_64) && HOST_BIG_ENDIAN == TARGET_BIG_ENDIAN
++            case NETLINK_NETFILTER:
++                break;
++#endif
+             case NETLINK_KOBJECT_UEVENT:
+                 /* nothing to do: messages are strings */
+                 break;

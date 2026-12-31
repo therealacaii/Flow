@@ -1,0 +1,911 @@
+{
+  "binfmt_sha256": "bb39691198d944c52c142c9cd4cb7a5b0cdcb7146a3b04c60c4b34ddee5aebe9",
+  "binfmt_version": "7.0.0",
+  "cases": {
+    "tcp-client-baseline-binfmt-1": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "older": true,
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "84dc1e530eb2a7b8f327f29ea6cf482e68d46ed125a9778cd5a3155e31f2967d",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "297f89f4c3473a1b40995fd0f29963076ce4ce0fb304645b77a40cb2bce838d7",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:19:06.018543+00:00",
+      "stderr_segv": false,
+      "wall_s": 40.801312
+    },
+    "tcp-client-baseline-binfmt-2": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "older": true,
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "84dc1e530eb2a7b8f327f29ea6cf482e68d46ed125a9778cd5a3155e31f2967d",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "297f89f4c3473a1b40995fd0f29963076ce4ce0fb304645b77a40cb2bce838d7",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:20:13.683685+00:00",
+      "stderr_segv": false,
+      "wall_s": 38.731426
+    },
+    "tcp-client-baseline-binfmt-3": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 41,
+        "child_exit": -11,
+        "child_phase": "payload",
+        "completed": 40,
+        "error": "ClientExit",
+        "failed_at": 44,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": false,
+        "original_B": 240,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "monitor",
+        "unknown_B": 440,
+        "version": "0.1.0-2"
+      },
+      "driver": "binfmt",
+      "exit": 1,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "older": true,
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "84dc1e530eb2a7b8f327f29ea6cf482e68d46ed125a9778cd5a3155e31f2967d",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "297f89f4c3473a1b40995fd0f29963076ce4ce0fb304645b77a40cb2bce838d7",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:21:19.649729+00:00",
+      "stderr_segv": false,
+      "wall_s": 21.233316
+    },
+    "tcp-client-binfmt-1": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 34,
+        "child_exit": -11,
+        "child_phase": "payload",
+        "completed": 33,
+        "error": "ClientExit",
+        "failed_at": 44,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": false,
+        "original_B": 198,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "monitor",
+        "unknown_B": 363,
+        "version": "0.1.0-2"
+      },
+      "driver": "binfmt",
+      "exit": 1,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:09:40.085003+00:00",
+      "stderr_segv": false,
+      "wall_s": 20.391044
+    },
+    "tcp-client-binfmt-2": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 64,
+        "child_exit": -11,
+        "child_phase": "payload",
+        "completed": 63,
+        "error": "ClientExit",
+        "failed_at": 44,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": false,
+        "original_B": 378,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "monitor",
+        "unknown_B": 693,
+        "version": "0.1.0-2"
+      },
+      "driver": "binfmt",
+      "exit": 1,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:11:23.780370+00:00",
+      "stderr_segv": false,
+      "wall_s": 29.321769
+    },
+    "tcp-client-binfmt-3": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 28,
+        "child_exit": -11,
+        "child_phase": "payload",
+        "completed": 27,
+        "error": "ClientExit",
+        "failed_at": 44,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": false,
+        "original_B": 162,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "monitor",
+        "unknown_B": 297,
+        "version": "0.1.0-2"
+      },
+      "driver": "binfmt",
+      "exit": 1,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:12:42.417988+00:00",
+      "stderr_segv": false,
+      "wall_s": 18.535427
+    },
+    "tcp-client-control-binfmt-1": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": null,
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:14:14.747620+00:00",
+      "stderr_segv": false,
+      "wall_s": 28.903735
+    },
+    "tcp-client-control-binfmt-2": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": null,
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:15:20.521952+00:00",
+      "stderr_segv": false,
+      "wall_s": 29.457389
+    },
+    "tcp-client-control-binfmt-3": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": null,
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:16:26.600757+00:00",
+      "stderr_segv": false,
+      "wall_s": 29.86986
+    },
+    "tcp-client-control-explicit-1": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:14:43.740234+00:00",
+      "stderr_segv": false,
+      "wall_s": 36.74777
+    },
+    "tcp-client-control-explicit-2": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:15:50.072413+00:00",
+      "stderr_segv": false,
+      "wall_s": 36.484332
+    },
+    "tcp-client-control-explicit-3": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:16:56.553451+00:00",
+      "stderr_segv": false,
+      "wall_s": 36.308297
+    },
+    "tcp-client-control-native-1": {
+      "arch": "arm64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "aarch64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "native",
+      "exit": 0,
+      "image_sha256": "eaa49d529f77f09377a553c41e555a8266b3e4ebf59ea366badcdc7a1129957e",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": null,
+      "runtime": "native",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:14:11.822205+00:00",
+      "stderr_segv": false,
+      "wall_s": 2.89366
+    },
+    "tcp-client-explicit-1": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:10:00.584393+00:00",
+      "stderr_segv": false,
+      "wall_s": 49.350524
+    },
+    "tcp-client-explicit-2": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:11:53.210469+00:00",
+      "stderr_segv": false,
+      "wall_s": 49.117966
+    },
+    "tcp-client-explicit-3": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:13:01.044864+00:00",
+      "stderr_segv": false,
+      "wall_s": 48.525204
+    },
+    "tcp-client-native-1": {
+      "arch": "arm64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "aarch64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "native",
+      "exit": 0,
+      "image_sha256": "eaa49d529f77f09377a553c41e555a8266b3e4ebf59ea366badcdc7a1129957e",
+      "package": "flow_0.1.0-2_arm64.deb",
+      "package_sha256": "b2d59101e0c907f4f263c21294473aaddcd140ddc09a567e76adbf59340eebbe",
+      "qemu_sha256": null,
+      "runtime": "native",
+      "script_sha256": {
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+        "flow-netd": "462d2ec0e5415727ea644ce93c76dab0754f2a75ca3c752ad85a8cdff208c82d",
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T05:09:35.320486+00:00",
+      "stderr_segv": false,
+      "wall_s": 4.66878
+    },
+    "tcp-client-temphome-binfmt-1": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": null,
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:19:46.865437+00:00",
+      "stderr_segv": false,
+      "temporary_home": true,
+      "wall_s": 26.705955
+    },
+    "tcp-client-temphome-binfmt-2": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": null,
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:20:52.456369+00:00",
+      "stderr_segv": false,
+      "temporary_home": true,
+      "wall_s": 27.090785
+    },
+    "tcp-client-temphome-binfmt-3": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "qemu_sha256": null,
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:21:40.926994+00:00",
+      "stderr_segv": false,
+      "temporary_home": true,
+      "wall_s": 26.788986
+    }
+  },
+  "scope": "Debian 13, independent test accounts. The default translator was identified in a separate container using the same image. Explicit QEMU runs launched both Python processes under 10.2.1. Installed x86_64 tests always used 10.2.1 for flowd and engines.",
+  "script_checks": {
+    "handoff-default-installed": {
+      "arch": "arm64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "aarch64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "native",
+      "exit": 0,
+      "image_sha256": "eaa49d529f77f09377a553c41e555a8266b3e4ebf59ea366badcdc7a1129957e",
+      "package": "flow_0.1.0-2_arm64.deb",
+      "package_sha256": "b2d59101e0c907f4f263c21294473aaddcd140ddc09a567e76adbf59340eebbe",
+      "public_driver": true,
+      "qemu_sha256": null,
+      "runtime": "native",
+      "script_sha256": {
+        "linux/integration/handoff-driver.sh": "76a640932c9010d756a01d1b3f61bb414313fa0feebe7658f6bbf77c437ba9e4",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "08852d8ae4f3c10d3bfd63e577c5cea188082bff3478f4216ca0ea4bcd62dce3",
+        "flow-netd": "462d2ec0e5415727ea644ce93c76dab0754f2a75ca3c752ad85a8cdff208c82d",
+        "flowctl": "2bc90011a277dcc4b7e7c6c3d3f1dfee2f4f90662ba86097282ac6f884855acb",
+        "flowd": "632618471fe638b0f8806065dc3e66d6ab4c320c5d7850aa078588b650adaf91",
+        "sing-box": "d8ac5e39ae407f7d0de55e08cdee0ee90af5da6dce5d7ce421c316cbed70b286",
+        "xray": "4c19fb2dc49fc38f773f96b5a8730e0c747891a0cdcb1d2a01bfe18099c4ca89"
+      },
+      "start": "2026-12-31T05:38:34.808467+00:00",
+      "stderr_segv": false,
+      "wall_s": 4.513019
+    },
+    "handoff-default-standalone": {
+      "arch": "arm64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "aarch64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "native",
+      "exit": 0,
+      "image_sha256": "eaa49d529f77f09377a553c41e555a8266b3e4ebf59ea366badcdc7a1129957e",
+      "package": null,
+      "package_sha256": null,
+      "public_driver": true,
+      "qemu_sha256": null,
+      "runtime": "native",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/handoff-driver.sh": "76a640932c9010d756a01d1b3f61bb414313fa0feebe7658f6bbf77c437ba9e4",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:38:32.409217+00:00",
+      "stderr_segv": false,
+      "wall_s": 2.363121
+    },
+    "handoff-explicit-installed": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "ipc": {
+          "major": 1,
+          "minor": 5
+        },
+        "ok": true,
+        "original_B": 600,
+        "repetitions": 100,
+        "script_sha256": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "stage": "done",
+        "unknown_B": 1100,
+        "version": "0.1.0-2"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": "flow_0.1.0-2_amd64.deb",
+      "package_sha256": "dc5a72527daec677ca964c854163d59636877693c337f7531c2c972b8313e12a",
+      "public_driver": true,
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/handoff-driver.sh": "76a640932c9010d756a01d1b3f61bb414313fa0feebe7658f6bbf77c437ba9e4",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {
+        "flow": "732294226db0ad84ac9a5bf4415373af20901474cbefdd0f24c9ade8d090d9dc",
+        "flow-netd": "0beeb2b52c3677d82fb12ffecb366f57a73bb8772929d6dbea07e92bf098a2f4",
+        "flowctl": "c5693d252ec655c8ec16e7f6b874378b1e7e4f9b396f313293e4b1257462d162",
+        "flowd": "aac4ae109d462ca36a04fdb3c5da885e3824c72d2702af9c572caf65c27c1b16",
+        "sing-box": "86a701183c88841ac169e4aa56515f62a51d09b9aef52effd9f99a651469bc90",
+        "xray": "cb0d28b2be3a8945258473423ce1984ef28b757c161b698786f5ef6a69aa8540"
+      },
+      "start": "2026-12-31T05:39:41.792404+00:00",
+      "stderr_segv": false,
+      "wall_s": 47.423778
+    },
+    "handoff-explicit-standalone": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "explicit",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "public_driver": true,
+      "qemu_sha256": "c711b91928267ef1e32e342e57c0a4d46b46f656ecc6ee65019c3e8b107d9226",
+      "runtime": "QEMU 10.2.1",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/handoff-driver.sh": "76a640932c9010d756a01d1b3f61bb414313fa0feebe7658f6bbf77c437ba9e4",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:39:06.268433+00:00",
+      "stderr_segv": false,
+      "wall_s": 35.440167
+    },
+    "handoff-temporary-standalone": {
+      "arch": "amd64",
+      "data": {
+        "attempt": 100,
+        "completed": 100,
+        "generator_arch": "x86_64",
+        "installed": false,
+        "ok": true,
+        "repetitions": 100,
+        "script_sha256": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "stage": "done"
+      },
+      "driver": "binfmt",
+      "exit": 0,
+      "image_sha256": "0810e1bd11e147cde87cd8aa444a5d8596ad96e576acb6841d25e917d332695c",
+      "package": null,
+      "package_sha256": null,
+      "public_driver": true,
+      "qemu_sha256": null,
+      "runtime": "Colima binfmt 7",
+      "script_sha256": {
+        "linux/integration/client_control.py": "a966934c756eddaeeb3a6990e8df98d90ad7412ae88ea7873e72a788383d20a5",
+        "linux/integration/handoff-driver.sh": "76a640932c9010d756a01d1b3f61bb414313fa0feebe7658f6bbf77c437ba9e4",
+        "linux/integration/ownership.py": "ae3ba4520b230f2e8cfda800ef97bfb9ee795f41478396ad52d2b36f7e626888",
+        "linux/integration/proxy.py": "d56ce58825cf288e87f730e27dab28cfbf2771a362c351a28b7c8f1d9654450a"
+      },
+      "sha256": {},
+      "start": "2026-12-31T05:38:39.358215+00:00",
+      "stderr_segv": false,
+      "temporary_home": true,
+      "wall_s": 26.824126
+    }
+  }
+}

@@ -18,7 +18,9 @@ struct VPNTunnelControls: View {
     var onChooseServer: (() -> Void)? = nil
     var onEditRouting: (() -> Void)? = nil
 
-    private var label: String {
+    var label: String {
+        if tunnel.state == .stopping && tunnel.policyCommitUnconfirmed { return tr("Отключение…") }
+        if tunnel.policyCommitUnconfirmed && tunnel.state == .connected { return tr("Отключить VPN") }
         if model.applyingTunnelConfiguration { return tr("Отменить") }
         if model.selectingTunnelServer || model.switchingTunnelServer && tunnel.state != .stopping { return tr("Отменить") }
         return switch tunnel.state {
@@ -40,6 +42,7 @@ struct VPNTunnelControls: View {
     }
 
     var statusTitle: String {
+        if tunnel.state == .stopping && tunnel.policyCommitUnconfirmed { return tr(verbatim: tunnel.message) }
         if tunnel.state == .connected {
             if tunnel.retainedGuardWithoutPeer {
                 return tunnel.protectionActive ? tr("Kill switch удерживает трафик") : tr("Состояние защиты не подтверждено")
@@ -48,7 +51,12 @@ struct VPNTunnelControls: View {
             if tunnel.strictGuardNeedsRecovery || tunnel.strictGuardBackupLost {
                 return tr("VPN остановлен · трафик по правилам заблокирован")
             }
+            if tunnel.policyCommitUnconfirmed { return tr("Правила VPN не подтверждены") }
             if let localStatus = tunnel.ordinaryTunnelReadiness.statusTitle { return localStatus }
+            if !tunnel.routingConfirmed && !tunnel.routerUnavailable && !tunnel.relayUnavailable &&
+                !model.applyingTunnelConfiguration && !model.switchingTunnelServer {
+                return tr("Проверяем состояние туннеля VPN")
+            }
         }
         if model.applyingTunnelConfiguration { return tr("Обновляем настройки VPN…") }
         if model.switchingTunnelServer { return tr("Переключаем сервер VPN…") }
@@ -79,6 +87,7 @@ struct VPNTunnelControls: View {
 
     var upstreamProbeStatus: String? {
         guard tunnel.state == .connected, !tunnel.routerUnavailable, !tunnel.relayUnavailable,
+              tunnel.routingConfirmed, !tunnel.policyCommitUnconfirmed,
               tunnel.ordinaryTunnelReadiness == .ready,
               !model.switchingTunnelServer, !model.applyingTunnelConfiguration else { return nil }
         switch tunnel.upstreamHealth {
@@ -172,7 +181,7 @@ struct VPNTunnelControls: View {
     private var indicator: VPNMenuBarIndicator {
         VPNMenuBarIndicator(state: tunnel.state, protectionActive: tunnel.protectionActive,
                             relayUnavailable: tunnel.relayUnavailable, routerUnavailable: tunnel.routerUnavailable,
-                            upstreamVerified: tunnel.upstreamHealth == .reachable)
+                            upstreamVerified: tunnel.upstreamHealth == .reachable && tunnel.routingConfirmed)
     }
 
     var failureMessage: String? {
@@ -189,7 +198,14 @@ struct VPNTunnelControls: View {
         }
     }
 
+    var canRestartProtectedRouter: Bool {
+        tunnel.state == .connected && tunnel.protectionActive && !canRecoverStrictGuard &&
+            !tunnel.routerUnavailable && !tunnel.policyCommitUnconfirmed &&
+            !model.applyingTunnelConfiguration && !model.switchingTunnelServer
+    }
+
     private var disabled: Bool {
+        if tunnel.state == .stopping && tunnel.policyCommitUnconfirmed { return true }
         if model.applyingTunnelConfiguration { return false }
         if model.switchingTunnelServer { return tunnel.state == .stopping }
         if model.selectingTunnelServer { return false }
@@ -277,10 +293,9 @@ struct VPNTunnelControls: View {
                 } else if model.savedRoutingRecoveryAction != .connect {
                     connectionButton
                 }
-                if !canRecoverStrictGuard && tunnel.state == .connected && tunnel.protectionActive && !tunnel.routerUnavailable {
+                if canRestartProtectedRouter {
                     Button(tr("Перезапустить туннель"), action: tunnel.restartProtectedRouter)
                         .buttonStyle(.borderless)
-                        .disabled(tunnel.routerUnavailable || model.switchingTunnelServer)
                         .help(tr("Перезапускает действующую конфигурацию с сохранением защиты."))
                 }
             }
@@ -343,6 +358,7 @@ struct VPNTunnelControls: View {
 
     private var detail: String? {
         if let strictGuardDetail { return strictGuardDetail }
+        if tunnel.policyCommitUnconfirmed { return tr(verbatim: tunnel.message) }
         if (model.switchingTunnelServer || model.applyingTunnelConfiguration) && tunnel.protectionActive {
             return tr("Kill switch защищает трафик по правилам VPN во время переключения.")
         }
@@ -356,6 +372,7 @@ struct VPNTunnelControls: View {
                 if let failure = tunnel.xrayFailureMessage { return tr(verbatim: failure) }
                 return tr("Kill switch блокирует трафик по правилам, пока VPN восстанавливается.")
             }
+            guard tunnel.routingConfirmed else { return nil }
             if model.savedRoutingFailure != nil {
                 if tunnel.upstreamHealth == .unreachable {
                     return tr("Проверьте нужный сайт или выберите другой сервер.")

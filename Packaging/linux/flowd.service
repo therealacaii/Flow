@@ -1,0 +1,26 @@
+[Unit]
+Description=Flow user VPN daemon
+After=dbus.socket
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/flow/flowd
+Restart=on-failure
+RestartSec=2
+Environment=XDG_RUNTIME_DIR=%t
+Environment=XDG_STATE_HOME=%S
+RuntimeDirectory=flow
+RuntimeDirectoryMode=0700
+StateDirectory=flow
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+LimitCORE=0
+# Let flowd release the session before systemd reaps remaining children.
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=120s

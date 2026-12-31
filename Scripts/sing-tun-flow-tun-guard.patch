@@ -3,13 +3,13 @@
 @@ -43,6 +43,8 @@
  	inet4Address        [4]byte
  	inet6Address        [16]byte
- 	routeSet            bool
+ 	routes              []darwinRoute
 +	flowRetainRoutes    bool
 +	flowReadGate        func() error
  	sendMsgX            bool
  }
  
-@@ -157,8 +159,15 @@
+@@ -163,8 +165,15 @@
  	return t.setRoutes()
  }
  
@@ -26,7 +26,7 @@
  		t.stopFd.Stop()
  		err := t.tunFile.Close()
  		t.closePollers()
-@@ -179,7 +188,16 @@
+@@ -185,7 +194,16 @@
  	}
  }
  
@@ -43,7 +43,7 @@
  	return t.tunFile.Read(p)
  }
  
-@@ -357,6 +375,11 @@
+@@ -363,6 +381,11 @@
  }
  
  func (t *NativeTun) BatchRead() ([]*buf.Buffer, error) {

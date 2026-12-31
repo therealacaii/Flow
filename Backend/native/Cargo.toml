@@ -1,0 +1,37 @@
+[workspace]
+members = ["capture"]
+resolver = "3"
+
+[package]
+name = "flow-local-redirector"
+version = "0.12.16"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "MIT"
+
+[lib]
+name = "mitmproxy_rs"
+crate-type = ["cdylib"]
+path = "bridge/lib.rs"
+test = false
+doctest = false
+
+[dependencies]
+mitmproxy = { version = "=0.12.16", path = "capture" }
+anyhow = "1.0"
+log = "0.4"
+pyo3 = { version = "=0.29.2", features = ["abi3-py312", "extension-module", "anyhow"] }
+pyo3-async-runtimes = { version = "0.29", features = ["tokio-runtime"] }
+tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+
+# Rust 1.95's Mach-O stripper can misalign __LINKEDIT (rust-lang/rust#157750).
+# Leave build-time macros intact. The macOS linker strips the final extension.
+[profile.dev]
+debug = 0
+strip = "none"
+
+[profile.release]
+strip = "none"
+codegen-units = 1
+lto = "thin"

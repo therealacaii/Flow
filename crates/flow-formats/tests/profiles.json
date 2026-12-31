@@ -1,0 +1,16 @@
+[
+  "socks5://u:p%40ss@[::1]:1080#Тест SOCKS",
+  "http://127.0.0.1:8081",
+  "https://u:pw@127.0.0.1:8443#TLS",
+  "ss://YWVzLTI1Ni1nY206dGVzdC9wQHNz@127.0.0.1:10001",
+  "vless://11111111-2222-4333-8444-555555555555@127.0.0.1:10002?type=tcp&encryption=none&flow=xtls-rprx-vision&security=reality&sni=s.example&fp=chrome&pbk=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE&sid=01fe",
+  "vless://11111111-2222-4333-8444-555555555555@127.0.0.1:10003?type=ws&security=tls&sni=ws.example&path=%2Fstream%3Fed%3D2048%26keep%3Dyes&host=front.example&alpn=http%2F1.1",
+  "vmess://11111111-2222-4333-8444-555555555555@127.0.0.1:10008?type=grpc&security=tls&serviceName=test&mode=gun",
+  "trojan://synthetic%23secret@127.0.0.1:10004?sni=t.example&security=tls",
+  "hy2://user:dummy@127.0.0.1:10005?obfs=salamander&obfs-password=dummy-key&sni=h.example",
+  "tuic://11111111-2222-4333-8444-555555555555:dummy@127.0.0.1:10006?sni=t.example&congestion_control=bbr&udp_relay_mode=native",
+  "anytls://dummy@example.test?sni=edge.example",
+  "vless://11111111-2222-4333-8444-555555555555@proxy.example:443?type=xhttp&security=reality&sni=front.example&pbk=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE&sid=abcd&spx=%2Fprobe&mode=stream-up",
+  "vmess://11111111-2222-4333-8444-555555555555@proxy.example:443?type=splithttp&security=tls&alpn=h2&mode=packet-up&extra=%7B%22xPaddingBytes%22%3A%22100-300%22%7D",
+  "trojan://synthetic-password@proxy.example:443?type=xhttp&mode=stream-one"
+]

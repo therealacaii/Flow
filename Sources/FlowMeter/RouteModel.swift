@@ -72,6 +72,13 @@ final class RouteModel: ObservableObject {
     private var recheck = Set<String>()
     private var changeTask: Task<Void, Never>?
     private var watcher: RouteChangeWatcher?
+    private var networkChangeHandler: (@MainActor (Bool) -> Void)?
+
+    // Sharing the passive watcher does not opt anyone into domain checks.
+    func observeNetworkChanges(_ handler: @escaping @MainActor (Bool) -> Void) {
+        networkChangeHandler = handler
+        watchChanges()
+    }
 
     var visibleTargets: [RouteTarget] {
         // Saved lists have always been written in insertion order.
@@ -146,6 +153,19 @@ final class RouteModel: ObservableObject {
         return domain
     }
 
+    @discardableResult
+    func addAndCheck(_ input: String, service: RouteService) -> String? {
+        let id: String
+        if let domain = RouteProbe.domain(input), index(of: service.targetID(for: domain)) != nil {
+            id = service.targetID(for: domain)
+        } else {
+            guard let added = add(input, service: service) else { return nil }
+            id = added
+        }
+        check([id])
+        return id
+    }
+
     func setPreferredService(_ service: RouteService) {
         guard preferredService != service else { return }
         var next = configuration
@@ -169,8 +189,10 @@ final class RouteModel: ObservableObject {
         if enabled {
             watchChanges()
         } else {
-            watcher?.stop()
-            watcher = nil
+            if networkChangeHandler == nil {
+                watcher?.stop()
+                watcher = nil
+            }
             changeTask?.cancel()
             changeTask = nil
             recheck.removeAll()
@@ -256,9 +278,11 @@ final class RouteModel: ObservableObject {
 
     private func watchChanges() {
         guard watcher == nil else { return }
-        watcher = RouteChangeWatcher { [weak self] in
+        watcher = RouteChangeWatcher { [weak self] uplinkChanged in
             Task { @MainActor in
-                guard let self, self.automatic else { return }
+                guard let self else { return }
+                self.networkChangeHandler?(uplinkChanged)
+                guard self.automatic else { return }
                 self.changeTask?.cancel()
                 self.changeTask = Task {
                     do { try await Task.sleep(for: .seconds(2)) } catch { return }
@@ -291,19 +315,30 @@ final class RouteModel: ObservableObject {
 
 final class RouteChangeWatcher: @unchecked Sendable {
     private let queue = DispatchQueue(label: "FlowMeter.route.changes", qos: .utility)
-    private let monitor = NWPathMonitor()
+    // Watch the underlying path independently of utun. Dynamic Store below
+    // still invalidates measurements when the VPN itself or its DNS changes.
+    private let monitor = NWPathMonitor(prohibitedInterfaceTypes: [.loopback, .other])
     private var store: SCDynamicStore?
     private var previousPath: NWPath?
     private final class ChangeHandler {
-        let changed: @Sendable () -> Void
-        init(_ changed: @escaping @Sendable () -> Void) { self.changed = changed }
+        let changed: @Sendable (Bool) -> Void
+        init(_ changed: @escaping @Sendable (Bool) -> Void) { self.changed = changed }
     }
 
-    init(changed: @escaping @Sendable () -> Void) {
+    static func affectsUplink(_ keys: [String]) -> Bool {
+        keys.contains { key in
+            let parts = key.split(separator: "/")
+            guard parts.count == 5, parts[0] == "State:", parts[1] == "Network",
+                  parts[2] == "Interface", ["Link", "IPv4", "IPv6"].contains(parts[4]) else { return false }
+            return !parts[3].hasPrefix("utun") && !parts[3].hasPrefix("lo")
+        }
+    }
+
+    init(changed: @escaping @Sendable (Bool) -> Void) {
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self else { return }
             defer { previousPath = path }
-            if let previousPath, previousPath != path { changed() }
+            if let previousPath, previousPath != path { changed(true) }
         }
         monitor.start(queue: queue)
         // Proxy, split-DNS and VPN configuration can change without a new default path.
@@ -319,13 +354,15 @@ final class RouteChangeWatcher: @unchecked Sendable {
             }, copyDescription: nil
         )
         store = withExtendedLifetime(handler) {
-            SCDynamicStoreCreate(nil, "Поток · маршруты" as CFString, { _, _, raw in
+            SCDynamicStoreCreate(nil, "Поток · маршруты" as CFString, { _, keys, raw in
                 guard let raw else { return }
-                Unmanaged<ChangeHandler>.fromOpaque(raw).takeUnretainedValue().changed()
+                let physical = (keys as? [String]).map(RouteChangeWatcher.affectsUplink) ?? true
+                Unmanaged<ChangeHandler>.fromOpaque(raw).takeUnretainedValue().changed(physical)
             }, &context)
         }
         if let store {
             let patterns = ["State:/Network/Global/(IPv4|IPv6|DNS|Proxies)",
+                            "State:/Network/Interface/(en|bridge|pdp_ip)[0-9]+/(Link|IPv4|IPv6)",
                             "State:/Network/Service/[^/]+/(IPv4|IPv6|DNS|Proxies|VPN|PPP|IPSec)"]
             SCDynamicStoreSetNotificationKeys(store, nil, patterns as CFArray)
             SCDynamicStoreSetDispatchQueue(store, queue)

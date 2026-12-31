@@ -1,0 +1,18 @@
+[package]
+name = "flow-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "flow"
+path = "src/main.rs"
+
+[dependencies]
+flow-policy.workspace = true
+libc = "0.2"
+gtk4 = { version = "0.9", features = ["v4_8"] }
+libadwaita = { version = "0.7", features = ["v1_2"] }
+serde_json = "1"
+flow-protocol.workspace = true

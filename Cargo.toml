@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/flow-formats",
+    "crates/flow-history",
+    "crates/flow-policy",
+    "crates/flow-protocol",
+    "linux/flowd",
+    "linux/flowctl",
+    "linux/flow-ui",
+]
+default-members = ["crates/flow-formats", "crates/flow-policy", "crates/flow-protocol"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+flow-policy = { path = "crates/flow-policy", version = "=0.1.0" }
+flow-protocol = { path = "crates/flow-protocol", version = "=0.1.0" }
+flow-formats = { path = "crates/flow-formats", version = "=0.1.0" }
+flow-history = { path = "crates/flow-history", version = "=0.1.0" }
+
+[workspace.metadata.flow]
+linux-release = 2
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "symbols"
+opt-level = 2
+codegen-units = 16
+
+# These are bindings to system libraries. Avoid spending most of the build
+# memory optimizing unused widget wrappers on small arm64 builders.
+[profile.release.package.gtk4]
+opt-level = 0

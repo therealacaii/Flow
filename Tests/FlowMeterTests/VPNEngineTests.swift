@@ -1,9 +1,34 @@
 import Foundation
+import Combine
 import Testing
 @testable import FlowMeter
 
 @Suite @MainActor
 struct VPNEngineTests {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_HELPERS"] != nil))
+    func cancelledProbeRetainsBothSupervisorsUntilOff() async throws {
+        let helpers = URL(filePath: try #require(ProcessInfo.processInfo.environment["FLOWMETER_TEST_XRAY_HELPERS"]))
+        let engine = VPNEngine(executable: helpers.appending(path: "sing-box"))
+        let candidate = try VPNOutboundParser.parse("vless://11111111-2222-4333-8444-555555555555@127.0.0.1:31104?type=xhttp&path=%2Fprobe")
+        var states: [VPNEngineState] = []
+        let observation = engine.$state.dropFirst().sink { state in
+            states.append(state)
+            #expect(VPNProbe.hasRunningProbes)
+            // Cancel synchronously on launch, before readiness can initiate an HTTPS request.
+            if states.count == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+        }
+        defer { observation.cancel() }
+        let queued = Task { await VPNProbe.measure(candidate, engine: engine) }
+        queued.cancel()
+        _ = await queued.value
+        #expect(states.isEmpty)
+        let probe = Task { await VPNProbe.measure(candidate, engine: engine) }
+        #expect(await probe.value == nil)
+        #expect(states.first == .starting && states.last == .off)
+        #expect(engine.state == .off && engine.port == nil)
+        #expect(!VPNProbe.hasRunningProbes)
+    }
+
     private func node(_ port: Int, kind: String = "socks") throws -> VPNNode {
         let obj: [String: Any] = ["type": kind, "server": "127.0.0.1", "server_port": port]
         return VPNNode(id: "qa", name: "QA", kind: kind, host: "127.0.0.1", port: port,
