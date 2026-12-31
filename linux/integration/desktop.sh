@@ -19,18 +19,37 @@ if [[ -x /qa/gtk-tests ]]; then
     done
 fi
 if command -v weston >/dev/null; then
-    LANGUAGE=ru GDK_BACKEND=wayland dbus-run-session -- timeout 45 \
-        weston --no-config --backend=headless --renderer=pixman --idle-time=0 \
-        --width=980 --height=700 -- flow --smoke-test
+    # Weston 13 does not accept a client command after "--". Launch the
+    # compositor separately and propagate the client's real exit status.
+    wayland() {
+        local locale=$1 scale=$2 width=$3 height=$4 fresh
+        shift 4
+        fresh=$(mktemp -d "$XDG_RUNTIME_DIR/wayland-XXXXXX")
+        LANGUAGE="$locale" XDG_RUNTIME_DIR="$fresh" XDG_STATE_HOME="$fresh/state" \
+            GDK_BACKEND=wayland dbus-run-session -- timeout 90 bash -eu -c '
+            weston --no-config --backend=headless --renderer=pixman --idle-time=0 \
+                --socket=wayland-flow --width="$1" --height="$2" --scale="$3" &
+            server=$!
+            trap "kill $server 2>/dev/null || true; wait $server || true" EXIT
+            shift 3
+            export WAYLAND_DISPLAY=wayland-flow
+            for _ in {1..200}; do
+                kill -0 "$server"
+                if [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; then
+                    "$@"
+                    exit 0
+                fi
+                sleep 0.05
+            done
+            exit 1
+        ' flow-wayland "$width" "$height" "$scale" "$@"
+    }
+    wayland ru 1 980 700 flow --smoke-test
     if [[ -x /qa/gtk-tests ]]; then
         for scale in 1 2; do
             locale=en
             if [[ "$scale" == 2 ]]; then locale=ru; fi
-            fresh=$(mktemp -d "$XDG_RUNTIME_DIR/wayland-XXXXXX")
-            LANGUAGE="$locale" XDG_RUNTIME_DIR="$fresh" XDG_STATE_HOME="$fresh/state" \
-                GTK_A11Y=test GDK_BACKEND=wayland dbus-run-session -- timeout 90 \
-                weston --no-config --backend=headless --renderer=pixman --idle-time=0 \
-                --width=1920 --height=1440 --scale="$scale" -- \
+            GTK_A11Y="test" wayland "$locale" "$scale" 1920 1440 \
                 /qa/gtk-tests --ignored --test-threads=1 session_survives_the_window
             echo "PASS: GTK Wayland $locale scale $scale session"
         done
