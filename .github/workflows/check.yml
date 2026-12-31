@@ -316,14 +316,8 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
             if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == false ]]; then
-              for name in "${files[@]}"; do
-                gh release download "$tag" --pattern "$name" --dir published
-                verify_origin "published/$name"
-                digest=$(sha256sum "published/$name" | cut -d' ' -f1)
-                checksum=$(printf "**SHA-256** (\`%s\`): \`%s\`" "$name" "$digest")
-                gh release view "$tag" --json body --jq .body | grep -Fx "$checksum"
-              done
-              exit 0
+              echo "Release already published; use a new version." >&2
+              exit 1
             fi
           else
             cat > release-intro.md <<EOF
@@ -405,3 +399,8 @@ jobs:
           gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
           test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GH_REPO/releases/latest" --jq .id)" = "$id"
+          gh api "repos/$GH_REPO/releases/$id" > published.json
+          jq -e --arg tag "$tag" '.immutable == true and .draft == false and
+            .prerelease == false and .tag_name == $tag and (.assets | length == 21)' published.json >/dev/null
+          jq -r '.assets[] | "\(.digest[7:])  \(.name)"' published.json | sort > published-assets
+          cmp manifest published-assets

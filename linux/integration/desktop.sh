@@ -13,7 +13,8 @@ if [[ -x /qa/gtk-tests ]]; then
         fresh=$(mktemp -d "$XDG_RUNTIME_DIR/ui-XXXXXX")
         printf 'GTK integration: X11 %s\n' "$locale"
         LANGUAGE="$locale" XDG_RUNTIME_DIR="$fresh" XDG_STATE_HOME="$fresh/state" \
-            GTK_A11Y=test GDK_BACKEND=x11 dbus-run-session -- timeout 70 xvfb-run -a /qa/gtk-tests \
+            GTK_A11Y=test GDK_BACKEND=x11 dbus-run-session -- timeout 70 \
+            xvfb-run -a -s "-screen 0 1280x1024x24" /qa/gtk-tests \
             --ignored --test-threads=1 session_survives_the_window
         echo "PASS: GTK X11 $locale session"
     done
@@ -60,7 +61,7 @@ if command -v gnome-keyring-daemon >/dev/null; then
 fi
 if [[ -x /qa/gtk-tests ]] && python3 -B -c 'import gi; gi.require_version("Atspi","2.0")' 2>/dev/null; then
     for locale in en ru; do
-        LANGUAGE="$locale" dbus-run-session -- timeout 85 xvfb-run -a \
+        LANGUAGE="$locale" dbus-run-session -- timeout 85 xvfb-run -a -s "-screen 0 1280x1024x24" \
             python3 -B "$(dirname "$0")/accessibility.py"
     done
 fi

@@ -27,7 +27,9 @@ policy_digest=$(shasum -a 256 "$FLOW_POLICY_ARCHIVE" | cut -d' ' -f1)
 [[ "$(head -n 1 "$policy_notices")" == "Flow policy SHA-256: $policy_digest" ]]
 # Make SwiftPM invalidate the link step when an archive changes in place.
 export FLOW_POLICY_DIGEST="$policy_digest"
-xcrun swift build --force-resolved-versions -c release --arch "$FLOW_TARGET_ARCH"
+xcrun swift build --force-resolved-versions -c release --arch "$FLOW_TARGET_ARCH" \
+    -Xcc "-ffile-prefix-map=$PWD=/src" \
+    -Xswiftc -file-prefix-map -Xswiftc "$PWD=/src"
 bin_dir="$(xcrun swift build -c release --arch "$FLOW_TARGET_ARCH" --show-bin-path)"
 identity="${FLOW_SIGNING_IDENTITY:--}"
 signing=(--force --sign "$identity")

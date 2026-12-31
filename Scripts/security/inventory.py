@@ -52,7 +52,11 @@ def check_paths(root):
         if not path.is_file():
             continue
         with path.open("rb") as stream:
-            check_stream(stream)
+            try:
+                check_stream(stream)
+            except ValueError as exc:
+                # Identify the packaged member without logging the matched bytes.
+                raise ValueError(f"{exc}: {path.relative_to(root)}") from None
         checked += 1
     return checked
 
