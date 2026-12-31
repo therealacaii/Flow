@@ -381,6 +381,9 @@ fn confirm_exit(
         match read_stat() {
             Ok(s) if exited_without_threads(&s) => return true,
             Ok(s) if parse_stamp(&s).is_ok() => continue,
+            // During reaping procfs can still return X or a final Z with
+            // zero threads. Neither snapshot alone proves disappearance.
+            Ok(s) if reaping(&s) => continue,
             Err(e) if matches!(e.raw_os_error(), Some(libc::ENOENT | libc::ESRCH)) => {
                 if gone() {
                     return true;
@@ -390,6 +393,19 @@ fn confirm_exit(
         }
     }
     false
+}
+
+fn reaping(stat: &[u8]) -> bool {
+    let Ok(fields) = stat_fields(stat) else {
+        return false;
+    };
+    let mut fields = fields.split_ascii_whitespace();
+    stat.ends_with(b"\n")
+        && matches!(fields.next(), Some("X" | "x" | "Z"))
+        && matches!(fields.nth(16), Some("0" | "1"))
+        && fields
+            .nth(1)
+            .is_some_and(|start| start.parse::<u64>().is_ok())
 }
 
 fn parse_stamp(stat: &[u8]) -> io::Result<(u32, u64)> {

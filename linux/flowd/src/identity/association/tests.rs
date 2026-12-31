@@ -163,6 +163,21 @@ fn permission_denial_never_skips_an_unverified_process() {
         &mut Budget::new()
     ));
     assert!(reads.next().is_none());
+    for (state, threads) in [('X', 1), ('X', 0), ('x', 0), ('Z', 0)] {
+        let mut first = Some(stat(state, threads));
+        assert!(confirm_exit(
+            || first
+                .take()
+                .ok_or_else(|| io::Error::from_raw_os_error(libc::ENOENT)),
+            || true,
+            &mut Budget::new()
+        ));
+        assert!(!confirm_exit(
+            || Ok(stat(state, threads)),
+            || true,
+            &mut Budget::new()
+        ));
+    }
     let reaped = std::cell::Cell::new(false);
     assert!(confirm_exit(
         || Err(io::Error::from_raw_os_error(libc::ESRCH)),
