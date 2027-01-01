@@ -500,6 +500,17 @@ pub type State = (Phase, Option<Code>);
 const DISCONNECT: u8 = 1;
 const EXIT: u8 = 2;
 
+// D-Bus futures can leave an unpark token on the session thread. A wakeup
+// alone is neither a cancellation nor evidence that the backoff elapsed.
+fn wait_for_retry(stop: &AtomicU8, until: Instant) {
+    while stop.load(Ordering::Acquire) == 0 {
+        let Some(remaining) = until.checked_duration_since(Instant::now()) else {
+            break;
+        };
+        thread::park_timeout(remaining);
+    }
+}
+
 struct Confirmation {
     expected: u64,
     reply: mpsc::Sender<bool>,
@@ -541,9 +552,29 @@ impl Progress {
             if attempt == 4 || started.elapsed() >= Duration::from_secs(1) {
                 break;
             }
-            thread::park_timeout(Duration::from_millis(40 << attempt));
+            wait_for_retry(stop, Instant::now() + Duration::from_millis(40 << attempt));
         }
         Err("network_unconfirmed")
+    }
+
+    // A burst can outlast the first subscription window. Only an already
+    // running, still healthy session may try once more. Neither health check
+    // restores the proof: TunnelWatch still requires a quiet feed and a new
+    // check of the session before publishing a generation.
+    fn rearm(&self, net: &net::Net, id: u64, stop: &AtomicU8) -> Result<()> {
+        let started = Instant::now();
+        if self.arm(net, id, stop).is_ok() {
+            return Ok(());
+        }
+        if stop.load(Ordering::Acquire) != 0
+            || started.elapsed() >= Duration::from_secs(1)
+            || net.check()? != "active"
+            || net.session()? != id
+            || started.elapsed() >= Duration::from_secs(2)
+        {
+            return Err("network_unconfirmed");
+        }
+        self.arm(net, id, stop)
     }
 
     fn current(&self) -> u64 {
@@ -854,7 +885,7 @@ fn run(plan: Launch, stop: &Arc<AtomicU8>, tx: mpsc::Sender<State>, progress: &P
                 let verified = if let (Some(n), Some(feed)) = (&net, &mut changes) {
                     if !progress.guarded() {
                         watch.observe(Event::Changed, progress, &tx);
-                        progress.arm(n, plan.id, stop)?;
+                        progress.rearm(n, plan.id, stop)?;
                         watch.checked = None;
                     }
                     watch.tick(
@@ -1085,6 +1116,30 @@ mod tests {
             }
             assert!(cmd.status().unwrap().success());
         }
+    }
+
+    #[test]
+    fn guard_retry_ignores_pending_wakeup() {
+        let stop = AtomicU8::new(0);
+        let deadline = Instant::now() + Duration::from_millis(40);
+        thread::current().unpark();
+        wait_for_retry(&stop, deadline);
+        assert!(Instant::now() >= deadline);
+    }
+
+    #[test]
+    fn disconnect_interrupts_guard_retry() {
+        let stop = Arc::new(AtomicU8::new(0));
+        let worker_stop = stop.clone();
+        let (tx, rx) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            wait_for_retry(&worker_stop, Instant::now() + Duration::from_secs(30));
+            tx.send(worker_stop.load(Ordering::Acquire)).unwrap();
+        });
+        stop.store(DISCONNECT, Ordering::Release);
+        worker.thread().unpark();
+        assert_eq!(rx.recv_timeout(Duration::from_secs(3)), Ok(DISCONNECT));
+        worker.join().unwrap();
     }
 
     #[test]
