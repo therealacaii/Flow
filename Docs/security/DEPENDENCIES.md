@@ -46,7 +46,7 @@ macOS 15.0 и новее предоставляет AppKit, SwiftUI, Network, Sy
 
 | Манифесты | Прямые внешние зависимости Rust |
 |---|---|
-| [flowd](../../linux/flowd/Cargo.toml), [flowctl](../../linux/flowctl/Cargo.toml) | Оба используют `serde_json`, `zbus` 6.11.1 и `futures-lite`. Демон также использует `libc`, `serde`, `signal-hook`, `url`, `zeroize`, `async-io`. |
+| [flowd](../../linux/flowd/Cargo.toml), [flowctl](../../linux/flowctl/Cargo.toml) | Оба используют `serde_json`, `zbus` 6.12.0 и `futures-lite`. Демон также использует `libc`, `serde`, `signal-hook`, `url`, `zeroize`, `async-io`. |
 | [flow-ui](../../linux/flow-ui/Cargo.toml) | `gtk4` 0.9.7, `libadwaita` 0.7.2, `libc`, `serde_json`. |
 | [Общие модули](../../crates) | `flow-policy` и `flow-protocol` используют `serde` и `serde_json`, протокол также использует `libc`. `flow-formats` добавляет к сериализации `base64`, `percent-encoding`, `uuid`. `flow-history` использует `serde`, `serde_json`, `libc` и `rusqlite` 0.44.0. Через `libsqlite3-sys` 0.41.0 в `flowd` входит SQLite 3.55.0 (общественное достояние). |
 
