@@ -2,6 +2,10 @@
 
 [Русский](SECURITY-CHANGELOG.md) · [Internal audit](SECURITY-AUDIT.en.md) · [Findings and tests](../reports/2.7.2-58/security-audit.en.md)
 
+## GitHub Actions build 2.7.2 (59)
+
+**Linux · Medium · [RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752).** The [first release attempt](https://github.com/therealacaii/Flow/actions/runs/53149739837) stopped at `cargo audit`. A deadlock in `zbus` 6.11.1 could prevent a service from answering D-Bus calls. Both `flowd` and `flowctl` now pin the patched version 6.12.0. Checks cover `cargo audit`, both components’ tests and a private D-Bus session. The update addresses the reported deadlock. Load testing on physical machines remains outstanding.
+
 ## macOS 2.7.2 (58), Linux 0.1.0-2 · local candidates
 
 The Mac baseline is 2.7.1 (56), commit `c5b567f2732f6de1ee439fc08d74ce998b92ab06`. The previous Linux package is 0.1.0-1. Some issues were found and corrected in intermediate development builds. This list does not imply that every issue affected the stable release.

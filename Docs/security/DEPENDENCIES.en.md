@@ -46,7 +46,7 @@ macOS 15.0 and later provides AppKit, SwiftUI, Network, SystemConfiguration, Sec
 
 | Manifests | Direct external Rust dependencies |
 |---|---|
-| [flowd](../../linux/flowd/Cargo.toml), [flowctl](../../linux/flowctl/Cargo.toml) | Both use `serde_json`, `zbus` 6.11.1 and `futures-lite`. The daemon also uses `libc`, `serde`, `signal-hook`, `url`, `zeroize`, `async-io`. |
+| [flowd](../../linux/flowd/Cargo.toml), [flowctl](../../linux/flowctl/Cargo.toml) | Both use `serde_json`, `zbus` 6.12.0 and `futures-lite`. The daemon also uses `libc`, `serde`, `signal-hook`, `url`, `zeroize`, `async-io`. |
 | [flow-ui](../../linux/flow-ui/Cargo.toml) | `gtk4` 0.9.7, `libadwaita` 0.7.2, `libc`, `serde_json`. |
 | [Shared crates](../../crates) | `flow-policy` and `flow-protocol` use `serde` and `serde_json`. The protocol also uses `libc`. `flow-formats` adds `base64`, `percent-encoding` and `uuid` to the serialization dependencies. `flow-history` uses `serde`, `serde_json`, `libc` and `rusqlite` 0.44.0. Through `libsqlite3-sys` 0.41.0, `flowd` bundles SQLite 3.55.0 (public domain). |
 
