@@ -2,11 +2,19 @@
 
 [Русский](README.md) · [Build verification](../quality/REPRODUCIBLE-BUILDS.en.md) · [Security policy](../../SECURITY.en.md)
 
+## Public release 2.7.2 (59)
+
+[v2.7.2](https://github.com/therealacaii/Flow/releases/tag/v2.7.2) includes Flow 2.7.2 (59) for macOS 15 or later and experimental Linux 0.1.0-2 packages for isolated testing only. Both GitHub Actions runs, [build and checks](https://github.com/therealacaii/Flow/actions/runs/53206498870) and [publication](https://github.com/therealacaii/Flow/actions/runs/53215698820), used commit `be2a1c671b3e789ba5e8da1badc39681532d8265`.
+
+Extract [Flow-report-2.7.2-59.zip](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip) and open `2.7.2-59/index.html`. The `source/` folder contains the release source tree and historical reports. Use the [release SHA-256 manifest](https://github.com/therealacaii/Flow/releases/download/v2.7.2/checksums.sha256) to verify installers and the [SBOM](https://github.com/therealacaii/Flow/releases/download/v2.7.2/sbom.cdx.json) to review components.
+
+## Local candidate 2.7.2 (58)
+
 | macOS | Linux | Scope | Files |
 |---|---|---|---|
 | 2.7.2 (58) | 0.1.0-2 | Local candidates, internal checks, no external audit | [HTML](2.7.2-58/index.html#en-overview) · [Audit](2.7.2-58/security-audit.en.md) · [Tests](2.7.2-58/test-results.json) · [Performance](2.7.2-58/performance.csv) · [SBOM](2.7.2-58/sbom.cdx.json) · [SHA-256](2.7.2-58/checksums.sha256) |
 
-For 2.7.2 (59), look for `Flow-report-2.7.2-59.zip` in the [release assets](https://github.com/therealacaii/Flow/releases). Open `2.7.2-59/index.html` for the Actions build report. The `source/` folder contains the source tree and report archive. Verify build 59 against its own release checksums. The measurements cover local build 58. Its `--sources` check requires the corresponding build 58 snapshot.
+Measurements and internal audit findings apply only to the files in the build 58 manifest. The automated Actions report for build 59 excludes those measurements and findings.
 
 Historical reports in Russian: [2.7.1 audit and prototypes](../Flow-Audit-2026-12-30/Flow-Audit.md), [2.5.21 review](../Проверка%20замечаний%20ревью%202.5.21.md), [2.5.13 fixes](../archive/fixes-2.5.13.md), [2.5.12 audit](../archive/audit-2.5.12.md), [2.5.12 conclusions](../archive/review-2.5.12.md), [2.4.0 audit](../archive/audit-2.4.0.md). Earlier reports have been edited for public distribution.
 
@@ -14,7 +22,7 @@ Historical reports in Russian: [2.7.1 audit and prototypes](../Flow-Audit-2026-1
 
 ## Open a report
 
-Copy the build directory and open `index.html` locally. GitHub may show its source code. The HTML embeds the data for filters and charts. Keep the adjacent files to follow links to individual JSON and CSV records.
+To review the local tests, copy the `2.7.2-58` directory and open `index.html` locally. GitHub may show its source code. The HTML embeds the data for filters and charts. Keep the adjacent files to follow links to individual JSON and CSV records.
 
 Select a platform name to see coverage limits. Each finding links to tests with conditions, observations, limitations and reproduction steps. Choose a chart and select “View samples”. The Measurements section separates regressions against the previous version from missed targets. Language and theme changes require no network. Printing expands the records on the current filtered pages.
 
@@ -30,7 +38,7 @@ In Data and access, choose one of seven diagrams. Solid arrows trace traffic. Do
 
 ## Verify the files
 
-From the repository root, run these checks with Python 3.11 or later. The first command checks the report alone. For the second, set `FLOW_ARTIFACTS` to the package directory that the checksum paths are relative to.
+The following commands verify the local build 58 report. Run the first command from the repository root with Python 3.11 or later. The second requires the build 58 source snapshot and `FLOW_ARTIFACTS` pointing to its package directory. For build 59, see [release download verification](../quality/REPRODUCIBLE-BUILDS.en.md).
 
 ```bash
 python3 -B Scripts/reports/generate.py --verify Docs/reports/2.7.2-58
@@ -53,7 +61,7 @@ Expect `117 rows, 415 measurement cells` per language. The [script](../../Script
 
 1. Start with a fresh directory and the exact package set. Record versions in [Info.plist](../../Packaging/Info.plist) and [Cargo.toml](../../Cargo.toml). Increment the build number for a new candidate. Start a separate run whenever binaries change.
 2. Collect evidence using the [testing guide](../quality/TESTING.en.md). Remove private data, logs and keys before placing files in a shareable directory. Obtain SHA-256 digests from the tested kit. Check architectures, inventories and advisory database dates.
-3. Put reviewed `evidence.json`, `artifacts.sha256` and `inventories/{mac-arm64,mac-x86_64,linux-arm64,linux-amd64}.cdx.json` in `INPUTS`. For a local report, copy `raw/` from the [full run](../quality/TESTING.en.md#measure) and assign the contents of `collection.json` to the `collection` field. Include the [Linux benchmark build receipt](2.7.2-58/supporting/linux-benchmarks.json) and [scanner results](2.7.2-58/supporting/scans.json) for these exact files in `supporting/`. See the [current report](2.7.2-58/report.json) for the fields. The generator supplies `source`, `artifacts`, `payload_bytes`, `components`, `view_sha256`, `audit_sha256`, `guides` and `supplementary`.
+3. Put reviewed `evidence.json`, `artifacts.sha256` and `inventories/{mac-arm64,mac-x86_64,linux-arm64,linux-amd64}.cdx.json` in `INPUTS`. For a local report, copy `raw/` from the [full run](../quality/TESTING.en.md#measure) and assign the contents of `collection.json` to the `collection` field. Include the [Linux benchmark build receipt](2.7.2-58/supporting/linux-benchmarks.json) and [scanner results](2.7.2-58/supporting/scans.json) for these exact files in `supporting/`. See the [build 58 report](2.7.2-58/report.json) for example fields. The generator supplies `source`, `artifacts`, `payload_bytes`, `components`, `view_sha256`, `audit_sha256`, `guides` and `supplementary`.
 4. Check `source_sha256` against the first command below. It reports the base commit, working-tree changes, included paths and file count. Set `input_sha256` to the reviewed hashes of all inventory files, raw and supplemental JSON records by relative name. Investigate discrepancies before changing any recorded digest.
 5. Create a fresh report and verify it against the kit. The owner separately approves any publication.
 

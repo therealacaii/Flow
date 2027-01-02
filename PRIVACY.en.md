@@ -1,6 +1,8 @@
 # Privacy in Flow
 
-[Русский](PRIVACY.md) · [macOS 2.7.2 (58)](Packaging/Info.plist) · [Linux 0.1.0-2](Cargo.toml)
+[Русский](PRIVACY.md) · [Release v2.7.2](https://github.com/therealacaii/Flow/releases/tag/v2.7.2) · [macOS 2.7.2 (59)](Packaging/Info.plist) · [Linux 0.1.0-2](Cargo.toml)
+
+The Linux version is experimental and intended for isolated testing only. Local lab observations refer to the [build 58 candidates](Docs/reports/README.en.md). The [Actions report for build 59](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip) covers checks on the published files.
 
 Flow can record statistics while the VPN is disconnected. On macOS, app and interface monitoring are both on by default. On Linux, monitoring is on, and recording app history requires separate consent. Update checks, subscription downloads and server checks can generate network requests even when you are not browsing.
 

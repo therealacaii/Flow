@@ -1,6 +1,8 @@
 # Приватность в Flow
 
-[English](PRIVACY.en.md) · [macOS 2.7.2 (58)](Packaging/Info.plist) · [Linux 0.1.0-2](Cargo.toml)
+[English](PRIVACY.en.md) · [Выпуск v2.7.2](https://github.com/therealacaii/Flow/releases/tag/v2.7.2) · [macOS 2.7.2 (59)](Packaging/Info.plist) · [Linux 0.1.0-2](Cargo.toml)
+
+Версия для Linux экспериментальная и предназначена только для изолированных испытаний. Наблюдения на локальном стенде относятся к [кандидатам сборки 58](Docs/reports/README.md). [Отчёт Actions для сборки 59](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip) описывает проверки опубликованных файлов.
 
 Flow может записывать статистику и при отключённом VPN. На macOS по умолчанию включён учёт приложений и интерфейсов. На Linux включён мониторинг, а запись истории приложений требует отдельного согласия. Для проверки обновлений, подписок и доступности серверов Flow может обращаться в сеть независимо от того, открываете ли вы сайты.
 

@@ -1,8 +1,12 @@
 # Flow compatibility
 
-[Русский](COMPATIBILITY.md) · [JSON matrix](../reports/2.7.2-58/compatibility.json) · [Test records](../reports/2.7.2-58/test-results.json) · [Verify a build](REPRODUCIBLE-BUILDS.en.md)
+[Русский](COMPATIBILITY.md) · [Verify a build](REPRODUCIBLE-BUILDS.en.md)
 
-Local candidates: macOS 2.7.2 (58) and Linux 0.1.0-2. Four Linux systems are in scope on two architectures. Physical device support has not been declared. For regular installation, check the assets of the published release.
+[Release v2.7.2](https://github.com/therealacaii/Flow/releases/tag/v2.7.2) provides separate DMGs for Apple silicon and Intel Macs running macOS 15 or later. Pre-release checks for Flow 2.7.2 (59) included [launching the app from the DMG on macOS 15.8.3](https://github.com/therealacaii/Flow/actions/runs/53197514264/job/164762030208). The Intel build ran under Rosetta.
+
+Linux 0.1.0-2 packages are experimental and intended for isolated testing only. The [release checks](https://github.com/therealacaii/Flow/actions/runs/53206498870) used containers for Linux. Testing on physical Intel Macs and Linux machines of both architectures remains outstanding.
+
+All tables below, the [JSON matrix](../reports/2.7.2-58/compatibility.json) and the [test records](../reports/2.7.2-58/test-results.json) cover the local macOS 2.7.2 (58) and Linux 0.1.0-2 candidates. `Not tested` refers to that local run. Build 59 has a [separate Actions report](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip).
 
 ## Coverage labels
 
@@ -33,7 +37,7 @@ Linux: `arm64` and `amd64` in DEB names; `aarch64` and `x86_64` in RPM. The [ful
 
 Linux containers shared the ARM64 `6.8.0-117-generic` kernel. In the x86_64 TUN tests, polkit, `systemd-resolved` and networking tools remained ARM64. The fixture used a [modified QEMU](../../Scripts/qa/qemu-10.2.1-linux-user.patch) for socket support. Missing capabilities were tested for safe refusal. The emulation crashes have not been attributed to a specific component.
 
-In [additional Debian trials](../reports/2.7.2-58/supporting/client-controls.json), the Python client under QEMU 7.0.0 received SIGSEGV during TCP handoff with both the current and previous builds. With explicit QEMU 10.2.1 on the current build, all 300 handoffs passed. The first interrupted DEB test did not capture the child exit status. See [method and limits](../security/NETWORK-SAFETY.en.md).
+In [additional Debian trials](../reports/2.7.2-58/supporting/client-controls.json), the Python client under QEMU 7.0.0 received SIGSEGV during TCP handoff with both the local candidate and the previous build. When launched explicitly under QEMU 10.2.1, the client completed all 300 handoffs on the candidate. The first interrupted DEB test did not capture the child exit status. See [method and limits](../security/NETWORK-SAFETY.en.md).
 
 ## Features
 
