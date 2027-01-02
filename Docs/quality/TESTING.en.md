@@ -1,8 +1,10 @@
-# How to test Flow for macOS 2.7.2 (58) and Linux 0.1.0-2
+# How to test Flow for macOS and Linux
 
 [Русский](TESTING.md)
 
-Compare the expected behavior with the [local test records](../reports/2.7.2-58/test-results.json). GitHub Actions did not run for this working tree.
+[Release v2.7.2](https://github.com/therealacaii/Flow/releases/tag/v2.7.2) includes Flow 2.7.2 (59) for macOS and experimental Linux 0.1.0-2 packages for isolated testing only. [Verify your download](REPRODUCIBLE-BUILDS.en.md) before testing. See [GitHub Actions](https://github.com/therealacaii/Flow/actions/runs/53206498870) and the [release report](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip) for build 59 results.
+
+The test environments and comparative measurements below describe the [local 2.7.2 (58) candidate run](../reports/2.7.2-58/test-results.json). To repeat it, use the build 58 source snapshot and packages. Record build 59 results separately even when the Linux package version matches.
 
 ## 1. Prepare the test environment
 
@@ -30,7 +32,7 @@ dpkg-deb -f "$DEB" Package Version Architecture
 rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}\n' "$RPM"
 ```
 
-The script mounts the DMG read-only. Check signatures, app and helper architectures, version 2.7.2 and build 58. Expect `flow`, `0.1.0-2` and the target architecture for the full package (DEB: arm64/amd64, RPM: aarch64/x86_64). Package metadata alone cannot establish provenance or runtime behavior.
+The script mounts the DMG read-only and checks its metadata against `Packaging/Info.plist` in the selected source tree. Check signatures, app and helper architectures, version 2.7.2 and the build number: 59 for the release or 58 for the local candidate. Expect `flow`, `0.1.0-2` and the target architecture for the full package (DEB: arm64/amd64, RPM: aarch64/x86_64). Package metadata alone cannot establish provenance or runtime behavior.
 
 ## 3. Check the contract and macOS
 

@@ -2,13 +2,34 @@
 
 [Русский](REPRODUCIBLE-BUILDS.md) · [Dependency inventory](../security/DEPENDENCIES.en.md) · [Testing](TESTING.en.md)
 
-Candidates: macOS 2.7.2 (58) and Linux 0.1.0-2. All 16 Linux packages matched in two separate experiments: repacking the existing binaries and recompiling with empty build directories. Both original Mac images, their copies and their contents were verified. Byte-identical rebuilt DMGs have not been established.
+## Verify a download from public release 2.7.2 (59)
+
+[v2.7.2](https://github.com/therealacaii/Flow/releases/tag/v2.7.2) includes Flow 2.7.2 (59) for macOS and experimental Linux 0.1.0-2 packages for isolated testing only. GitHub Actions used the same commit for the [build](https://github.com/therealacaii/Flow/actions/runs/53206498870) and [publication](https://github.com/therealacaii/Flow/actions/runs/53215698820).
+
+1. In your downloads directory, set `FILE` to the name of the file you want to check. Compare its SHA-256 digest with the matching entry on the release page, which lists all 21 files. [checksums.sha256](https://github.com/therealacaii/Flow/releases/download/v2.7.2/checksums.sha256) covers only the 18 installers. If the digest differs, do not open the file.
+2. Verify the attestation with GitHub CLI. The command contacts GitHub and checks that the file came from the specified commit and workflow. An attestation does not establish publisher identity.
+
+```bash
+FILE=Flow-2.7.2.dmg
+shasum -a 256 "$FILE"
+gh attestation verify "$FILE" --repo therealacaii/Flow \
+  --source-digest be2a1c671b3e789ba5e8da1badc39681532d8265 \
+  --signer-workflow therealacaii/Flow/.github/workflows/check.yml
+```
+
+On Linux, you can use `sha256sum` in place of `shasum -a 256`. Repeat the checks for the manifest itself, the [SBOM](https://github.com/therealacaii/Flow/releases/download/v2.7.2/sbom.cdx.json) and the [report archive](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip). Open `2.7.2-59/index.html` in the extracted archive.
+
+All 16 DEB and RPM packages matched byte for byte across the [`main` run](https://github.com/therealacaii/Flow/actions/runs/53197514297) and the release build of the same commit. Byte-identical DMG rebuilds remain unverified.
+
+## Local candidate 2.7.2 (58)
+
+Steps 1–4 below apply only to the local macOS 2.7.2 (58) and Linux 0.1.0-2 kit. All 16 Linux packages matched in two separate experiments: repacking the existing binaries and recompiling with empty build directories. Both original Mac images, their copies and their contents were verified.
 
 ## 1. Check provenance
 
 Obtain the [SHA-256 manifest](../reports/2.7.2-58/checksums.sha256) from a trusted source. Check the build identifier, name, architecture and size against the [report](../reports/2.7.2-58/report.json). Replacing a file and its adjacent manifest together would defeat a comparison confined to that kit.
 
-The local working tree includes changes on top of `ded53466b3bcb8b0dda0dcae8fc441d2aef4f77a`. Building the base commit alone produces a different result. From the root of your source tree, run:
+The build 58 source snapshot includes changes on top of `ded53466b3bcb8b0dda0dcae8fc441d2aef4f77a`. Building the base commit alone produces a different result. From the root of your source tree, run:
 
 ```bash
 python3 -B Scripts/reports/generate.py --source
@@ -18,14 +39,7 @@ Compare `source_sha256` and `scope`. The [generator](../../Scripts/reports/gener
 
 For a kit without `.git`, open `review`. The `--verify` command below uses `--sources .` to check each entry in `source.inventory`, including its executable flag. Use an extractor that preserves Unix permissions. Repeating the previous-version experiments requires separate Git history through 2.7.1.
 
-For a future GitHub-attested file, obtain a trusted commit ID in `COMMIT` and put the local path in `FILE`. This command contacts GitHub:
-
-```bash
-gh attestation verify "$FILE" --repo therealacaii/Flow \
-  --source-digest "$COMMIT" --signer-workflow therealacaii/Flow/.github/workflows/check.yml
-```
-
-This local kit has no GitHub attestation. Public distribution also needs publisher authentication and an owner decision under the [release checklist](RELEASE-CHECKLIST.en.md).
+The local build 58 kit has no GitHub attestation. See the [release checklist](RELEASE-CHECKLIST.en.md) for distribution requirements.
 
 ## 2. Compare downloads before installation
 
@@ -88,7 +102,7 @@ SOURCE_DATE_EPOCH=1797513523 bash Packaging/linux/package.sh \
 
 The [local experiment](../reports/2.7.2-58/supporting/builds.json) used the `toolchain` stage of the [Dockerfile](../../linux/Dockerfile) without BuildKit. Separate disposable offline containers first rebuilt sing-box and Xray with an empty `GOCACHE`. The `flowd` changes left those engine hashes unchanged. The final Rust and C rebuild used those same engine archives, an empty `target`, 172 verified Cargo archives and a fixed packaging clock. The x86_64 build used the lab’s cross compiler and target libraries. All six executables and four DEB/RPM pairs matched per architecture. The first separate repack stopped before creating packages because the container lacked `linux/engines`. With all inputs present, repacking reproduced the same 16 packages.
 
-The result applies to this toolchain. APT and DNF package versions can change when repositories update. Independent builds on other hardware and the complete Dockerfile stage graph in GitHub Actions remain unverified.
+The result applies to this toolchain. APT and DNF package versions can change when repositories update. The local build 58 experiment excluded independent builds on other hardware and verification of the full Dockerfile stage graph in GitHub Actions.
 
 ## 4. Investigate differences
 

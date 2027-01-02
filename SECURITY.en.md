@@ -10,9 +10,9 @@ In private, include the version and build, OS, architecture, mode and package so
 
 ## Version scope
 
-For regular use, choose the [latest stable release](https://github.com/therealacaii/Flow/releases/latest) for your system. There is no maintenance schedule for older branches. Reports about updates and data migration from older versions are welcome.
+[Flow 2.7.2 (59)](https://github.com/therealacaii/Flow/releases/tag/v2.7.2) is available for macOS 15 or later. The Linux 0.1.0-2 packages in this release are experimental and intended for isolated testing only. There is no maintenance schedule for older branches. Reports about updates and data migration from older versions are welcome.
 
-The [2.7.2 (58) report](Docs/reports/2.7.2-58/security-audit.en.md) covers local macOS candidates and experimental Linux 0.1.0-2 packages. Results apply to the stated SHA-256 digests. These builds have had no external audit.
+For build 59, see the [GitHub Actions report](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip) and [installer checksums](https://github.com/therealacaii/Flow/releases/download/v2.7.2/checksums.sha256). The [internal audit for 2.7.2 (58)](Docs/reports/2.7.2-58/security-audit.en.md) covers only the local macOS and Linux candidates identified by the SHA-256 digests in that report. There has been no independent external audit.
 
 ## Protection boundaries
 

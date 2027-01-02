@@ -2,7 +2,11 @@
 
 [Русский](DEPENDENCIES.md) · [Security architecture](SECURITY-ARCHITECTURE.en.md)
 
-Versions: [macOS 2.7.2 (58)](../../Packaging/Info.plist) and [Linux 0.1.0-2](../../Cargo.toml). To verify a file, select the software bill of materials (SBOM) for its OS and processor. The [combined SBOM](../reports/2.7.2-58/sbom.cdx.json) covers multiple builds.
+For [release v2.7.2](https://github.com/therealacaii/Flow/releases/tag/v2.7.2), use the [software bill of materials (SBOM)](https://github.com/therealacaii/Flow/releases/download/v2.7.2/sbom.cdx.json) and [installer checksums](https://github.com/therealacaii/Flow/releases/download/v2.7.2/checksums.sha256). The release includes Flow 2.7.2 (59) for macOS and experimental Linux 0.1.0-2 packages for isolated testing only. The [Actions report archive](https://github.com/therealacaii/Flow/releases/download/v2.7.2/Flow-report-2.7.2-59.zip) contains inventories by OS and architecture under `2.7.2-59/inventories/`.
+
+## Local candidate inventories for 2.7.2 (58)
+
+The table and [combined SBOM](../reports/2.7.2-58/sbom.cdx.json) cover the local macOS 2.7.2 (58) and Linux 0.1.0-2 kit. To verify a specific file, select its OS and architecture.
 
 | Build | CycloneDX 1.5 | Entries in `components` | `pkg:cargo` | `pkg:golang` |
 |---|---|---:|---:|---:|
@@ -66,7 +70,7 @@ Some local modules and the Go standard library lack individual hashes. The inven
 
 ## Verification status
 
-The local result files are dated 2026-12-30 (UTC). Database dates are listed separately.
+For build 59, see the [GitHub Actions checks](https://github.com/therealacaii/Flow/actions/runs/53206498870). The table below lists local results for the build 58 kit dated 2026-12-30 (UTC). Database dates are listed separately.
 
 | Check | Result for these versions |
 |---|---|
@@ -80,11 +84,11 @@ The [workspace Cargo.lock](../../Cargo.lock) lists `syn` 2.0.119 and 3.0.12, `wi
 
 The `earlier` section in the [scan results](../reports/2.7.2-58/supporting/scans.json) preserves the initial findings. Before the updates, `govulncheck` reported 44 symbol matches for sing-box on Mac, 31 for sing-box on Linux and 15 for Xray per target. The earlier 184-entry Rust lockfile matched `RUSTSEC-2026-0459` and had three warnings about unmaintained dependencies. Compare exact SHA-256 digests: the earlier binaries can differ from the performance baselines. Symbol or version matches cannot establish reachability in Flow.
 
-Internal review covers the manifests, packaging scripts and local results. GitHub CI did not run for this assessment. There was no external audit. Scanner coverage depends on database contents and cannot rule out defects in local changes.
+The internal review of build 58 covered the manifests, packaging scripts and local results. That review did not use GitHub Actions. There was no external audit. Scanner coverage depends on database contents and cannot rule out defects in local changes.
 
 ## Verification and updates
 
-Check pins and links from the repository root. Set `FLOW_ARTIFACTS` to the absolute path of the local kit’s `artifacts` directory. Compare the files against the [checksums](../reports/2.7.2-58/checksums.sha256). Expect `OK` for every listed file.
+Use the release manifest to [verify build 59](../quality/REPRODUCIBLE-BUILDS.en.md). The following commands check version pins, links and [checksums for the local build 58 kit](../reports/2.7.2-58/checksums.sha256). Run them from the repository root with `FLOW_ARTIFACTS` set to the absolute path of the build 58 `artifacts` directory. Expect `OK` for every listed file.
 
 ```bash
 python3 -B Scripts/security/validate.py
